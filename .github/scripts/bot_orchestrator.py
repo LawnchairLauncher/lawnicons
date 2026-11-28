@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 # --- Configuration ---
 REPO_NAME = os.getenv("GITHUB_REPOSITORY")
@@ -25,6 +26,11 @@ NAME_CHECKER_PATH = SCRIPT_REPO_ROOT / ".github/scripts/name_checker.py"
 
 BOT_SIGNATURE = "<!-- Linter bot report -->"
 NEEDS_REVIEW_LABEL = ":hourglass_flowing_sand:"
+
+DRAWABLE_RE = re.compile(r'drawable="([^"]+)"')
+COMPONENT_RE = re.compile(r'component="(?:ComponentInfo[({])?([^}")]+)(?:[})])?"')
+DUPLICATES_HEADING = "## Duplicates"
+SVGS_PREFIX = "svgs/"
 
 # Icon limits per PR
 MAX_ICONS = 5
@@ -78,7 +84,7 @@ def configure_paths(data_repo_dir: str | None, script_repo_dir: str | None) -> N
 def get_changed_svgs(base_ref: str) -> list[str]:
     """
     Finds SVG files changed in this PR compared to the target branch.
-    We use triple-dot here and in `get_changed_drawables` to get only the changes
+    We use triple-dot here and in `get_added_appfilter_entries` to get only the changes
     introduced by the PR branch relative to the common ancestor.
     """
     drawables_pathspec = DRAWABLES_DIR.relative_to(DATA_REPO_ROOT).as_posix()
@@ -101,8 +107,25 @@ def get_changed_svgs(base_ref: str) -> list[str]:
         for f in changed_files if f.endswith(".svg") and (DRAWABLES_DIR / Path(f).name).exists()
     ]
 
-def get_changed_drawables(base_ref: str) -> list[str]:
-    """Extracts drawable names from added/modified lines in appfilter.xml diff."""
+def parse_appfilter_additions(lines: list[str] | tuple[str, ...]) -> tuple[list[str], list[str]]:
+    """Return (drawables, app IDs) found on added appfilter.xml lines."""
+    drawables: list[str] = []
+    app_ids: list[str] = []
+    for line in lines:
+        # Only look at added lines (+ prefix, not the +++ header)
+        if not line.startswith('+') or line.startswith('+++'):
+            continue
+        drawable_match = DRAWABLE_RE.search(line)
+        if drawable_match:
+            drawables.append(drawable_match.group(1))
+        component_match = COMPONENT_RE.search(line)
+        if component_match:
+            app_ids.append(component_match.group(1))
+    return drawables, app_ids
+
+
+def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str]]:
+    """Extract drawable names and app IDs added in appfilter.xml by this PR."""
     cmd = ["git", "diff", f"origin/{base_ref}...HEAD", "--",
            str(APPFILTER_PATH.as_posix())]
     result = subprocess.run(
@@ -115,16 +138,8 @@ def get_changed_drawables(base_ref: str) -> list[str]:
         cwd=DATA_REPO_ROOT,
     )
     if result.returncode != 0:
-        return []
-
-    drawables = []
-    for line in result.stdout.splitlines():
-        # Only look at added lines (+ prefix, not the +++ header)
-        if line.startswith('+') and not line.startswith('+++'):
-            match = re.search(r'drawable="([^"]+)"', line)
-            if match:
-                drawables.append(match.group(1))
-    return drawables
+        return [], []
+    return parse_appfilter_additions(result.stdout.splitlines())
 
 def run_linter(script_path: Path, args: list[str], accepted_exit_codes: set[int] | None = None) -> str:
     """Runs a linter script and returns its stdout."""
@@ -227,8 +242,11 @@ def resolve_base_ref(explicit_base_ref: str | None) -> str:
     return "develop"
 
 
-def collect_final_report(base_ref: str) -> tuple[dict[str, list[dict[str, str]]], int]:
+def collect_final_report(base_ref: str) -> tuple[
+    dict[str, list[dict[str, str]]], int, set[str], set[str]
+]:
     changed_svg_files = get_changed_svgs(base_ref)
+    changed_svg_names = {Path(path).name for path in changed_svg_files}
     final_file_messages: dict[str, list[dict[str, str]]] = {}
 
     # 1. Run SVG Linter
@@ -258,7 +276,7 @@ def collect_final_report(base_ref: str) -> tuple[dict[str, list[dict[str, str]]]
 
     # 2. Run Name Checker
     print("Checking appfilter.xml consistency...")
-    changed_drawables = get_changed_drawables(base_ref)
+    changed_drawables, changed_app_ids = get_added_appfilter_entries(base_ref)
     name_checker_args = [
         "--appfilter", str(APPFILTER_PATH),
         "--drawables-dir", str(DRAWABLES_DIR),
@@ -287,7 +305,12 @@ def collect_final_report(base_ref: str) -> tuple[dict[str, list[dict[str, str]]]
             except Exception as e:
                 print(f"Error parsing name checker JSON: {e}")
 
-    return final_file_messages, len(changed_svg_files)
+    return (
+        final_file_messages,
+        len(changed_svg_files),
+        changed_svg_names,
+        set(changed_app_ids),
+    )
 
 
 def has_hard_errors(file_messages: dict[str, list[dict[str, str]]]) -> bool:
@@ -298,7 +321,111 @@ def has_hard_errors(file_messages: dict[str, list[dict[str, str]]]) -> bool:
                 return True
     return False
 
-def build_comment_body(file_messages: dict[str, list[dict[str, str]]]) -> str:
+
+def was_created_before(candidate: Any, current: Any) -> bool:
+    """Compare PR creation time, falling back to PR numbers for incomplete data."""
+    if candidate.number == current.number:
+        return False
+    candidate_created = getattr(candidate, "created_at", None)
+    current_created = getattr(current, "created_at", None)
+    if candidate_created is not None and current_created is not None:
+        return candidate_created < current_created
+    return candidate.number < current.number
+
+
+def was_created_after(candidate: Any, current: Any) -> bool:
+    if candidate.number == current.number:
+        return False
+    candidate_created = getattr(candidate, "created_at", None)
+    current_created = getattr(current, "created_at", None)
+    if candidate_created is not None and current_created is not None:
+        return candidate_created > current_created
+    return candidate.number > current.number
+
+
+def get_open_pulls(repo: Any, base_ref: str | None) -> tuple[Any, bool]:
+    """List open PRs, preferring creation order and the same base branch."""
+    kwargs: dict[str, Any] = {"state": "open"}
+    if base_ref:
+        kwargs["base"] = base_ref
+    try:
+        return repo.get_pulls(sort="created", direction="asc", **kwargs), True
+    except TypeError:
+        return repo.get_pulls(**kwargs), False
+
+
+def collect_duplicate_lines(
+    repo: Any,
+    pr: Any,
+    changed_svg_names: set[str],
+    changed_app_ids: set[str],
+) -> list[str]:
+    """Report icons/app IDs already added by earlier open PRs."""
+    if not changed_svg_names and not changed_app_ids:
+        return []
+
+    base_ref = getattr(getattr(pr, "base", None), "ref", None)
+    entries: set[tuple[str, int]] = set()
+
+    pulls, sorted_by_created = get_open_pulls(repo, base_ref)
+    for candidate in pulls:
+        if not was_created_before(candidate, pr):
+            # Pulls are ordered oldest first, so nothing after a newer PR is older.
+            if sorted_by_created and was_created_after(candidate, pr):
+                break
+            continue
+
+        candidate_svg_names: set[str] = set()
+        candidate_app_ids: set[str] = set()
+        try:
+            files = candidate.get_files()
+        except Exception as e:
+            print(f"Cannot read files of #{candidate.number} for duplicate check: {e}")
+            continue
+
+        for file in files:
+            filename = file.filename or ""
+            if (
+                filename.startswith(SVGS_PREFIX)
+                and filename.endswith(".svg")
+                and getattr(file, "status", None) == "added"
+            ):
+                candidate_svg_names.add(Path(filename).name)
+            if filename.endswith("appfilter.xml") and getattr(file, "patch", None):
+                _, app_ids = parse_appfilter_additions(file.patch.splitlines())
+                candidate_app_ids.update(app_ids)
+
+        matched_names = sorted(changed_svg_names & candidate_svg_names)
+        matched_ids = sorted(changed_app_ids & candidate_app_ids)
+
+        if matched_names and matched_ids:
+            for name in matched_names:
+                entries.add((f"`{name} and app ID`", candidate.number))
+        elif matched_names:
+            for name in matched_names:
+                entries.add((f"`{name}`", candidate.number))
+        else:
+            for app_id in matched_ids:
+                entries.add((f"`{app_id}`", candidate.number))
+
+    return [
+        f"{display} in #{number}"
+        for display, number in sorted(entries, key=lambda item: (item[1], item[0]))
+    ]
+
+
+def append_duplicates_section(lines: list[str], duplicate_lines: list[str] | None) -> None:
+    if not duplicate_lines:
+        return
+    lines.append(DUPLICATES_HEADING)
+    lines.extend(duplicate_lines)
+    lines.append("")
+
+
+def build_comment_body(
+    file_messages: dict[str, list[dict[str, str]]],
+    duplicate_lines: list[str] | None = None,
+) -> str:
     lines = []
     lines.append("Thanks for your contribution!\n")
     lines.append("Please fix all common issues and ensure Lawnicons builds correctly.\n")
@@ -306,6 +433,7 @@ def build_comment_body(file_messages: dict[str, list[dict[str, str]]]) -> str:
     if not file_messages:
         lines.append("## Make sure you don't have any of these issues\n")
         lines.append("![](https://raw.githubusercontent.com/LawnchairLauncher/lawnicons/refs/heads/develop/docs/images/common-issues-to-fix.png)\n")
+        append_duplicates_section(lines, duplicate_lines)
         lines.append(BOT_SIGNATURE)
         return "\n".join(lines)
 
@@ -371,11 +499,17 @@ def build_comment_body(file_messages: dict[str, list[dict[str, str]]]) -> str:
     lines.append("## Make sure you don't have any of these issues\n")
     lines.append("![](https://raw.githubusercontent.com/LawnchairLauncher/lawnicons/refs/heads/develop/docs/images/common-issues-to-fix.png)\n")
 
+    append_duplicates_section(lines, duplicate_lines)
     lines.append(BOT_SIGNATURE)
     return "\n".join(lines)
 
 
-def publish_to_github(file_messages: dict[str, list[dict[str, str]]], icon_count: int) -> int:
+def publish_to_github(
+    file_messages: dict[str, list[dict[str, str]]],
+    icon_count: int,
+    changed_svg_names: set[str],
+    changed_app_ids: set[str],
+) -> int:
     if not (REPO_NAME and GITHUB_TOKEN and PR_NUMBER is not None):
         print("Missing GitHub environment variables for GitHub mode.")
         return 2
@@ -395,12 +529,15 @@ def publish_to_github(file_messages: dict[str, list[dict[str, str]]], icon_count
             "category": "Core",
         }]
 
-    bot_comment = find_bot_comment(pr)
-    comment_body = build_comment_body(file_messages)
+    duplicate_lines = collect_duplicate_lines(repo, pr, changed_svg_names, changed_app_ids)
 
+    bot_comment = find_bot_comment(pr)
+    comment_body = build_comment_body(file_messages, duplicate_lines)
+
+    # Duplicate reports are informational: they must not affect the review label.
     has_errors = has_hard_errors(file_messages) or "_limit" in file_messages
 
-    if file_messages:
+    if file_messages or duplicate_lines:
         if bot_comment:
             print("Updating existing comment.")
             bot_comment.edit(comment_body)
@@ -429,8 +566,11 @@ def publish_to_github(file_messages: dict[str, list[dict[str, str]]], icon_count
     return 0
 
 
-def run_cli_output(file_messages: dict[str, list[dict[str, str]]]) -> int:
-    print(build_comment_body(file_messages))
+def run_cli_output(
+    file_messages: dict[str, list[dict[str, str]]],
+    duplicate_lines: list[str] | None = None,
+) -> int:
+    print(build_comment_body(file_messages, duplicate_lines))
     return 1 if file_messages else 0
 
 
@@ -465,13 +605,15 @@ if __name__ == "__main__":
 
     configure_paths(args.data_repo_dir, args.script_repo_dir)
     base_ref = resolve_base_ref(args.base_ref)
-    file_messages, icon_count = collect_final_report(base_ref)
+    file_messages, icon_count, changed_svg_names, changed_app_ids = collect_final_report(base_ref)
 
     mode = args.mode
     if mode == "auto":
         mode = "github" if (REPO_NAME and GITHUB_TOKEN and PR_NUMBER is not None) else "cli"
 
     if mode == "github":
-        sys.exit(publish_to_github(file_messages, icon_count))
+        sys.exit(publish_to_github(
+            file_messages, icon_count, changed_svg_names, changed_app_ids
+        ))
 
     sys.exit(run_cli_output(file_messages))
