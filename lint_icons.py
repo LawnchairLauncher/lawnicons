@@ -858,6 +858,198 @@ def rule_rounding_caps(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     return findings
 
 
+_C09_MIN_TURN_DEG = 15.0
+_C09_COVER_MARGIN = 0.0
+
+
+def _c09_dense_points(seg: Any) -> list[tuple[float, float, float]]:
+    # Sample very close to both ends to get an accurate tangent at the join.
+    ts = (0.0, 0.002, 0.02, 0.2, 0.5, 0.8, 0.98, 0.998, 1.0)
+    points = []
+    for t in ts:
+        try:
+            p = seg.point(t)
+        except Exception:
+            return []
+        points.append((float(p.x), float(p.y), t))
+    return points
+
+
+def _c09_tangent(points: list, at_start: bool) -> Optional[tuple[float, float]]:
+    if len(points) < 2:
+        return None
+    if at_start:
+        ax, ay = points[0][:2]
+        bx, by = points[1][:2]
+    else:
+        ax, ay = points[-2][:2]
+        bx, by = points[-1][:2]
+    dx, dy = bx - ax, by - ay
+    norm = math.hypot(dx, dy)
+    if not norm:
+        return None
+    return dx / norm, dy / norm
+
+
+def _c09_join_info(prev_points: list, curr_points: list,
+                   sw: float) -> Optional[tuple]:
+    incoming = _c09_tangent(prev_points, False)
+    outgoing = _c09_tangent(curr_points, True)
+    if incoming is None or outgoing is None:
+        return None
+
+    # 0° is a smooth continuation; larger values are visible corners.
+    cos = max(-1.0, min(1.0,
+        incoming[0] * outgoing[0] + incoming[1] * outgoing[1]))
+    turn = math.degrees(math.acos(cos))
+    if turn < _C09_MIN_TURN_DEG:
+        return None
+
+    # The bisector of the two outward vectors points to the miter tip.
+    u = (-incoming[0], -incoming[1])
+    v = outgoing
+    bx, by = u[0] + v[0], u[1] + v[1]
+    norm = math.hypot(bx, by) or 1.0
+    half = math.radians(turn / 2)
+    reach = min(sw / 2 / max(math.sin(half), 0.1), sw * 2)
+    vx, vy = curr_points[0][:2]
+    return (vx, vy, vx + bx / norm * reach, vy + by / norm * reach, turn)
+
+
+def _c09_collect(el: Any, owner: int) -> tuple[list, list]:
+    """Collect sharp joins and sampled strokes for one stroked element."""
+    values = getattr(el, 'values', {}) or {}
+    stroke = values.get('stroke')
+    if stroke is None or str(stroke).strip().lower() == 'none':
+        return [], []
+
+    sw = _c08_number(values.get('stroke-width'))
+    join = str(values.get('stroke-linejoin', 'miter') or 'miter').strip().lower()
+
+    joins: list = []
+    segments: list = []
+
+    if isinstance(el, SVGPath):
+        for sub_idx, (sub_segs, closed) in enumerate(_path_subpaths(el)):
+            real = [s for s in sub_segs if s.__class__.__name__ != 'Move']
+            drawn = [s for s in real if s.__class__.__name__ != 'Close']
+            sids: list[int] = []
+            join_points: list = []
+            for j, seg in enumerate(drawn):
+                points = _c08_seg_points(seg)
+                dense = _c09_dense_points(seg)
+                if not points or not dense:
+                    continue
+                sid = owner * 1000000 + sub_idx * 1000 + j
+                segments.append(_c08_make_seg(
+                    sid, points, sw,
+                    closed or j > 0,
+                    closed or j < len(drawn) - 1,
+                ))
+                sids.append(sid)
+                join_points.append(dense)
+
+            pairs = []
+            if closed and len(join_points) > 1:
+                pairs.append((len(join_points) - 1, 0))
+            pairs.extend((i - 1, i) for i in range(1, len(join_points)))
+            for prev_i, curr_i in pairs:
+                info = _c09_join_info(join_points[prev_i],
+                                      join_points[curr_i], sw)
+                if info:
+                    joins.append((*info, join, sids[prev_i], sids[curr_i]))
+
+    elif isinstance(el, Polyline):
+        points_attr = list(getattr(el, 'points', []) or [])
+        sids: list[int] = []
+        join_points: list = []
+        for j, (a, b) in enumerate(zip(points_attr, points_attr[1:])):
+            class _Segment:
+                def bbox(self):
+                    return (min(a.x, b.x), min(a.y, b.y),
+                            max(a.x, b.x), max(a.y, b.y))
+
+                def point(self, t):
+                    return a * (1 - t) + b * t
+
+            points = _c08_seg_points(_Segment())
+            dense = _c09_dense_points(_Segment())
+            if not points or not dense:
+                continue
+            sid = owner * 1000000 + j
+            segments.append(_c08_make_seg(
+                sid, points, sw, j > 0, j < len(points_attr) - 2))
+            sids.append(sid)
+            join_points.append(dense)
+        for i in range(1, len(join_points)):
+            info = _c09_join_info(join_points[i - 1], join_points[i], sw)
+            if info:
+                joins.append((*info, join, sids[i - 1], sids[i]))
+
+    elif isinstance(el, (Circle, Ellipse, Rect, Polygon)):
+        points = _c08_seg_points(el)
+        if points:
+            segments.append(_c08_make_seg(
+                owner * 1000000, points, sw, True, True))
+
+    return joins, segments
+
+
+def _c09_covered(x: float, y: float, segments: list, skip_sids: set,
+                 groups: dict) -> bool:
+    """Is the point covered by a stroke other than the two join segments?"""
+    for group in groups.values():
+        margin = group[0][2] / 2 + _C09_COVER_MARGIN
+
+        own_group = any(seg[0] in skip_sids for seg in group)
+        if not own_group and group[0][3] and group[-1][4]:
+            poly = []
+            for seg in group:
+                poly.extend((p[0], p[1]) for p in seg[1])
+            if len(poly) >= 4:
+                xs, ys = zip(*poly)
+                if (min(xs) - margin <= x <= max(xs) + margin and
+                        min(ys) - margin <= y <= max(ys) + margin):
+                    if (_c08_point_in_polygon(x, y, poly) or
+                            _c08_near_edge(x, y, poly, margin)):
+                        return True
+
+        for sid, points, sw, conn_start, conn_end, bbox, length in group:
+            if sid in skip_sids:
+                continue
+            if (x < bbox[0] - margin or x > bbox[2] + margin or
+                    y < bbox[1] - margin or y > bbox[3] + margin):
+                continue
+            for px, py, t in points:
+                if math.hypot(px - x, py - y) <= margin:
+                    return True
+    return False
+
+
+def _c09_visible_sharp_join(svg_doc: Any) -> bool:
+    """Stage 2: detect visible sharp joins by geometry."""
+    joins: list = []
+    segments: list = []
+    for index, el in enumerate(svg_doc.elements()):
+        el_joins, el_segments = _c09_collect(el, index)
+        joins.extend(el_joins)
+        segments.extend(el_segments)
+
+    if not any(seg[2] > 0 for seg in segments):
+        return False
+
+    groups = _c08_build_groups(segments)
+    for x, y, qx, qy, turn, join_type, sid_prev, sid_curr in joins:
+        if join_type == 'round':
+            continue
+        skip = {sid_prev, sid_curr}
+        if (_c09_covered(x, y, segments, skip, groups) or
+                _c09_covered(qx, qy, segments, skip, groups)):
+            continue
+        return True
+    return False
+
+
 class C09Outcomes:
     BAD_JOIN = Outcome("BAD_JOIN", "Wrong stroke-linejoin", "rounded joins: no")
 
@@ -875,6 +1067,7 @@ def rule_rounding_joints(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     root = ctx.xml_tree.getroot() if hasattr(ctx.xml_tree, 'getroot') else ctx.xml_tree
     findings: List[Finding] = []
 
+    # Stage 1: explicit stroke-linejoin only; inherited values are not flagged.
     stack = [root]
     while stack:
         el = stack.pop()
@@ -887,6 +1080,11 @@ def rule_rounding_joints(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
 
         for child in el:
             stack.append(child)
+
+    # Stage 2 runs only when stage 1 found nothing.
+    if not findings and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
+        if _c09_visible_sharp_join(ctx.svg_doc):
+            findings.append(Finding(C09Outcomes.BAD_JOIN))
 
     return findings
 
