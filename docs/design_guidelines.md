@@ -176,10 +176,10 @@ Strict reviews keep icon quality high and save time for everyone involved. To re
 | C09 | Rounding joints | joins: rounded |
 | C10 | Rounded corners | 90° corners: rounded (6+ px) |
 | Q01 | Visual balance | adjacent strokes: avoid drastic changes |
-| Q02 | Black spots | — |
-| Q03 | Excessive density | — |
-| Q04 | Alignment | — |
+| Q02 | Black spots | black spots: avoid |
+| Q03 | Excessive density | density: min 8 px between lines |
+| Q04 | Alignment | alignment: optical, shape-aware |
 | O01 | SVG size | size: max 3 KB |
-| NR01 | Orphaned file | — |
-| NR02 | Missing file | — |
-| NR03 | Naming mismatch | — |
+| NR01 | Orphaned file | naming: declared in appfilter.xml |
+| NR02 | Missing file | naming: file exists |
+| NR03 | Naming mismatch | naming: filename matches app |
