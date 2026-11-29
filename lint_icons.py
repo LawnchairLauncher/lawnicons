@@ -1089,6 +1089,421 @@ def rule_rounding_joints(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     return findings
 
 
+# --- C10 stage 2: visible 90° corners ---
+C10_MIN_RADIUS = 6.0
+C10_EPS = 0.5
+C10_SHORT_LEG = 12.0
+C10_MIN_TURN = 88.0
+C10_MAX_TURN = 92.0
+C10_ALIGN_TOL = 20.0
+
+C10_LINE_NAMES = {'Line', 'SimpleLine', '_C10LineSegment'}
+C10_CURVE_NAMES = {'Arc', 'CubicBezier', 'QuadraticBezier'}
+
+
+class _C10LineSegment:
+    def __init__(self, a, b):
+        self.start = _c10_xy(a)
+        self.end = _c10_xy(b)
+
+    def point(self, t):
+        return (
+            self.start[0] * (1 - t) + self.end[0] * t,
+            self.start[1] * (1 - t) + self.end[1] * t,
+        )
+
+
+def _c10_xy(p):
+    if isinstance(p, tuple):
+        return p
+    return (float(p.x), float(p.y))
+
+
+def _c10_samples(seg, count=48):
+    points = []
+    for i in range(count + 1):
+        try:
+            points.append(_c10_xy(seg.point(i / count)))
+        except Exception:
+            return []
+    return points
+
+
+def _c10_length(seg):
+    points = _c10_samples(seg, 24)
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1])
+               for a, b in zip(points, points[1:]))
+
+
+def _c10_endpoint(seg, at_start):
+    if hasattr(seg, 'start') and hasattr(seg, 'end'):
+        p = seg.start if at_start else seg.end
+        if callable(p):
+            p = p()
+        return _c10_xy(p)
+    points = _c10_samples(seg, 2)
+    return points[0] if at_start else points[-1]
+
+
+def _c10_closing_segment(segs):
+    """The straight segment drawn by Z, from last end to first start."""
+    segment = _C10LineSegment(_c10_endpoint(segs[-1], False),
+                              _c10_endpoint(segs[0], True))
+    if _c10_length(segment) < 0.1:
+        return None
+    return segment
+
+
+def _c10_prev_segment(segs, i, closed):
+    if closed and i == 0:
+        closing = _c10_closing_segment(segs)
+        if closing is not None:
+            return closing
+    return segs[i - 1]
+
+
+def _c10_incoming_segment(segs, a, b, closed):
+    if closed and b == 0:
+        closing = _c10_closing_segment(segs)
+        if closing is not None:
+            return closing
+    return segs[a]
+
+
+def _c10_adjacent_before(segs, i, closed):
+    if i <= 0:
+        if closed:
+            return _c10_closing_segment(segs)
+        return None
+    return segs[i - 1]
+
+
+def _c10_adjacent_after(segs, i, closed):
+    j = i + 1
+    if j < len(segs):
+        return segs[j]
+    if closed:
+        return segs[0]
+    return None
+
+
+def _c10_effective_leg_lengths(prev, curr, prev_adj, curr_adj):
+    """Count an adjacent rounding as part of the leg when present on both sides."""
+    prev_len = _c10_length(prev)
+    curr_len = _c10_length(curr)
+    if (prev_adj is not None and prev_adj.__class__.__name__ == 'Arc' and
+            curr_adj is not None and curr_adj.__class__.__name__ == 'Arc'):
+        prev_len += _c10_length(prev_adj)
+        curr_len += _c10_length(curr_adj)
+    return prev_len, curr_len
+
+
+def _c10_tangent(seg, at_start):
+    points = _c10_samples(seg, 24)
+    if len(points) < 2:
+        return None
+    if at_start:
+        a, b = points[0], points[1]
+    else:
+        a, b = points[-2], points[-1]
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    norm = math.hypot(dx, dy)
+    if not norm:
+        return None
+    return dx / norm, dy / norm
+
+
+def _c10_angle(u, v):
+    if u is None or v is None:
+        return 0.0
+    cos = max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1]))
+    return math.degrees(math.acos(cos))
+
+
+def _c10_intersect(p0, u, p1, v):
+    """Intersection of infinite lines p0+t*u and p1+s*v."""
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    det = v[0] * u[1] - u[0] * v[1]
+    if abs(det) < 1e-9:
+        return ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
+    t = (-dx * v[1] + v[0] * dy) / det
+    return (p0[0] + t * u[0], p0[1] + t * u[1])
+
+
+def _c10_curve_info(seg):
+    """Estimate radius of a curve that replaces a sharp corner."""
+    points = _c10_samples(seg)
+    if len(points) < 3:
+        return None
+
+    d0 = (points[1][0] - points[0][0], points[1][1] - points[0][1])
+    d1 = (points[-1][0] - points[-2][0], points[-1][1] - points[-2][1])
+    turn = _c10_angle(d0, d1)
+    if not C10_MIN_TURN < turn < C10_MAX_TURN:
+        return None
+
+    chord = (points[-1][0] - points[0][0], points[-1][1] - points[0][1])
+    chord_len = math.hypot(*chord)
+    if not chord_len:
+        return None
+
+    max_dev = 0.0
+    for p in points:
+        px, py = p[0] - points[0][0], p[1] - points[0][1]
+        dev = abs(chord[0] * py - chord[1] * px) / chord_len
+        max_dev = max(max_dev, dev)
+
+    denom = 1 - math.cos(math.radians(turn / 2))
+    if denom < 1e-6:
+        return None
+
+    if (seg.__class__.__name__ == 'Arc' and
+            hasattr(seg, 'rx') and hasattr(seg, 'ry')):
+        # Arc carries its radius explicitly; chord math distorts it when the
+        # corner is split across several arcs.
+        radius = min(float(seg.rx), float(seg.ry))
+    else:
+        radius = max_dev / denom
+    corner = _c10_intersect(points[0], d0, points[-1], d1)
+    return corner, radius, turn
+
+
+def _c10_subpaths(el):
+    if isinstance(el, SVGPath):
+        return [
+            ([s for s in sub
+              if s.__class__.__name__ not in ('Move', 'Close')],
+             closed, sub_idx)
+            for sub_idx, (sub, closed) in enumerate(_path_subpaths(el))
+        ]
+    if isinstance(el, Polyline):
+        pts = list(getattr(el, 'points', []) or [])
+        return [([_C10LineSegment(a, b) for a, b in zip(pts, pts[1:])], False, 0)]
+    if isinstance(el, Polygon):
+        pts = list(getattr(el, 'points', []) or [])
+        return [([_C10LineSegment(a, b) for a, b in zip(pts, pts[1:])], True, 0)]
+    return []
+
+
+def _c10_coverage_segments(doc):
+    """Sampled strokes with owner/subpath IDs, for coverage checks."""
+    coverage = []
+    for index, el in enumerate(doc.elements()):
+        _, segments = _c08_collect(el, index)
+        for sid, points, stroke_width, _cs, _ce, bbox, _c10_length in segments:
+            owner = sid // 1000000
+            sub_idx = (sid % 1000000) // 1000
+            coverage.append((owner, sub_idx, points, stroke_width, bbox))
+    return coverage
+
+
+def _c10_covered_by_other_subpath(x, y, skip, coverage):
+    """Is the point inside a stroke from a subpath not listed in skip?"""
+    for seg_owner, seg_sub, points, stroke_width, bbox in coverage:
+        if (seg_owner, seg_sub) in skip:
+            continue
+        margin = stroke_width / 2
+        if (x < bbox[0] - margin or x > bbox[2] + margin or
+                y < bbox[1] - margin or y > bbox[3] + margin):
+            continue
+        for px, py, _t in points:
+            if math.hypot(px - x, py - y) <= margin:
+                return True
+    return False
+
+
+def _c10_free_endpoint(item):
+    """Is this point a free end of its subpath (no in-path continuation)?"""
+    _owner, _sub, _seg, segs, closed, j, at_start, _point = item
+    if closed:
+        return False
+    if at_start:
+        return j == 0
+    return j == len(segs) - 1
+
+
+def _c10_is_bbox_corner(x, y, coverage, tol=1.0):
+    """Is the point at a corner of the whole drawn bounding box?"""
+    if not coverage:
+        return False
+    bboxes = [item[4] for item in coverage]
+    min_x = min(b[0] for b in bboxes)
+    min_y = min(b[1] for b in bboxes)
+    max_x = max(b[2] for b in bboxes)
+    max_y = max(b[3] for b in bboxes)
+    return ((abs(x - min_x) <= tol or abs(x - max_x) <= tol) and
+            (abs(y - min_y) <= tol or abs(y - max_y) <= tol))
+
+
+def _c10_cross_subpath_corners(line_items, coverage):
+    """Right angles formed by line ends from different subpaths."""
+    endpoints: dict = {}
+    for owner, sub_idx, seg, segs, closed, j in line_items:
+        for at_start, point in ((True, _c10_endpoint(seg, True)),
+                                (False, _c10_endpoint(seg, False))):
+            key = (round(point[0]), round(point[1]))
+            endpoints.setdefault(key, []).append(
+                (owner, sub_idx, seg, segs, closed, j, at_start, point))
+
+    bad = []
+    seen = set()
+    for items in endpoints.values():
+        for ai, a in enumerate(items):
+            for b in items[ai + 1:]:
+                if (a[0], a[1]) == (b[0], b[1]):
+                    continue
+                if a[6] == b[6]:
+                    continue
+                if not _c10_free_endpoint(a) or not _c10_free_endpoint(b):
+                    continue
+                if math.hypot(a[7][0] - b[7][0],
+                              a[7][1] - b[7][1]) > 0.5:
+                    continue
+
+                da = _c10_tangent(a[2], a[6])
+                db = _c10_tangent(b[2], b[6])
+                if da is None or db is None:
+                    continue
+                if not a[6]:
+                    da = (-da[0], -da[1])
+                if not b[6]:
+                    db = (-db[0], -db[1])
+                turn = _c10_angle(da, db)
+                if not C10_MIN_TURN < turn < C10_MAX_TURN:
+                    continue
+
+                adj_a = (_c10_adjacent_before(a[3], a[5], a[4]) if a[6] else
+                         _c10_adjacent_after(a[3], a[5], a[4]))
+                adj_b = (_c10_adjacent_before(b[3], b[5], b[4]) if b[6] else
+                         _c10_adjacent_after(b[3], b[5], b[4]))
+                len_a, len_b = _c10_effective_leg_lengths(
+                    a[2], b[2], adj_a, adj_b)
+                if min(len_a, len_b) <= C10_SHORT_LEG:
+                    continue
+
+                point = a[7]
+                skip = {(a[0], a[1]), (b[0], b[1])}
+                if (_c10_covered_by_other_subpath(
+                        point[0], point[1], skip, coverage) and
+                        not _c10_is_bbox_corner(point[0], point[1], coverage)):
+                    continue
+                key = (round(point[0], 1), round(point[1], 1))
+                if key in seen:
+                    continue
+                seen.add(key)
+                bad.append((point[0], point[1], 0.0, turn))
+    return bad
+
+
+def _c10_analyze(doc):
+    bad = []
+    line_items = []
+    coverage = _c10_coverage_segments(doc)
+
+    for index, el in enumerate(doc.elements()):
+        values = getattr(el, 'values', {}) or {}
+        stroke = values.get('stroke')
+        if stroke is None or str(stroke).strip().lower() == 'none':
+            continue
+
+        for segs, closed, sub_idx in _c10_subpaths(el):
+            n = len(segs)
+            if not n:
+                continue
+
+            for j, seg in enumerate(segs):
+                if seg.__class__.__name__ in C10_LINE_NAMES:
+                    line_items.append((index, sub_idx, seg, segs, closed, j))
+
+            # A rounded 90° corner is one curve between two compatible lines.
+            for i, seg in enumerate(segs):
+                if n < 3 or seg.__class__.__name__ not in C10_CURVE_NAMES:
+                    continue
+                prev = _c10_prev_segment(segs, i, closed)
+                nxt = segs[(i + 1) % n]
+                if (prev.__class__.__name__ not in C10_LINE_NAMES or
+                        nxt.__class__.__name__ not in C10_LINE_NAMES):
+                    continue
+
+                prev_dir = _c10_tangent(prev, False)
+                next_dir = _c10_tangent(nxt, True)
+                expected = _c10_angle(prev_dir, next_dir)
+                if not C10_MIN_TURN < expected < C10_MAX_TURN:
+                    continue
+                if abs(_c10_angle(_c10_tangent(seg, True), prev_dir)) > C10_ALIGN_TOL:
+                    continue
+                if abs(_c10_angle(_c10_tangent(seg, False), next_dir)) > C10_ALIGN_TOL:
+                    continue
+
+                info = _c10_curve_info(seg)
+                if info is None:
+                    continue
+                _, radius, turn = info
+                if abs(turn - expected) > C10_ALIGN_TOL:
+                    continue
+                if radius >= C10_MIN_RADIUS - C10_EPS:
+                    continue
+                prev_len, nxt_len = _c10_effective_leg_lengths(
+                    prev, nxt,
+                    _c10_adjacent_before(segs, i, closed),
+                    _c10_adjacent_after(segs, (i + 1) % n, closed))
+                if min(prev_len, nxt_len) <= C10_SHORT_LEG:
+                    continue
+
+                corner = _c10_intersect(
+                    _c10_endpoint(prev, False), prev_dir,
+                    _c10_endpoint(nxt, True), next_dir)
+                if _c10_covered_by_other_subpath(
+                        corner[0], corner[1], {(index, sub_idx)}, coverage):
+                    continue
+                bad.append((corner[0], corner[1], radius, turn))
+
+            # A sharp 90° corner is two straight lines meeting directly.
+            pairs = []
+            if closed and n > 1:
+                pairs.append((n - 1, 0))
+                pairs.append((n - 1, n))
+            pairs.extend((i - 1, i) for i in range(1, n))
+            for a, b in pairs:
+                if b == n:
+                    curr = _c10_closing_segment(segs)
+                    if curr is None:
+                        continue
+                    prev = segs[a]
+                else:
+                    prev = _c10_incoming_segment(segs, a, b, closed)
+                    curr = segs[b]
+                if (prev.__class__.__name__ not in C10_LINE_NAMES or
+                        curr.__class__.__name__ not in C10_LINE_NAMES):
+                    continue
+                turn = _c10_angle(_c10_tangent(prev, False), _c10_tangent(curr, True))
+                if not C10_MIN_TURN < turn < C10_MAX_TURN:
+                    continue
+                prev_len, curr_len = _c10_effective_leg_lengths(
+                    prev, curr,
+                    _c10_adjacent_before(segs, a, closed),
+                    _c10_adjacent_after(segs, b, closed))
+                if min(prev_len, curr_len) <= C10_SHORT_LEG:
+                    continue
+                point = _c10_endpoint(curr, True)
+                if _c10_covered_by_other_subpath(
+                        point[0], point[1], {(index, sub_idx)}, coverage):
+                    continue
+                bad.append((point[0], point[1], 0.0, turn))
+
+    bad.extend(_c10_cross_subpath_corners(line_items, coverage))
+
+    deduped = []
+    seen = set()
+    for item in bad:
+        key = (round(item[0], 1), round(item[1], 1))
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(item)
+    return deduped
+
+
 class C10Outcomes:
     UNROUNDED = Outcome("UNROUNDED", "Unrounded corners", "90° corners: {value} px")
 
@@ -1096,7 +1511,7 @@ class C10Outcomes:
 @register_rule(
     id="C10",
     name="Rounded corners",
-    description="Validates <rect> corner rounding (min 6px).",
+    description="Validates 90° corner rounding (min 6px).",
     outcomes=C10Outcomes
 )
 def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
@@ -1126,6 +1541,12 @@ def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
 
         if val < 6:
             findings.append(Finding(C10Outcomes.UNROUNDED, {"value": val}))
+
+    # Stage 2 runs only when stage 1 found nothing.
+    if not findings and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
+        for _x, _y, radius, _turn in _c10_analyze(ctx.svg_doc):
+            findings.append(Finding(
+                C10Outcomes.UNROUNDED, {"value": round(radius, 1)}))
 
     return findings
 
