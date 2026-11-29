@@ -1553,6 +1553,173 @@ def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
 
 # --- Quality Rules ---
 
+_Q01_MIN_DIFF = 4.0
+_Q01_PAIR_DIST = 1.0
+
+
+def _q01_eligible(el) -> bool:
+    tag = el.__class__.__name__
+    if tag in ('Rect', 'Circle', 'Ellipse'):
+        return False
+    if tag in ('Line', 'SimpleLine', 'Polyline'):
+        return True
+    if isinstance(el, SVGPath):
+        return any(not closed for _segs, closed in _path_subpaths(el))
+    return False
+
+
+def _q01_collect(svg) -> tuple[dict, dict]:
+    """Group sampled segments by stroke width: (thin candidates, separators)."""
+    widths: dict = {}
+    separators: dict = {}
+
+    for index, el in enumerate(svg.elements()):
+        if isinstance(el, SVG):
+            continue
+        try:
+            sw = float(el.values.get('stroke-width', 0) or 0)
+        except (TypeError, ValueError):
+            sw = 0.0
+        if not sw:
+            continue
+
+        _ends, segments = _c08_collect(el, index)
+        if not segments:
+            continue
+
+        for sid, points, _seg_sw, _start, _end, bbox, length in segments:
+            entry = (sid, points, bbox, length)
+            if _q01_eligible(el) or isinstance(el, Rect):
+                separators.setdefault(sw, []).append(entry)
+            if _q01_eligible(el):
+                widths.setdefault(sw, []).append(entry)
+
+    return widths, separators
+
+
+def _q01_min_distance(items_a, items_b) -> float:
+    best = math.inf
+    for _sid_a, points_a, _bbox_a, _len_a in items_a:
+        for _sid_b, points_b, _bbox_b, _len_b in items_b:
+            for pa in points_a:
+                for pb in points_b:
+                    d = math.hypot(pa[0] - pb[0], pa[1] - pb[1])
+                    if d < best:
+                        best = d
+    return best
+
+
+def _q01_direction(points):
+    if len(points) < 2:
+        return None
+    dx = points[-1][0] - points[0][0]
+    dy = points[-1][1] - points[0][1]
+    norm = math.hypot(dx, dy)
+    if not norm:
+        return None
+    return dx / norm, dy / norm
+
+
+def _q01_parallel(a, b, tol=35.0) -> bool:
+    da, db = _q01_direction(a), _q01_direction(b)
+    if da is None or db is None:
+        return False
+    cos = abs(da[0] * db[0] + da[1] * db[1])
+    return math.degrees(math.acos(max(-1.0, min(1.0, cos)))) <= tol
+
+
+def _q01_side_by_side(bbox_a, bbox_b, direction) -> bool:
+    """True when the pair is offset across the stroke, not continued end-to-end."""
+    ca = ((bbox_a[0] + bbox_a[2]) / 2, (bbox_a[1] + bbox_a[3]) / 2)
+    cb = ((bbox_b[0] + bbox_b[2]) / 2, (bbox_b[1] + bbox_b[3]) / 2)
+    mx, my = cb[0] - ca[0], cb[1] - ca[1]
+    along = abs(mx * direction[0] + my * direction[1])
+    across = abs(mx * -direction[1] + my * direction[0])
+    return across > along and across >= 1.0
+
+
+def _q01_is_dot(items, sw) -> bool:
+    """Thin subpaths form compact point-like clusters (at least two each)."""
+    if len(items) < 2:
+        return False
+    limit = sw * 4
+    subpaths = {}
+    for sid, _points, bbox, length in items:
+        key = (sid // 1000000, (sid % 1000000) // 1000)
+        box = subpaths.setdefault(key, [bbox[0], bbox[1], bbox[2], bbox[3], 0.0])
+        box[0] = min(box[0], bbox[0])
+        box[1] = min(box[1], bbox[1])
+        box[2] = max(box[2], bbox[2])
+        box[3] = max(box[3], bbox[3])
+        box[4] = max(box[4], length)
+
+    keys = list(subpaths)
+    parent = {key: key for key in keys}
+
+    def find(key):
+        while parent[key] != key:
+            parent[key] = parent[parent[key]]
+            key = parent[key]
+        return key
+
+    for i, a in enumerate(keys):
+        for b in keys[i + 1:]:
+            ba, bb = subpaths[a], subpaths[b]
+            if (ba[0] <= bb[2] + sw and bb[0] <= ba[2] + sw and
+                    ba[1] <= bb[3] + sw and bb[1] <= ba[3] + sw):
+                parent[find(a)] = find(b)
+
+    clusters = {}
+    for key in keys:
+        clusters.setdefault(find(key), []).append(key)
+
+    for members in clusters.values():
+        if len(members) < 2:
+            return False
+        boxes = [subpaths[key] for key in members]
+        if any(box[4] > limit for box in boxes):
+            return False
+        min_x = min(box[0] for box in boxes)
+        min_y = min(box[1] for box in boxes)
+        max_x = max(box[2] for box in boxes)
+        max_y = max(box[3] for box in boxes)
+        if math.hypot(max_x - min_x, max_y - min_y) > limit:
+            return False
+    return True
+
+
+def _q01_is_paired(items, sw) -> bool:
+    """Two parallel thin strokes from different subpaths that continue each other."""
+    for i, (sid_a, points_a, bbox_a, len_a) in enumerate(items):
+        for sid_b, points_b, bbox_b, len_b in items[i + 1:]:
+            owner_a, sub_a = sid_a // 1000000, (sid_a % 1000000) // 1000
+            owner_b, sub_b = sid_b // 1000000, (sid_b % 1000000) // 1000
+            if (owner_a, sub_a) == (owner_b, sub_b):
+                continue
+            if len_a < 1 or len_b < 1:
+                continue
+            if max(len_a, len_b) > sw * 4:
+                continue
+            if max(len_a, len_b) / min(len_a, len_b) > 1.5:
+                continue
+            if not _q01_parallel(points_a, points_b):
+                continue
+            direction = _q01_direction(points_a)
+            if direction is None or not _q01_side_by_side(
+                    bbox_a, bbox_b, direction):
+                continue
+            if (bbox_a[2] < bbox_b[0] - _Q01_PAIR_DIST or
+                    bbox_b[2] < bbox_a[0] - _Q01_PAIR_DIST or
+                    bbox_a[3] < bbox_b[1] - _Q01_PAIR_DIST or
+                    bbox_b[3] < bbox_a[1] - _Q01_PAIR_DIST):
+                continue
+            if _q01_min_distance(
+                    [items[i]], [(sid_b, points_b, bbox_b, len_b)]) <= max(
+                    _Q01_PAIR_DIST, sw / 2):
+                return True
+    return False
+
+
 class Q01Outcomes:
     STROKE_DIFF = Outcome(
         "STROKE_DIFF", "Large stroke weight difference",
@@ -1561,55 +1728,52 @@ class Q01Outcomes:
 
 
 @register_rule(id="Q01", name="Adjacent stroke weight", outcomes=Q01Outcomes,
-               description="Checks for large differences in stroke weights between core lines and thin lines.",
+               description="Checks for large differences between adjacent stroke weights; intermediate lines, point-like details and paired transitions are allowed.",
                category="Quality")
 def rule_adjacent_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.SLOW or ctx.svg_doc is None:
         return []
 
-    svg = ctx.svg_doc
-    line_strokes = []
-
-    for el in svg.elements():
-        if isinstance(el, SVG):
-            continue
-
-        try:
-            sw = float(el.values.get('stroke-width', 0) or 0)
-        except (TypeError, ValueError):
-            sw = 0.0
-        if sw == 0:
-            continue
-
-        tag = el.__class__.__name__
-
-        # Closed shapes are allowed to be thinner than the core stroke.
-        if tag in ('Rect', 'Circle', 'Ellipse'):
-            continue
-
-        if tag in ('Line', 'Polyline'):
-            line_strokes.append(sw)
-            continue
-
-        if isinstance(el, SVGPath):
-            for _segs, is_closed in _path_subpaths(el):
-                if not is_closed:
-                    line_strokes.append(sw)
-
-    if not line_strokes:
+    widths, separators = _q01_collect(ctx.svg_doc)
+    if not widths:
         return []
 
-    core = max(line_strokes)
-    findings = []
-    seen = set()
+    core = max(widths)
+    findings: List[Finding] = []
 
-    for thin in line_strokes:
-        if core - thin >= 4 and thin not in seen:
-            seen.add(thin)
-            findings.append(Finding(Q01Outcomes.STROKE_DIFF, {
-                "thin": _fmt_size(thin),
-                "core": _fmt_size(core),
-            }, Status.FAIL))
+    for thin in sorted(widths):
+        if core - thin < _Q01_MIN_DIFF:
+            continue
+
+        core_dist = _q01_min_distance(widths[thin], widths[core])
+
+        # An intermediate stroke close to both sides separates the thin
+        # stroke from the core, so it is not an adjacent difference.
+        separated = False
+        for middle in sorted(separators):
+            if not thin < middle < core:
+                continue
+            if middle - thin >= _Q01_MIN_DIFF:
+                continue
+            middle_dist = _q01_min_distance(widths[thin], separators[middle])
+            if middle_dist >= core_dist:
+                continue
+            middle_core_dist = _q01_min_distance(
+                separators[middle], widths[core])
+            if middle_dist + middle_core_dist < core_dist * 0.75:
+                continue
+            separated = True
+            break
+
+        if separated or _q01_is_dot(widths[thin], thin):
+            continue
+
+        paired = _q01_is_paired(widths[thin], thin)
+        status = Status.WARN if paired and core_dist >= thin * 2 else Status.FAIL
+        findings.append(Finding(Q01Outcomes.STROKE_DIFF, {
+            "thin": _fmt_size(thin),
+            "core": _fmt_size(core),
+        }, status))
 
     return findings
 
