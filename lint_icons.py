@@ -2,6 +2,7 @@
 import argparse
 import json
 import logging
+import math
 import re
 import sys
 import time
@@ -14,12 +15,27 @@ from pathlib import Path
 from typing import Callable, List, Dict, Optional, Any, Type
 
 try:
-    from svgelements import SVG, Path as SVGPath
+    from svgelements import (
+        SVG,
+        Path as SVGPath,
+        SimpleLine,
+        Polyline,
+        Polygon,
+        Rect,
+        Circle,
+        Ellipse,
+    )
     HAS_SVGELEMENTS = True
 except ImportError:
     HAS_SVGELEMENTS = False
     SVG = None
     SVGPath = None
+    SimpleLine = None
+    Polyline = None
+    Polygon = None
+    Rect = None
+    Circle = None
+    Ellipse = None
 
 # --- Configuration ---
 logging.basicConfig(format='%(levelname)s: %(message)s', level=logging.INFO)
@@ -585,6 +601,228 @@ class C08Outcomes:
     BAD_CAP = Outcome("BAD_CAP", "Wrong stroke-linecap", "rounded caps: no")
 
 
+_C08_SAMPLE_STEP = 3.0
+_C08_COVER_MARGIN = 1.0
+
+
+def _c08_number(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _c08_seg_points(seg: Any) -> list[tuple[float, float, float]]:
+    # CubicBezier.length() is very slow in svgelements; the bbox is enough here.
+    try:
+        bbox = seg.bbox()
+        span = math.hypot(bbox[2] - bbox[0], bbox[3] - bbox[1])
+    except Exception:
+        try:
+            p0, p1 = seg.point(0), seg.point(1)
+            span = math.hypot(p1.x - p0.x, p1.y - p0.y)
+        except Exception:
+            span = 0.0
+
+    count = max(2, min(200, int(span / _C08_SAMPLE_STEP) + 1))
+    points = []
+    for i in range(count + 1):
+        try:
+            p = seg.point(i / count)
+        except Exception:
+            return []
+        points.append((float(p.x), float(p.y), i / count))
+    return points
+
+
+def _c08_make_seg(sid: int, points: list, sw: float,
+                  conn_start: bool, conn_end: bool) -> tuple:
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    length = math.hypot(points[-1][0] - points[0][0],
+                        points[-1][1] - points[0][1])
+    return (sid, points, sw, conn_start, conn_end,
+            (min(xs), min(ys), max(xs), max(ys)), length)
+
+
+def _c08_collect(el: Any, owner: int) -> tuple[list, list]:
+    """Collect free ends and sampled strokes for one SVG element."""
+    ends: list = []
+    segments: list = []
+    values = getattr(el, 'values', {}) or {}
+    sw = _c08_number(values.get('stroke-width'))
+    cap = str(values.get('stroke-linecap', 'butt') or 'butt').strip().lower()
+
+    if isinstance(el, SVGPath):
+        for sub_idx, (sub_segs, closed) in enumerate(_path_subpaths(el)):
+            real = [s for s in sub_segs if s.__class__.__name__ != 'Move']
+            sids: list[int] = []
+            for j, seg in enumerate(real):
+                points = _c08_seg_points(seg)
+                if not points:
+                    continue
+                sid = owner * 1000000 + sub_idx * 1000 + j
+                segments.append(_c08_make_seg(
+                    sid, points, sw,
+                    closed or j > 0,
+                    closed or j < len(real) - 1,
+                ))
+                sids.append(sid)
+            if not closed and sids:
+                ends.append((float(real[0].start.x), float(real[0].start.y),
+                             cap, sids[0], True))
+                ends.append((float(real[-1].end.x), float(real[-1].end.y),
+                             cap, sids[-1], False))
+
+    elif isinstance(el, SimpleLine):
+        points = _c08_seg_points(el)
+        if points:
+            sid = owner * 1000000
+            segments.append(_c08_make_seg(sid, points, sw, False, False))
+            ends.append((points[0][0], points[0][1], cap, sid, True))
+            ends.append((points[-1][0], points[-1][1], cap, sid, False))
+
+    elif isinstance(el, Polyline):
+        points_attr = list(getattr(el, 'points', []) or [])
+        sids: list[int] = []
+        for j, (a, b) in enumerate(zip(points_attr, points_attr[1:])):
+            class _Segment:
+                def length(self):
+                    return math.hypot(b.x - a.x, b.y - a.y)
+
+                def point(self, t):
+                    return a * (1 - t) + b * t
+
+                def bbox(self):
+                    return (min(a.x, b.x), min(a.y, b.y),
+                            max(a.x, b.x), max(a.y, b.y))
+
+            points = _c08_seg_points(_Segment())
+            if points:
+                sid = owner * 1000000 + j
+                segments.append(_c08_make_seg(
+                    sid, points, sw, j > 0, j < len(points_attr) - 2))
+                sids.append(sid)
+        if sids:
+            ends.append((float(points_attr[0].x), float(points_attr[0].y),
+                         cap, sids[0], True))
+            ends.append((float(points_attr[-1].x), float(points_attr[-1].y),
+                         cap, sids[-1], False))
+
+    elif isinstance(el, (Circle, Ellipse, Rect, Polygon)):
+        points = _c08_seg_points(el)
+        if points:
+            sid = owner * 1000000
+            segments.append(_c08_make_seg(sid, points, sw, True, True))
+
+    return ends, segments
+
+
+def _c08_point_in_polygon(x: float, y: float, poly: list[tuple[float, float]]) -> bool:
+    inside = False
+    for i, (ax, ay) in enumerate(poly):
+        bx, by = poly[(i + 1) % len(poly)]
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            inside = not inside
+    return inside
+
+
+def _c08_near_edge(x: float, y: float, poly: list[tuple[float, float]],
+                   margin: float) -> bool:
+    for i, (ax, ay) in enumerate(poly):
+        bx, by = poly[(i + 1) % len(poly)]
+        dx, dy = bx - ax, by - ay
+        den = dx * dx + dy * dy
+        t = 0.0 if den == 0 else max(0.0, min(1.0,
+            ((x - ax) * dx + (y - ay) * dy) / den))
+        if math.hypot(x - (ax + t * dx), y - (ay + t * dy)) <= margin:
+            return True
+    return False
+
+
+def _c08_build_groups(segments: list) -> dict:
+    groups: dict = {}
+    for seg in segments:
+        groups.setdefault(seg[0] // 1000, []).append(seg)
+    for group in groups.values():
+        group.sort(key=lambda s: s[0] % 1000)
+    return groups
+
+
+def _c08_covered(x: float, y: float, segments: list, skip_sid: int,
+                 groups: dict) -> bool:
+    """Is the point covered by a stroke other than skip_sid?"""
+    for group in groups.values():
+        margin = group[0][2] / 2 + _C08_COVER_MARGIN
+
+        if group[0][3] and group[-1][4]:
+            poly = []
+            for seg in group:
+                poly.extend((p[0], p[1]) for p in seg[1])
+            if len(poly) >= 4:
+                xs, ys = zip(*poly)
+                if (min(xs) - margin <= x <= max(xs) + margin and
+                        min(ys) - margin <= y <= max(ys) + margin):
+                    if (_c08_point_in_polygon(x, y, poly) or
+                            _c08_near_edge(x, y, poly, margin)):
+                        return True
+
+        for sid, points, sw, conn_start, conn_end, bbox, length in group:
+            if sid == skip_sid:
+                continue
+            if (x < bbox[0] - margin or x > bbox[2] + margin or
+                    y < bbox[1] - margin or y > bbox[3] + margin):
+                continue
+            for px, py, t in points:
+                if math.hypot(px - x, py - y) <= margin:
+                    return True
+    return False
+
+
+def _c08_hidden(x: float, y: float, segments: list, by_sid: dict, groups: dict,
+                sid: int, at_start: bool) -> bool:
+    """End is hidden if it or its square-cap tip is inside another stroke."""
+    if _c08_covered(x, y, segments, sid, groups):
+        return True
+
+    seg = by_sid.get(sid)
+    if seg is None:
+        return False
+    points = seg[1]
+    if at_start:
+        dx = points[-1][0] - points[0][0]
+        dy = points[-1][1] - points[0][1]
+    else:
+        dx = points[0][0] - points[-1][0]
+        dy = points[0][1] - points[-1][1]
+    norm = math.hypot(dx, dy) or 1.0
+    reach = seg[2] / 2
+    qx, qy = x - dx / norm * reach, y - dy / norm * reach
+    return _c08_covered(qx, qy, segments, sid, groups)
+
+
+def _c08_uncovered_ends(svg_doc: Any) -> bool:
+    """Stage 2: detect exposed square/butt ends by geometry."""
+    ends: list = []
+    segments: list = []
+    for index, el in enumerate(svg_doc.elements()):
+        el_ends, el_segments = _c08_collect(el, index)
+        ends.extend(el_ends)
+        segments.extend(el_segments)
+
+    if not any(seg[2] > 0 for seg in segments):
+        return False
+
+    groups = _c08_build_groups(segments)
+    by_sid = {seg[0]: seg for seg in segments}
+    for x, y, cap, sid, at_start in ends:
+        if cap == 'round':
+            continue
+        if not _c08_hidden(x, y, segments, by_sid, groups, sid, at_start):
+            return True
+    return False
+
+
 @register_rule(
     id="C08",
     name="Rounding caps",
@@ -598,11 +836,10 @@ def rule_rounding_caps(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     root = ctx.xml_tree.getroot() if hasattr(ctx.xml_tree, 'getroot') else ctx.xml_tree
     findings: List[Finding] = []
 
-    # Explicit stroke-linecap only; inherited values are not flagged.
+    # Stage 1: explicit stroke-linecap only; inherited values are not flagged.
     stack = [root]
     while stack:
         el = stack.pop()
-        tag = el.tag.split('}')[-1]
 
         style_map = parse_style_attribute(el.get('style'))
         cap = el.get('stroke-linecap') or style_map.get('stroke-linecap')
@@ -613,7 +850,204 @@ def rule_rounding_caps(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
         for child in el:
             stack.append(child)
 
+    # Stage 2 runs only when stage 1 found nothing.
+    if not findings and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
+        if _c08_uncovered_ends(ctx.svg_doc):
+            findings.append(Finding(C08Outcomes.BAD_CAP))
+
     return findings
+
+
+_C09_MIN_TURN_DEG = 15.0
+_C09_COVER_MARGIN = 0.0
+
+
+def _c09_dense_points(seg: Any) -> list[tuple[float, float, float]]:
+    # Sample very close to both ends to get an accurate tangent at the join.
+    ts = (0.0, 0.002, 0.02, 0.2, 0.5, 0.8, 0.98, 0.998, 1.0)
+    points = []
+    for t in ts:
+        try:
+            p = seg.point(t)
+        except Exception:
+            return []
+        points.append((float(p.x), float(p.y), t))
+    return points
+
+
+def _c09_tangent(points: list, at_start: bool) -> Optional[tuple[float, float]]:
+    if len(points) < 2:
+        return None
+    if at_start:
+        ax, ay = points[0][:2]
+        bx, by = points[1][:2]
+    else:
+        ax, ay = points[-2][:2]
+        bx, by = points[-1][:2]
+    dx, dy = bx - ax, by - ay
+    norm = math.hypot(dx, dy)
+    if not norm:
+        return None
+    return dx / norm, dy / norm
+
+
+def _c09_join_info(prev_points: list, curr_points: list,
+                   sw: float) -> Optional[tuple]:
+    incoming = _c09_tangent(prev_points, False)
+    outgoing = _c09_tangent(curr_points, True)
+    if incoming is None or outgoing is None:
+        return None
+
+    # 0° is a smooth continuation; larger values are visible corners.
+    cos = max(-1.0, min(1.0,
+        incoming[0] * outgoing[0] + incoming[1] * outgoing[1]))
+    turn = math.degrees(math.acos(cos))
+    if turn < _C09_MIN_TURN_DEG:
+        return None
+
+    # The bisector of the two outward vectors points to the miter tip.
+    u = (-incoming[0], -incoming[1])
+    v = outgoing
+    bx, by = u[0] + v[0], u[1] + v[1]
+    norm = math.hypot(bx, by) or 1.0
+    half = math.radians(turn / 2)
+    reach = min(sw / 2 / max(math.sin(half), 0.1), sw * 2)
+    vx, vy = curr_points[0][:2]
+    return (vx, vy, vx + bx / norm * reach, vy + by / norm * reach, turn)
+
+
+def _c09_collect(el: Any, owner: int) -> tuple[list, list]:
+    """Collect sharp joins and sampled strokes for one stroked element."""
+    values = getattr(el, 'values', {}) or {}
+    stroke = values.get('stroke')
+    if stroke is None or str(stroke).strip().lower() == 'none':
+        return [], []
+
+    sw = _c08_number(values.get('stroke-width'))
+    join = str(values.get('stroke-linejoin', 'miter') or 'miter').strip().lower()
+
+    joins: list = []
+    segments: list = []
+
+    if isinstance(el, SVGPath):
+        for sub_idx, (sub_segs, closed) in enumerate(_path_subpaths(el)):
+            real = [s for s in sub_segs if s.__class__.__name__ != 'Move']
+            drawn = [s for s in real if s.__class__.__name__ != 'Close']
+            sids: list[int] = []
+            join_points: list = []
+            for j, seg in enumerate(drawn):
+                points = _c08_seg_points(seg)
+                dense = _c09_dense_points(seg)
+                if not points or not dense:
+                    continue
+                sid = owner * 1000000 + sub_idx * 1000 + j
+                segments.append(_c08_make_seg(
+                    sid, points, sw,
+                    closed or j > 0,
+                    closed or j < len(drawn) - 1,
+                ))
+                sids.append(sid)
+                join_points.append(dense)
+
+            pairs = []
+            if closed and len(join_points) > 1:
+                pairs.append((len(join_points) - 1, 0))
+            pairs.extend((i - 1, i) for i in range(1, len(join_points)))
+            for prev_i, curr_i in pairs:
+                info = _c09_join_info(join_points[prev_i],
+                                      join_points[curr_i], sw)
+                if info:
+                    joins.append((*info, join, sids[prev_i], sids[curr_i]))
+
+    elif isinstance(el, Polyline):
+        points_attr = list(getattr(el, 'points', []) or [])
+        sids: list[int] = []
+        join_points: list = []
+        for j, (a, b) in enumerate(zip(points_attr, points_attr[1:])):
+            class _Segment:
+                def bbox(self):
+                    return (min(a.x, b.x), min(a.y, b.y),
+                            max(a.x, b.x), max(a.y, b.y))
+
+                def point(self, t):
+                    return a * (1 - t) + b * t
+
+            points = _c08_seg_points(_Segment())
+            dense = _c09_dense_points(_Segment())
+            if not points or not dense:
+                continue
+            sid = owner * 1000000 + j
+            segments.append(_c08_make_seg(
+                sid, points, sw, j > 0, j < len(points_attr) - 2))
+            sids.append(sid)
+            join_points.append(dense)
+        for i in range(1, len(join_points)):
+            info = _c09_join_info(join_points[i - 1], join_points[i], sw)
+            if info:
+                joins.append((*info, join, sids[i - 1], sids[i]))
+
+    elif isinstance(el, (Circle, Ellipse, Rect, Polygon)):
+        points = _c08_seg_points(el)
+        if points:
+            segments.append(_c08_make_seg(
+                owner * 1000000, points, sw, True, True))
+
+    return joins, segments
+
+
+def _c09_covered(x: float, y: float, segments: list, skip_sids: set,
+                 groups: dict) -> bool:
+    """Is the point covered by a stroke other than the two join segments?"""
+    for group in groups.values():
+        margin = group[0][2] / 2 + _C09_COVER_MARGIN
+
+        own_group = any(seg[0] in skip_sids for seg in group)
+        if not own_group and group[0][3] and group[-1][4]:
+            poly = []
+            for seg in group:
+                poly.extend((p[0], p[1]) for p in seg[1])
+            if len(poly) >= 4:
+                xs, ys = zip(*poly)
+                if (min(xs) - margin <= x <= max(xs) + margin and
+                        min(ys) - margin <= y <= max(ys) + margin):
+                    if (_c08_point_in_polygon(x, y, poly) or
+                            _c08_near_edge(x, y, poly, margin)):
+                        return True
+
+        for sid, points, sw, conn_start, conn_end, bbox, length in group:
+            if sid in skip_sids:
+                continue
+            if (x < bbox[0] - margin or x > bbox[2] + margin or
+                    y < bbox[1] - margin or y > bbox[3] + margin):
+                continue
+            for px, py, t in points:
+                if math.hypot(px - x, py - y) <= margin:
+                    return True
+    return False
+
+
+def _c09_visible_sharp_join(svg_doc: Any) -> bool:
+    """Stage 2: detect visible sharp joins by geometry."""
+    joins: list = []
+    segments: list = []
+    for index, el in enumerate(svg_doc.elements()):
+        el_joins, el_segments = _c09_collect(el, index)
+        joins.extend(el_joins)
+        segments.extend(el_segments)
+
+    if not any(seg[2] > 0 for seg in segments):
+        return False
+
+    groups = _c08_build_groups(segments)
+    for x, y, qx, qy, turn, join_type, sid_prev, sid_curr in joins:
+        if join_type == 'round':
+            continue
+        skip = {sid_prev, sid_curr}
+        if (_c09_covered(x, y, segments, skip, groups) or
+                _c09_covered(qx, qy, segments, skip, groups)):
+            continue
+        return True
+    return False
 
 
 class C09Outcomes:
@@ -633,6 +1067,7 @@ def rule_rounding_joints(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     root = ctx.xml_tree.getroot() if hasattr(ctx.xml_tree, 'getroot') else ctx.xml_tree
     findings: List[Finding] = []
 
+    # Stage 1: explicit stroke-linejoin only; inherited values are not flagged.
     stack = [root]
     while stack:
         el = stack.pop()
@@ -645,6 +1080,11 @@ def rule_rounding_joints(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
 
         for child in el:
             stack.append(child)
+
+    # Stage 2 runs only when stage 1 found nothing.
+    if not findings and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
+        if _c09_visible_sharp_join(ctx.svg_doc):
+            findings.append(Finding(C09Outcomes.BAD_JOIN))
 
     return findings
 
