@@ -19,3 +19,4 @@ jobs:
           operations-per-run: 500
           labels-to-remove-when-unstale: stale
           only-pr-labels: icons
+          exempt-pr-labels: ':hourglass_flowing_sand:'
