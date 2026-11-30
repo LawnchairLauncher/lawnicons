@@ -1302,6 +1302,12 @@ def _c10_covered_by_other_subpath(x, y, skip, coverage):
     for seg_owner, seg_sub, points, stroke_width, bbox in coverage:
         if (seg_owner, seg_sub) in skip:
             continue
+        # A stroke ending at this point is part of the same free-end
+        # junction, not a stroke covering the corner.
+        if points and (
+                math.hypot(points[0][0] - x, points[0][1] - y) <= 0.5 or
+                math.hypot(points[-1][0] - x, points[-1][1] - y) <= 0.5):
+            continue
         margin = stroke_width / 2
         if (x < bbox[0] - margin or x > bbox[2] + margin or
                 y < bbox[1] - margin or y > bbox[3] + margin):
@@ -1348,11 +1354,15 @@ def _c10_cross_subpath_corners(line_items, coverage):
     bad = []
     seen = set()
     for items in endpoints.values():
+        directions = []
+        for it in items:
+            d = _c10_tangent(it[2], it[6])
+            directions.append(None if d is None else
+                              (d if it[6] else (-d[0], -d[1])))
         for ai, a in enumerate(items):
-            for b in items[ai + 1:]:
+            for bi in range(ai + 1, len(items)):
+                b = items[bi]
                 if (a[0], a[1]) == (b[0], b[1]):
-                    continue
-                if a[6] == b[6]:
                     continue
                 if not _c10_free_endpoint(a) or not _c10_free_endpoint(b):
                     continue
@@ -1370,6 +1380,14 @@ def _c10_cross_subpath_corners(line_items, coverage):
                     db = (-db[0], -db[1])
                 turn = _c10_angle(da, db)
                 if not C10_MIN_TURN < turn < C10_MAX_TURN:
+                    continue
+
+                # A third line continuing straight through the point makes
+                # this a T-junction; its rounding is not visible.
+                if any(ci != ai and ci != bi and directions[ci] is not None and
+                       (_c10_angle(da, directions[ci]) >= 175 or
+                        _c10_angle(db, directions[ci]) >= 175)
+                       for ci in range(len(items))):
                     continue
 
                 adj_a = (_c10_adjacent_before(a[3], a[5], a[4]) if a[6] else
