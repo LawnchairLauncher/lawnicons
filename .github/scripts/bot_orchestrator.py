@@ -57,6 +57,7 @@ SPEC_BY_RULE_OUTCOME = {
     ("C09", "BAD_JOIN"): "caps and joins: rounded",
     ("C10", "UNROUNDED"): "90° corners: rounded (6+ px)",
     ("Q01", "STROKE_DIFF"): "adjacent strokes: avoid drastic changes",
+    ("Q02", "BLACK_SPOT"): "black spots: minimal",
     ("O01", "TOO_LARGE"): "size: max 3 KB",
 }
 
@@ -262,14 +263,24 @@ def collect_final_report(base_ref: str) -> tuple[
                 for report in reports:
                     filename = Path(report["file_path"]).name
                     for res in report["results"]:
-                        if res.get("status") == "FAIL" and res.get("message"):
-                            msg_obj = {
-                                "message": res["message"],
-                                "category": res.get("category", "Core"),
-                                "rule_id": res.get("id", ""),
-                                "outcome_id": res.get("outcome_id", ""),
-                            }
-                            final_file_messages.setdefault(filename, []).append(msg_obj)
+                        status = res.get("status")
+                        if not res.get("message"):
+                            continue
+                        if status == "FAIL":
+                            advisory = False
+                        elif status == "REVIEW" and res.get("id") == "Q02":
+                            advisory = True
+                        else:
+                            # Other REVIEW findings stay in linter output only.
+                            continue
+                        msg_obj = {
+                            "message": res["message"],
+                            "category": res.get("category", "Core"),
+                            "rule_id": res.get("id", ""),
+                            "outcome_id": res.get("outcome_id", ""),
+                            "advisory": advisory,
+                        }
+                        final_file_messages.setdefault(filename, []).append(msg_obj)
             except Exception as e:
                 print(f"Error parsing SVG linter JSON: {e}")
                 print(f"Raw JSON was: {raw_json[:100]}...")
@@ -314,9 +325,11 @@ def collect_final_report(base_ref: str) -> tuple[
 
 
 def has_hard_errors(file_messages: dict[str, list[dict[str, str]]]) -> bool:
-    """True if any message is NOT a naming-only warning."""
+    """True if any message is blocking (not naming-only or advisory)."""
     for msgs in file_messages.values():
         for m in msgs:
+            if m.get("advisory"):
+                continue
             if m.get("category") != "Naming":
                 return True
     return False
@@ -479,17 +492,26 @@ def build_comment_body(
         seen_msgs = set()
         unique_msgs = []
         for m in all_msgs:
-            msg_key = (m["message"], m["category"])
+            msg_key = (m["message"], m["category"], m.get("advisory", False))
             if msg_key not in seen_msgs:
                 unique_msgs.append(m)
                 seen_msgs.add(msg_key)
 
-        general_msgs = [m["message"] for m in unique_msgs if m["category"] != "Naming"]
+        general_msgs = [
+            m["message"] for m in unique_msgs
+            if m["category"] != "Naming" and not m.get("advisory")
+        ]
+        advisory_msgs = [
+            f"{m['message']} (review)" for m in unique_msgs
+            if m.get("advisory")
+        ]
         naming_msgs = [m["message"] for m in unique_msgs if m["category"] == "Naming"]
 
         lines.append(f"**{filename}**")
         if general_msgs:
             lines.append(" • ".join(general_msgs))
+        if advisory_msgs:
+            lines.append(" • ".join(advisory_msgs))
 
         for n_msg in naming_msgs:
             lines.append(n_msg)
