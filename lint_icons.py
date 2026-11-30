@@ -1778,11 +1778,122 @@ def rule_adjacent_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Fin
     return findings
 
 
-@register_rule(id="Q02", name="Black spots", outcomes={},
-               description="Detects unintentional black spots from overlapping paths.",
+_Q02_MIN_RADIUS = 15.0
+_Q02_SCALE = 2
+_Q02_CANVAS = 192
+_Q02_W = _Q02_CANVAS * _Q02_SCALE
+_Q02_SAMPLE_STEP = 2.0
+_Q02_ORTHO = 1.0
+_Q02_DIAG = math.sqrt(2.0)
+_Q02_INF = 1e9
+_Q02_OFFSETS: Dict[int, list] = {}
+
+
+def _q02_disk_offsets(radius: float) -> list:
+    key = int(round(radius))
+    if key not in _Q02_OFFSETS:
+        rr = key * key
+        _Q02_OFFSETS[key] = [
+            (dx, dy)
+            for dy in range(-key, key + 1)
+            for dx in range(-key, key + 1)
+            if dx * dx + dy * dy <= rr
+        ]
+    return _Q02_OFFSETS[key]
+
+
+def _q02_rasterize(svg) -> bytearray:
+    """Rasterize strokes once with 2x supersampling."""
+    mask = bytearray(_Q02_W * _Q02_W)
+    for index, el in enumerate(svg.elements()):
+        if isinstance(el, SVG):
+            continue
+        _ends, segments = _c08_collect(el, index)
+        for _sid, points, sw, _c_start, _c_end, _bbox, _length in segments:
+            if sw <= 0:
+                continue
+            offsets = _q02_disk_offsets(sw / 2 * _Q02_SCALE)
+            for p, q in zip(points, points[1:]):
+                ax, ay = p[0], p[1]
+                bx, by = q[0], q[1]
+                dist = math.hypot(bx - ax, by - ay)
+                n = max(1, math.ceil(dist / _Q02_SAMPLE_STEP))
+                for k in range(n + 1):
+                    t = k / n
+                    x = int(round((ax + (bx - ax) * t) * _Q02_SCALE))
+                    y = int(round((ay + (by - ay) * t) * _Q02_SCALE))
+                    for dx, dy in offsets:
+                        px, py = x + dx, y + dy
+                        if 0 <= px < _Q02_W and 0 <= py < _Q02_W:
+                            mask[py * _Q02_W + px] = 1
+    return mask
+
+
+def _q02_distance_to_white(mask: bytearray) -> list:
+    """Chamfer distance in cells from each black pixel to nearest white pixel."""
+    dist = [0.0 if not mask[i] else _Q02_INF
+            for i in range(_Q02_W * _Q02_W)]
+
+    for y in range(_Q02_W):
+        row = y * _Q02_W
+        for x in range(_Q02_W):
+            i = row + x
+            if not mask[i]:
+                continue
+            best = dist[i]
+            if x and dist[i - 1] + _Q02_ORTHO < best:
+                best = dist[i - 1] + _Q02_ORTHO
+            if y:
+                up = i - _Q02_W
+                if dist[up] + _Q02_ORTHO < best:
+                    best = dist[up] + _Q02_ORTHO
+                if x and dist[up - 1] + _Q02_DIAG < best:
+                    best = dist[up - 1] + _Q02_DIAG
+                if x < _Q02_W - 1 and dist[up + 1] + _Q02_DIAG < best:
+                    best = dist[up + 1] + _Q02_DIAG
+            dist[i] = best
+
+    for y in range(_Q02_W - 1, -1, -1):
+        row = y * _Q02_W
+        for x in range(_Q02_W - 1, -1, -1):
+            i = row + x
+            if not mask[i]:
+                continue
+            best = dist[i]
+            if x < _Q02_W - 1 and dist[i + 1] + _Q02_ORTHO < best:
+                best = dist[i + 1] + _Q02_ORTHO
+            if y < _Q02_W - 1:
+                down = i + _Q02_W
+                if dist[down] + _Q02_ORTHO < best:
+                    best = dist[down] + _Q02_ORTHO
+                if x and dist[down - 1] + _Q02_DIAG < best:
+                    best = dist[down - 1] + _Q02_DIAG
+                if x < _Q02_W - 1 and dist[down + 1] + _Q02_DIAG < best:
+                    best = dist[down + 1] + _Q02_DIAG
+            dist[i] = best
+
+    return dist
+
+
+def _q02_max_inscribed_radius(svg) -> float:
+    return max(_q02_distance_to_white(_q02_rasterize(svg))) / _Q02_SCALE
+
+
+class Q02Outcomes:
+    BLACK_SPOT = Outcome("BLACK_SPOT", "Black spot", "black spots: reduce")
+
+
+@register_rule(id="Q02", name="Black spots", outcomes=Q02Outcomes,
+               description="Flags solid black spots that should be reduced where possible.",
                category="Quality")
-def rule_placeholder_black_spots(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
-    """Quality: [Placeholder] Detects unintentional black spots from overlapping paths."""
+def rule_black_spots(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
+    if max_speed < Speed.SLOW or ctx.svg_doc is None:
+        return []
+
+    radius = _q02_max_inscribed_radius(ctx.svg_doc)
+    if radius >= _Q02_MIN_RADIUS:
+        return [Finding(Q02Outcomes.BLACK_SPOT,
+                        {"radius": _fmt_size(radius)}, Status.REVIEW)]
     return []
 
 
