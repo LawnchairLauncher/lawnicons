@@ -58,6 +58,7 @@ SPEC_BY_RULE_OUTCOME = {
     ("C10", "UNROUNDED"): "90° corners: rounded (6+ px)",
     ("Q01", "STROKE_DIFF"): "adjacent strokes: avoid drastic changes",
     ("Q02", "BLACK_SPOT"): "black spots: minimal",
+    ("Q03", "LINES_TOO_CLOSE"): "density: min 8 px between lines",
     ("O01", "TOO_LARGE"): "size: max 3 KB",
 }
 
