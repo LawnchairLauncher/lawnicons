@@ -1915,12 +1915,583 @@ def rule_black_spots(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     return []
 
 
-@register_rule(id="Q03", name="Strokes too close", outcomes={},
-               description="Checks for strokes that are too close to each other.",
-               category="Quality")
-def rule_placeholder_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
-    """Quality: [Placeholder] Checks for strokes that are too close to each other."""
+# --- Q03: density (lines too close) ---
+_Q03_SCALE = 2
+_Q03_CANVAS = 192
+_Q03_W = _Q03_CANVAS * _Q03_SCALE
+_Q03_MIN_CLEAR = 8.0
+_Q03_MIN_RADIUS_CELLS = int(_Q03_MIN_CLEAR / 2 * _Q03_SCALE)
+_Q03_CLUSTER_RADIUS = 12 * _Q03_SCALE
+_Q03_INF = 1e9
+_Q03_ANGLE_STEP = 1.0
+_Q03_MIN_FIT_CLEAR = 2.0  # cells (1 px) of slack around a fitting 8x8 square
+_Q03_LOCAL_FIT_RADIUS = 9.0  # px: look for a fit around a peak
+_Q03_DEDUP_DIST = 14.0  # px: nearby peaks in one white region are one problem
+_Q03_ENABLED_STAGES = {0, 1, 2, 3}
+_Q03_DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1),
+             (-1, 0), (-1, -1), (0, -1), (1, -1)]
+_Q03_H = _Q03_MIN_RADIUS_CELLS
+_Q03_BASE = [-_Q03_H + 2 * _Q03_H * i / 8 for i in range(9)]
+
+# Any gap below 8 px has a point whose nearest-ink distance is < 8 cells.
+# Eight grid rays cover every direction up to 22.5 degrees; their crossing
+# distances are at most 1/cos(22.5 deg) times the perpendicular gap.
+_Q03_OPPOSITE_SUM = 2 * _Q03_MIN_RADIUS_CELLS + 2
+_Q03_OPPOSITE_LIMIT = _Q03_OPPOSITE_SUM + 4
+
+
+def _q03_build_fit_tables():
+    """Precompute rotated-square offsets once instead of on every probe."""
+    exact, floaty = [], []
+    for angle in range(90):
+        rad = math.radians(angle)
+        co, si = math.cos(rad), math.sin(rad)
+        pts = []
+        for a in _Q03_BASE:
+            for b in _Q03_BASE:
+                aco, bsi = a * co, b * si
+                asi, bco = a * si, b * co
+                pts.append((a, b, aco, bsi, asi, bco))
+        pts.sort(key=lambda p: (max(abs(p[0]), abs(p[1])),
+                                abs(p[0]) + abs(p[1])), reverse=True)
+        ix, iy, fx, fy = [], [], [], []
+        for a, b, aco, bsi, asi, bco in pts:
+            off = (int(round(aco - bsi)), int(round(asi + bco)))
+            ix.append(off)
+            fx.append((aco, bsi, asi, bco))
+            if abs(a) == _Q03_H or abs(b) == _Q03_H:
+                iy.append(off)
+                fy.append(fx[-1])
+        exact.append((ix, iy))
+        floaty.append((fx, fy))
+    return exact, floaty
+
+
+_Q03_FIT_EXACT, _Q03_FIT_FLOAT = _q03_build_fit_tables()
+
+
+def _q03_chebyshev_to_ink(mask: bytearray) -> list:
+    """Distance in cells from each white cell to nearest ink cell (max norm)."""
+    dist = [0.0 if mask[i] else _Q03_INF for i in range(_Q03_W * _Q03_W)]
+    for y in range(_Q03_W):
+        row = y * _Q03_W
+        for x in range(_Q03_W):
+            i = row + x
+            best = dist[i]
+            if x and dist[i - 1] < _Q03_INF and dist[i - 1] + 1 < best:
+                best = dist[i - 1] + 1
+            if y:
+                up = i - _Q03_W
+                if dist[up] < _Q03_INF and dist[up] + 1 < best:
+                    best = dist[up] + 1
+                if x and dist[up - 1] < _Q03_INF and dist[up - 1] + 1 < best:
+                    best = dist[up - 1] + 1
+                if (x < _Q03_W - 1 and dist[up + 1] < _Q03_INF and
+                        dist[up + 1] + 1 < best):
+                    best = dist[up + 1] + 1
+            dist[i] = best if best < _Q03_INF else _Q03_INF
+    for y in range(_Q03_W - 1, -1, -1):
+        row = y * _Q03_W
+        for x in range(_Q03_W - 1, -1, -1):
+            i = row + x
+            if dist[i] == 0:
+                continue
+            best = dist[i]
+            if x < _Q03_W - 1 and dist[i + 1] < _Q03_INF and dist[i + 1] + 1 < best:
+                best = dist[i + 1] + 1
+            if y < _Q03_W - 1:
+                down = i + _Q03_W
+                if dist[down] < _Q03_INF and dist[down] + 1 < best:
+                    best = dist[down] + 1
+                if x and dist[down - 1] < _Q03_INF and dist[down - 1] + 1 < best:
+                    best = dist[down - 1] + 1
+                if (x < _Q03_W - 1 and dist[down + 1] < _Q03_INF and
+                        dist[down + 1] + 1 < best):
+                    best = dist[down + 1] + 1
+            dist[i] = best if best < _Q03_INF else _Q03_INF
+    return dist
+
+
+def _q03_has_opposite_ink(mask: bytearray, x: int, y: int, d: float) -> bool:
+    """True when ink bounds the pocket from at least two opposite sides."""
+    hits = []
+    for dx, dy in _Q03_DIRS:
+        found = False
+        for radius in (max(1, int(d) - 1), int(d), int(d) + 1, int(d) + 2):
+            px, py = x + dx * radius, y + dy * radius
+            if 0 <= px < _Q03_W and 0 <= py < _Q03_W and mask[py * _Q03_W + px]:
+                found = True
+                break
+        hits.append(found)
+    return any(hits[i] and hits[i + 4] for i in range(4))
+
+
+def _q03_local_maxima(mask: bytearray, dist: list) -> list:
+    """Fast heuristic peaks; stage 0 confirms them with a guaranteed probe."""
+    peaks = []
+    for y in range(1, _Q03_W - 1):
+        row = y * _Q03_W
+        for x in range(1, _Q03_W - 1):
+            i = row + x
+            d = dist[i]
+            if not 2 <= d < _Q03_MIN_RADIUS_CELLS:
+                continue
+            is_peak = True
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    if dist[i + dy * _Q03_W + dx] > d:
+                        is_peak = False
+                        break
+                if not is_peak:
+                    break
+            if is_peak and _q03_has_opposite_ink(mask, x, y, d):
+                peaks.append((x, y, d))
+    return peaks
+
+
+def _q03_cluster_peaks(peaks: list) -> list:
+    clusters = []
+    for x, y, d in peaks:
+        for cluster in clusters:
+            if math.hypot(x - cluster['x'], y - cluster['y']) <= _Q03_CLUSTER_RADIUS:
+                cluster['xs'].append(x)
+                cluster['ys'].append(y)
+                cluster['x'] = sum(cluster['xs']) / len(cluster['xs'])
+                cluster['y'] = sum(cluster['ys']) / len(cluster['ys'])
+                cluster['d'] = max(cluster['d'], d)
+                break
+        else:
+            clusters.append({'x': float(x), 'y': float(y), 'd': d,
+                             'px': x, 'py': y,
+                             'xs': [x], 'ys': [y]})
+    return clusters
+
+
+def _q03_ray_ink(mask: bytearray, x: int, y: int,
+                 dx: int, dy: int, limit: int) -> int | None:
+    """Distance from (x,y) to the first ink cell along one grid ray."""
+    for radius in range(1, limit + 1):
+        px, py = x + dx * radius, y + dy * radius
+        if not (0 <= px < _Q03_W and 0 <= py < _Q03_W):
+            return None
+        if mask[py * _Q03_W + px]:
+            return radius
+    return None
+
+
+def _q03_opposite_gap(mask: bytearray, x: int, y: int) -> int | None:
+    """Smallest ink-to-ink distance across (x,y) along opposite grid rays."""
+    best = None
+    for i in range(4):
+        near = _q03_ray_ink(mask, x, y, *_Q03_DIRS[i], _Q03_OPPOSITE_LIMIT)
+        far = _q03_ray_ink(mask, x, y, *_Q03_DIRS[i + 4], _Q03_OPPOSITE_LIMIT)
+        if near is None or far is None:
+            continue
+        total = near + far
+        if best is None or total < best:
+            best = total
+    return best
+
+
+def _q03_cluster_candidates(cells: list) -> list:
+    """Group candidate cells; keep the widest cell of each pocket as anchor."""
+    clusters = []
+    for x, y, d in cells:
+        for cluster in clusters:
+            if math.hypot(x - cluster['px'], y - cluster['py']) <= _Q03_CLUSTER_RADIUS:
+                cluster['xs'].append(x)
+                cluster['ys'].append(y)
+                if d > cluster['d']:
+                    cluster['d'] = d
+                    cluster['px'] = x
+                    cluster['py'] = y
+                break
+        else:
+            clusters.append({'x': float(x), 'y': float(y), 'd': d,
+                             'px': x, 'py': y,
+                             'xs': [x], 'ys': [y]})
+    for cluster in clusters:
+        cluster['x'] = float(cluster['px'])
+        cluster['y'] = float(cluster['py'])
+    return clusters
+
+
+def _q03_white_components(mask: bytearray, dist: list,
+                          seeds=None) -> list:
+    """Connected white regions with their max square radius and border flag."""
+    seen = bytearray(_Q03_W * _Q03_W)
+    comps = []
+    if seeds is None:
+        seeds = range(_Q03_W * _Q03_W)
+    for start in seeds:
+        if mask[start] or seen[start]:
+            continue
+        stack = [start]
+        seen[start] = 1
+        cells = []
+        touches_border = False
+        max_d = 0.0
+        while stack:
+            i = stack.pop()
+            cells.append(i)
+            d = dist[i]
+            if d > max_d:
+                max_d = d
+            x, y = i % _Q03_W, i // _Q03_W
+            if x == 0 or x == _Q03_W - 1 or y == 0 or y == _Q03_W - 1:
+                touches_border = True
+            for k in (i - 1 if x else -1,
+                      i + 1 if x < _Q03_W - 1 else -1,
+                      i - _Q03_W if y else -1,
+                      i + _Q03_W if y < _Q03_W - 1 else -1):
+                if k >= 0 and not seen[k] and not mask[k]:
+                    seen[k] = 1
+                    stack.append(k)
+        comps.append((cells, max_d, touches_border))
+    return comps
+
+
+def _q03_square_fits(mask: bytearray, x: float, y: float,
+                     h: float = _Q03_MIN_RADIUS_CELLS,
+                     dist: list | None = None) -> tuple[bool, float]:
+    """Can a square of radius h cells fit at (x,y)? Return fit and clearance."""
+    if h == _Q03_H and x == int(x) and y == int(y):
+        xi, yi = int(x), int(y)
+        for points, border in _Q03_FIT_EXACT:
+            ok = True
+            for dx, dy in points:
+                px, py = xi + dx, yi + dy
+                if (not 0 <= px < _Q03_W or not 0 <= py < _Q03_W or
+                        mask[py * _Q03_W + px]):
+                    ok = False
+                    break
+            if ok:
+                clearance = (min(dist[(yi + dy) * _Q03_W + xi + dx]
+                                 for dx, dy in border) if dist else 0.0)
+                return True, clearance
+        return False, 0.0
+
+    if h == _Q03_H:
+        for points, border in _Q03_FIT_FLOAT:
+            ok = True
+            for aco, bsi, asi, bco in points:
+                px = int(round(x + aco - bsi))
+                py = int(round(y + asi + bco))
+                if (not 0 <= px < _Q03_W or not 0 <= py < _Q03_W or
+                        mask[py * _Q03_W + px]):
+                    ok = False
+                    break
+            if ok:
+                if dist:
+                    clearance = min(
+                        dist[int(round(y + asi + bco)) * _Q03_W +
+                             int(round(x + aco - bsi))]
+                        for aco, bsi, asi, bco in border)
+                else:
+                    clearance = 0.0
+                return True, clearance
+        return False, 0.0
+
+    offsets = [-h + 2 * h * i / 8 for i in range(9)]
+    angle = 0.0
+    while angle < 90.0:
+        rad = math.radians(angle)
+        co, si = math.cos(rad), math.sin(rad)
+        points = []
+        ok = True
+        for a in offsets:
+            for b in offsets:
+                px = int(round(x + a * co - b * si))
+                py = int(round(y + a * si + b * co))
+                if (not 0 <= px < _Q03_W or not 0 <= py < _Q03_W or
+                        mask[py * _Q03_W + px]):
+                    ok = False
+                    break
+                if abs(a) == h or abs(b) == h:
+                    points.append(py * _Q03_W + px)
+            if not ok:
+                break
+        if ok:
+            clearance = min(dist[i] for i in points) if dist else 0.0
+            return True, clearance
+        angle += _Q03_ANGLE_STEP
+    return False, 0.0
+
+
+def _q03_best_fit_clearance(mask: bytearray, dist: list, c: dict,
+                            radius: float = 5.0) -> float:
+    """Best clearance of an 8x8 square near the tightest point."""
+    r = int(radius * _Q03_SCALE)
+    xg = int(round(c['x']))
+    yg = int(round(c['y']))
+    best = 0.0
+    for y in range(max(0, yg - r), min(_Q03_W, yg + r + 1)):
+        row = y * _Q03_W
+        for x in range(max(0, xg - r), min(_Q03_W, xg + r + 1)):
+            if dist[row + x] <= 2:
+                continue
+            fits, clearance = _q03_square_fits(mask, x, y, dist=dist)
+            if fits and clearance > best:
+                best = clearance
+    return best
+
+
+def _q03_hole_has_fit(mask: bytearray, dist: list, cells: list) -> bool:
+    """Can a rotated 8x8 square fit anywhere inside an enclosed hole?"""
+    for i in cells:
+        if dist[i] <= 2:
+            continue
+        x, y = i % _Q03_W, i // _Q03_W
+        fits, clearance = _q03_square_fits(mask, x, y, dist=dist)
+        if fits and clearance >= 1:
+            return True
+    return False
+
+
+def _q03_ink_components(mask: bytearray) -> tuple[list, int]:
+    """Label connected ink components with 8-connectivity."""
+    ids = [-1] * (_Q03_W * _Q03_W)
+    seen = bytearray(_Q03_W * _Q03_W)
+    count = 0
+    for start in range(_Q03_W * _Q03_W):
+        if not mask[start] or seen[start]:
+            continue
+        stack = [start]
+        seen[start] = 1
+        while stack:
+            i = stack.pop()
+            ids[i] = count
+            x, y = i % _Q03_W, i // _Q03_W
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == dy == 0:
+                        continue
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < _Q03_W and 0 <= ny < _Q03_W:
+                        k = ny * _Q03_W + nx
+                        if mask[k] and not seen[k]:
+                            seen[k] = 1
+                            stack.append(k)
+        count += 1
+    return ids, count
+
+
+def _q03_adjacent_components(mask: bytearray, ids: list, c: dict) -> list:
+    """Ink components facing the tightest point of a pocket."""
+    found = []
+    for dx, dy in _Q03_DIRS:
+        hit = None
+        for radius in (int(c['d']) + 1, int(c['d']) + 2, int(c['d']) + 3):
+            px = int(round(c['x'])) + dx * radius
+            py = int(round(c['y'])) + dy * radius
+            if 0 <= px < _Q03_W and 0 <= py < _Q03_W and mask[py * _Q03_W + px]:
+                hit = ids[py * _Q03_W + px]
+                break
+        if hit is not None and hit not in found:
+            found.append(hit)
+    return found
+
+
+def _q03_finding(c: dict) -> tuple:
+    return (c['d'] * 2 / _Q03_SCALE,
+            (round(c['x'] / _Q03_SCALE, 1), round(c['y'] / _Q03_SCALE, 1)))
+
+
+def _q03_guaranteed_cells(mask: bytearray, dist: list, stop_early: bool):
+    """White cells that provably sit between ink less than 8 px apart."""
+    cells = []
+    for y in range(_Q03_W):
+        row = y * _Q03_W
+        for x in range(_Q03_W):
+            i = row + x
+            if mask[i] or dist[i] > _Q03_MIN_RADIUS_CELLS:
+                continue
+            gap_across = _q03_opposite_gap(mask, x, y)
+            if gap_across is None or gap_across > _Q03_OPPOSITE_SUM:
+                continue
+            if stop_early:
+                return [(x, y, dist[i])]
+            cells.append((x, y, dist[i]))
+    return cells
+
+
+def _q03_stage0_candidates(mask: bytearray, dist: list) -> list:
+    """Stage 0: guaranteed gate; local maxima preferred when present."""
+    peaks = _q03_local_maxima(mask, dist)
+    if stop := _q03_guaranteed_cells(mask, dist, stop_early=bool(peaks)):
+        if peaks:
+            return _q03_cluster_peaks(peaks)
+        return _q03_cluster_candidates(stop)
     return []
+
+
+def _q03_zone_index(mask: bytearray, dist: list) -> tuple:
+    """Map every white cell to its region; mark regions with no 8x8 fit."""
+    comps = _q03_white_components(mask, dist)
+    owner = [-1] * (_Q03_W * _Q03_W)
+    bad = set()
+    for cid, (cells, max_d, touches_border) in enumerate(comps):
+        for i in cells:
+            owner[i] = cid
+        if touches_border or len(cells) <= 20:
+            continue
+        if max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells):
+            bad.add(cid)
+    return comps, owner, bad
+
+
+def _q03_stage1_zones(clusters: list, comps: list, owner: list,
+                      bad: set, dist: list) -> tuple:
+    """Stage 1: report tight spots in enclosed zones without a fitting square."""
+    findings = []
+    covered = set()
+    for c in clusters:
+        cid = owner[c['py'] * _Q03_W + c['px']]
+        if cid in bad:
+            findings.append((_q03_finding(c), cid))
+            covered.add(cid)
+    for cid in sorted(bad - covered):
+        cells, _max_d, _tb = comps[cid]
+        i = max(cells, key=lambda k: dist[k])
+        c = {'d': dist[i], 'x': float(i % _Q03_W), 'y': float(i // _Q03_W)}
+        findings.append((_q03_finding(c), cid))
+    return findings
+
+
+def _q03_stage2_open(mask: bytearray, dist: list, c: dict, ink_info) -> bool:
+    """Stage 2: is a contour gap a sustained channel rather than a wedge?"""
+    if c['d'] < 2 * _Q03_SCALE:
+        return False
+    x0, x1 = min(c['xs']), max(c['xs'])
+    y0, y1 = min(c['ys']), max(c['ys'])
+    plateau = sum(
+        1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+        if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
+    )
+    if plateau < 12 * _Q03_SCALE:
+        return False
+    span = max(x1 - x0, y1 - y0)
+    if span < 8 * _Q03_SCALE:
+        return False
+    if (plateau >= 40 * _Q03_SCALE and
+            _q03_best_fit_clearance(mask, dist, c, 8.0) > 0):
+        return False
+    if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
+            _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
+        return False
+    ids, sizes, total_ink = ink_info()
+    adjacent = _q03_adjacent_components(mask, ids, c)
+    if any(sizes[label] > 0.6 * total_ink for label in adjacent):
+        return False
+    radii = [dist[y * _Q03_W + x] for x, y in zip(c['xs'], c['ys'])]
+    if len(adjacent) == 1:
+        if max(radii) - min(radii) > 1.0:
+            return False
+        if _q03_best_fit_clearance(mask, dist, c) > 0:
+            return False
+    else:
+        near = _q03_best_fit_clearance(mask, dist, c)
+        wide = _q03_best_fit_clearance(mask, dist, c, 8.0)
+        if near >= _Q03_MIN_FIT_CLEAR or (near >= 1 and wide <= 3):
+            return False
+    return True
+
+
+def _q03_stage3_enclosed(mask: bytearray, dist: list, c: dict,
+                         cells: list, max_d: float) -> bool:
+    """Stage 3: a tight spot in a fitting zone is a wedge near the peak."""
+    # A one- or two-cell white pocket is a rasterization pinhole inside solid
+    # ink, not a gap between lines.  Real stage-3 findings are larger zones.
+    if len(cells) <= 2:
+        return False
+    if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
+            _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
+        return False
+    if len(cells) <= 1500:
+        return max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells)
+
+    # Large zone: wedge vs intrusion is ambiguous from local fit radius alone.
+    return False
+
+
+def _q03_dedup(out):
+    deduped = []
+    for finding, region in sorted(out, reverse=True):
+        (gap, center) = finding
+        if any(region == other and
+               math.hypot(center[0] - other_center[0],
+                          center[1] - other_center[1]) <= _Q03_DEDUP_DIST
+               for (_, other_center), other in deduped):
+            continue
+        deduped.append((finding, region))
+    return [finding for finding, _ in deduped]
+
+
+def _q03_analyze(svg) -> list:
+    """Return Q03 pockets as (gap_px, (x_px, y_px)); all stages are active."""
+    mask = _q02_rasterize(svg)
+    dist = _q03_chebyshev_to_ink(mask)
+
+    clusters = [c for c in _q03_stage0_candidates(mask, dist)
+                if c['d'] < _Q03_MIN_RADIUS_CELLS]
+    if not clusters:
+        return []
+
+    comps, owner, bad = _q03_zone_index(mask, dist)
+    ink_cache = None
+
+    def ink_info():
+        nonlocal ink_cache
+        if ink_cache is None:
+            ids, count = _q03_ink_components(mask)
+            sizes = [0] * count
+            for label in ids:
+                if label >= 0:
+                    sizes[label] += 1
+            ink_cache = (ids, sizes, sum(sizes))
+        return ink_cache
+
+    if 1 in _Q03_ENABLED_STAGES:
+        out = _q03_stage1_zones(clusters, comps, owner, bad, dist)
+        if out:
+            return _q03_dedup(out)
+
+    for c in clusters:
+        cid = owner[c['py'] * _Q03_W + c['px']]
+        if cid < 0 or cid in bad:
+            continue
+        cells, max_d, touches_border = comps[cid]
+        if touches_border:
+            if 2 in _Q03_ENABLED_STAGES and _q03_stage2_open(mask, dist, c, ink_info):
+                return _q03_dedup([(_q03_finding(c), cid)])
+        elif 3 in _Q03_ENABLED_STAGES and _q03_stage3_enclosed(mask, dist, c, cells, max_d):
+            return _q03_dedup([(_q03_finding(c), cid)])
+    return []
+
+
+class Q03Outcomes:
+    LINES_TOO_CLOSE = Outcome("LINES_TOO_CLOSE", "Lines too close",
+                              "density: lines too close")
+
+
+@register_rule(id="Q03", name="Strokes too close", outcomes=Q03Outcomes,
+               description="Flags line gaps below 8 px.", category="Quality")
+def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
+    if max_speed < Speed.SLOW or ctx.svg_doc is None:
+        return []
+
+    pockets = _q03_analyze(ctx.svg_doc)
+    if not pockets:
+        return []
+
+    gap, center = pockets[0]
+    return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
+                    {"gap": _fmt_size(gap),
+                     "x": _fmt_size(center[0]),
+                     "y": _fmt_size(center[1])},
+                    Status.FAIL)]
 
 
 @register_rule(id="Q04", name="Visual alignment", outcomes={},
