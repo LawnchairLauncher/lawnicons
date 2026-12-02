@@ -1523,7 +1523,7 @@ def _c10_analyze(doc):
 
 
 class C10Outcomes:
-    UNROUNDED = Outcome("UNROUNDED", "Unrounded corners", "90° corners: {value} px")
+    UNROUNDED = Outcome("UNROUNDED", "Unrounded corners", "unrounded 90° corners: yes")
 
 
 @register_rule(
@@ -1536,7 +1536,7 @@ def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
         return []
 
-    findings: List[Finding] = []
+    unrounded = False
 
     for el in ctx.xml_tree.iter():
         tag = el.tag.split('}')[-1]
@@ -1558,15 +1558,13 @@ def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
             continue
 
         if val < 6:
-            findings.append(Finding(C10Outcomes.UNROUNDED, {"value": val}))
+            unrounded = True
 
     # Stage 2 runs only when stage 1 found nothing.
-    if not findings and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
-        for _x, _y, radius, _turn in _c10_analyze(ctx.svg_doc):
-            findings.append(Finding(
-                C10Outcomes.UNROUNDED, {"value": round(radius, 1)}))
+    if not unrounded and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
+        unrounded = bool(_c10_analyze(ctx.svg_doc))
 
-    return findings
+    return [Finding(C10Outcomes.UNROUNDED)] if unrounded else []
 
 
 # --- Quality Rules ---
