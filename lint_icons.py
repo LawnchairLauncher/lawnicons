@@ -2494,11 +2494,159 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                     Status.FAIL)]
 
 
-@register_rule(id="Q04", name="Visual alignment", outcomes={},
-               description="Checks for visual alignment.", category="Quality")
-def rule_placeholder_visual_alignment(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
-    """Quality: [Placeholder] Checks for visual alignment instead of bounding-box alignment."""
-    return []
+# --- Q04: visual alignment (shape-aware) ---
+_Q04_CENTER = 96.0
+_Q04_PRIMITIVE_COVERAGE = 0.75  # share of the icon bbox a primitive must cover
+_Q04_PRIMITIVE_TOL = 0.75       # px: max(|dx|, |dy|) of a dominant primitive
+_Q04_EXCESS_TOL = 6.0           # px: offset beyond the shape's own asymmetry
+_Q04_GROSS_TOL = 14.5           # px: absolute bbox offset that is always wrong
+_Q04_SYMMETRY_NEAR = 0.3        # px: centroid~bbox; the mass justifies no shift
+_Q04_DRIFT_MIN = 0.75           # px: smaller drift is a rasterization artefact
+_Q04_DRIFT_MAX = 2.5            # px: larger drift is no longer a subtle case
+_Q04_PRIMITIVES = tuple(t for t in (Circle, Ellipse, Rect) if t is not None)
+
+
+@dataclass(frozen=True)
+class _Q04Box:
+    min_x: float
+    min_y: float
+    max_x: float
+    max_y: float
+
+
+def _q04_element_bbox(el) -> Optional[_Q04Box]:
+    """Element bbox including half of its stroke, in px."""
+    try:
+        sw = float(el.values.get('stroke-width', 0) or 0)
+    except (AttributeError, TypeError, ValueError):
+        sw = 0.0
+    try:
+        b = el.bbox()
+    except (AttributeError, TypeError):
+        return None
+    if not b:
+        return None
+    return _Q04Box(b[0] - sw / 2, b[1] - sw / 2, b[2] + sw / 2, b[3] + sw / 2)
+
+
+def _q04_overall_bbox(svg) -> Optional[_Q04Box]:
+    boxes = [_q04_element_bbox(el) for el in svg.elements()
+             if not isinstance(el, SVG)]
+    boxes = [b for b in boxes if b is not None]
+    if not boxes:
+        return None
+    return _Q04Box(min(b.min_x for b in boxes), min(b.min_y for b in boxes),
+                   max(b.max_x for b in boxes), max(b.max_y for b in boxes))
+
+
+def _q04_dominant_primitive_offset(
+        svg, whole: Optional[_Q04Box] = None) -> Optional[tuple[float, float]]:
+    """Center offset of the largest circle/ellipse/rect, in px.
+
+    Only a primitive that forms the whole silhouette counts: every other
+    element must lie inside it.  Such a symmetric shape has no optical reason
+    to leave the geometric center (e.g. the oval in mercado_libre), while a
+    circle with a tail or a stand legitimately sits off-center.
+    """
+    if not _Q04_PRIMITIVES:
+        return None
+    whole = whole or _q04_overall_bbox(svg)
+    if whole is None:
+        return None
+    width = whole.max_x - whole.min_x
+    height = whole.max_y - whole.min_y
+    if width <= 0 or height <= 0:
+        return None
+    boxes = [(el, _q04_element_bbox(el)) for el in svg.elements()
+             if not isinstance(el, SVG)]
+    boxes = [(el, b) for el, b in boxes if b is not None]
+    best: Optional[tuple[float, tuple[float, float]]] = None
+    for el, box in boxes:
+        if not isinstance(el, _Q04_PRIMITIVES):
+            continue
+        coverage = min((box.max_x - box.min_x) / width,
+                       (box.max_y - box.min_y) / height)
+        if coverage < _Q04_PRIMITIVE_COVERAGE:
+            continue
+        if any(o.min_x < box.min_x - 1 or o.max_x > box.max_x + 1 or
+               o.min_y < box.min_y - 1 or o.max_y > box.max_y + 1
+               for _, o in boxes):
+            continue
+        center = ((box.min_x + box.max_x) / 2 - _Q04_CENTER,
+                  (box.min_y + box.max_y) / 2 - _Q04_CENTER)
+        if best is None or coverage > best[0]:
+            best = (coverage, center)
+    return None if best is None else best[1]
+
+
+def _q04_ink_center(mask: bytearray) -> Optional[tuple[float, float]]:
+    sx = sy = count = 0
+    for i, ink in enumerate(mask):
+        if not ink:
+            continue
+        sx += i % _Q02_W
+        sy += i // _Q02_W
+        count += 1
+    if not count:
+        return None
+    return (sx / count / _Q02_SCALE, sy / count / _Q02_SCALE)
+
+
+def _q04_analyze(svg) -> Optional[tuple[int, float, float]]:
+    """Return (stage, dx, dy); stage 1 = hard error, stage 2 = needs a check."""
+    whole = _q04_overall_bbox(svg)
+    if whole is None:
+        return None
+    box = ((whole.min_x + whole.max_x) / 2 - _Q04_CENTER,
+           (whole.min_y + whole.max_y) / 2 - _Q04_CENTER)
+    mass = _q04_ink_center(_q02_rasterize(svg))
+    if mass is None:
+        return None
+    bx, by = box
+    offset = max(abs(bx), abs(by))
+    asymmetry = math.hypot(mass[0] - _Q04_CENTER - bx,
+                           mass[1] - _Q04_CENTER - by)
+
+    prim_off = _q04_dominant_primitive_offset(svg, whole)
+    if (prim_off is not None and
+            max(abs(prim_off[0]), abs(prim_off[1])) > _Q04_PRIMITIVE_TOL):
+        return 1, prim_off[0], prim_off[1]
+
+    # Allow offset only as far as the shape's own asymmetry explains; hard-flag
+    # gross absolute offsets.
+    dx_excess = abs(bx) - abs(mass[0] - _Q04_CENTER - bx)
+    dy_excess = abs(by) - abs(mass[1] - _Q04_CENTER - by)
+    if offset > _Q04_GROSS_TOL or max(dx_excess, dy_excess) > _Q04_EXCESS_TOL:
+        return 1, bx, by
+
+    if asymmetry <= _Q04_SYMMETRY_NEAR and _Q04_DRIFT_MIN < offset <= _Q04_DRIFT_MAX:
+        return 2, bx, by
+    return None
+
+
+class Q04Outcomes:
+    GEOMETRIC_OFF = Outcome("GEOMETRIC_OFF", "Icon off the geometric center",
+                            "alignment: off")
+    OPTICAL_OFF = Outcome("OPTICAL_OFF", "Alignment needs a check",
+                          "alignment: needs check")
+
+
+@register_rule(id="Q04", name="Visual alignment", outcomes=Q04Outcomes,
+               description="Checks that the visual bounding box, and any dominant "
+                           "symmetric shape, is centered; subtle drift is advisory.",
+               category="Quality")
+def rule_visual_alignment(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
+    if max_speed < Speed.SLOW or ctx.svg_doc is None:
+        return []
+
+    result = _q04_analyze(ctx.svg_doc)
+    if result is None:
+        return []
+
+    stage, _dx, _dy = result
+    if stage == 1:
+        return [Finding(Q04Outcomes.GEOMETRIC_OFF, {}, Status.FAIL)]
+    return [Finding(Q04Outcomes.OPTICAL_OFF, {}, Status.REVIEW)]
 
 
 class O01Outcomes:
