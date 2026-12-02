@@ -2503,6 +2503,12 @@ _Q04_GROSS_TOL = 14.5           # px: absolute bbox offset that is always wrong
 _Q04_SYMMETRY_NEAR = 0.3        # px: centroid~bbox; the mass justifies no shift
 _Q04_DRIFT_MIN = 0.75           # px: smaller drift is a rasterization artefact
 _Q04_DRIFT_MAX = 2.5            # px: larger drift is no longer a subtle case
+_Q04_TRACK_TOL = 2.1            # px: ink center still follows its own bbox
+_Q04_TRACK_OFFSET = 4.0         # px: bbox offset no longer excused when symmetric
+_Q04_TRACK_ASPECT = 0.85        # near-square silhouette (no wide/tall excuse)
+_Q04_FAR_OFFSET = 4.0           # px: bbox and ink both shifted the same way
+_Q04_FAR_MASS = 12.0            # px: ink center far from the canvas center
+_Q04_PINNED = 158.5             # px: axis nearly spans the canvas
 _Q04_PRIMITIVES = tuple(t for t in (Circle, Ellipse, Rect) if t is not None)
 
 
@@ -2603,9 +2609,13 @@ def _q04_analyze(svg) -> Optional[tuple[int, float, float]]:
     if mass is None:
         return None
     bx, by = box
+    mx, my = mass[0] - _Q04_CENTER, mass[1] - _Q04_CENTER
+    rel_x, rel_y = mx - bx, my - by
     offset = max(abs(bx), abs(by))
-    asymmetry = math.hypot(mass[0] - _Q04_CENTER - bx,
-                           mass[1] - _Q04_CENTER - by)
+    asymmetry = math.hypot(rel_x, rel_y)
+    width = whole.max_x - whole.min_x
+    height = whole.max_y - whole.min_y
+    aspect = min(width, height) / max(width, height) if max(width, height) else 0.0
 
     prim_off = _q04_dominant_primitive_offset(svg, whole)
     if (prim_off is not None and
@@ -2614,9 +2624,23 @@ def _q04_analyze(svg) -> Optional[tuple[int, float, float]]:
 
     # Allow offset only as far as the shape's own asymmetry explains; hard-flag
     # gross absolute offsets.
-    dx_excess = abs(bx) - abs(mass[0] - _Q04_CENTER - bx)
-    dy_excess = abs(by) - abs(mass[1] - _Q04_CENTER - by)
+    dx_excess = abs(bx) - abs(rel_x)
+    dy_excess = abs(by) - abs(rel_y)
     if offset > _Q04_GROSS_TOL or max(dx_excess, dy_excess) > _Q04_EXCESS_TOL:
+        return 1, bx, by
+
+    # A near-square bbox whose ink stays centered inside it has no optical
+    # reason to be shifted: the whole silhouette is simply off the center.
+    if (aspect >= _Q04_TRACK_ASPECT and offset >= _Q04_TRACK_OFFSET and
+            max(abs(rel_x), abs(rel_y)) <= _Q04_TRACK_TOL):
+        return 1, bx, by
+
+    # Both the bbox and the ink are far from the center in the same direction:
+    # that is too much shift to pass as an optical correction.
+    if ((width < _Q04_PINNED and abs(bx) >= _Q04_FAR_OFFSET and
+         abs(mx) >= _Q04_FAR_MASS) or
+            (height < _Q04_PINNED and abs(by) >= _Q04_FAR_OFFSET and
+             abs(my) >= _Q04_FAR_MASS)):
         return 1, bx, by
 
     if asymmetry <= _Q04_SYMMETRY_NEAR and _Q04_DRIFT_MIN < offset <= _Q04_DRIFT_MAX:
