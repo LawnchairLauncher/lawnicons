@@ -1574,14 +1574,12 @@ _Q01_PAIR_DIST = 1.0
 
 
 def _q01_eligible(el) -> bool:
+    """Every stroked shape participates, including closed primitives."""
     tag = el.__class__.__name__
-    if tag in ('Rect', 'Circle', 'Ellipse'):
-        return False
-    if tag in ('Line', 'SimpleLine', 'Polyline'):
+    if tag in ('Rect', 'Circle', 'Ellipse', 'Polygon',
+               'Line', 'SimpleLine', 'Polyline'):
         return True
-    if isinstance(el, SVGPath):
-        return any(not closed for _segs, closed in _path_subpaths(el))
-    return False
+    return isinstance(el, SVGPath)
 
 
 def _q01_collect(svg) -> tuple[dict, dict]:
@@ -1590,7 +1588,7 @@ def _q01_collect(svg) -> tuple[dict, dict]:
     separators: dict = {}
 
     for index, el in enumerate(svg.elements()):
-        if isinstance(el, SVG):
+        if isinstance(el, SVG) or not _q01_eligible(el):
             continue
         try:
             sw = float(el.values.get('stroke-width', 0) or 0)
@@ -1605,10 +1603,8 @@ def _q01_collect(svg) -> tuple[dict, dict]:
 
         for sid, points, _seg_sw, _start, _end, bbox, length in segments:
             entry = (sid, points, bbox, length)
-            if _q01_eligible(el) or isinstance(el, Rect):
-                separators.setdefault(sw, []).append(entry)
-            if _q01_eligible(el):
-                widths.setdefault(sw, []).append(entry)
+            separators.setdefault(sw, []).append(entry)
+            widths.setdefault(sw, []).append(entry)
 
     return widths, separators
 
@@ -1925,7 +1921,12 @@ _Q03_ANGLE_STEP = 1.0
 _Q03_MIN_FIT_CLEAR = 2.0  # cells (1 px) of slack around a fitting 8x8 square
 _Q03_LOCAL_FIT_RADIUS = 9.0  # px: look for a fit around a peak
 _Q03_DEDUP_DIST = 14.0  # px: nearby peaks in one white region are one problem
-_Q03_ENABLED_STAGES = {0, 1, 2, 3}
+# Stage 4: sub-pixel slivers between different ink components.  These are
+# below the stage-0 local-maximum threshold, but are real white gaps.
+_Q03_SLIVER_MAX_D = 1  # cells: widest half-gap considered (1 px)
+_Q03_SLIVER_OPPOSITE_SUM = 3  # cells: ink-to-ink distance across the sliver
+_Q03_SLIVER_MIN_CELLS = 6  # cells: ignore single-cell raster notches
+_Q03_ENABLED_STAGES = {0, 1, 2, 3, 4}
 _Q03_DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1),
              (-1, 0), (-1, -1), (0, -1), (1, -1)]
 _Q03_H = _Q03_MIN_RADIUS_CELLS
@@ -2079,6 +2080,19 @@ def _q03_ray_ink(mask: bytearray, x: int, y: int,
     return None
 
 
+def _q03_ray_label(mask: bytearray, ids: list, x: int, y: int,
+                   dx: int, dy: int, limit: int):
+    """Nearest ink component and distance along one grid ray."""
+    for radius in range(1, limit + 1):
+        px, py = x + dx * radius, y + dy * radius
+        if not (0 <= px < _Q03_W and 0 <= py < _Q03_W):
+            return None
+        i = py * _Q03_W + px
+        if mask[i]:
+            return ids[i], radius
+    return None
+
+
 def _q03_opposite_gap(mask: bytearray, x: int, y: int) -> int | None:
     """Smallest ink-to-ink distance across (x,y) along opposite grid rays."""
     best = None
@@ -2114,6 +2128,28 @@ def _q03_cluster_candidates(cells: list) -> list:
         cluster['x'] = float(cluster['px'])
         cluster['y'] = float(cluster['py'])
     return clusters
+
+
+def _q03_sliver_cells(mask: bytearray, dist: list, ids: list) -> list:
+    """White cells in sub-pixel gaps between two different ink components."""
+    cells = []
+    for y in range(1, _Q03_W - 1):
+        row = y * _Q03_W
+        for x in range(1, _Q03_W - 1):
+            i = row + x
+            if mask[i] or dist[i] > _Q03_SLIVER_MAX_D:
+                continue
+            rays = [_q03_ray_label(mask, ids, x, y, dx, dy,
+                                   _Q03_SLIVER_OPPOSITE_SUM)
+                    for dx, dy in _Q03_DIRS]
+            for k in range(4):
+                near, far = rays[k], rays[k + 4]
+                if (near is not None and far is not None and
+                        near[0] != far[0] and
+                        near[1] + far[1] <= _Q03_SLIVER_OPPOSITE_SUM):
+                    cells.append((x, y, dist[i]))
+                    break
+    return cells
 
 
 def _q03_white_components(mask: bytearray, dist: list,
@@ -2434,38 +2470,48 @@ def _q03_analyze(svg) -> list:
 
     clusters = [c for c in _q03_stage0_candidates(mask, dist)
                 if c['d'] < _Q03_MIN_RADIUS_CELLS]
-    if not clusters:
-        return []
 
-    comps, owner, bad = _q03_zone_index(mask, dist)
-    ink_cache = None
+    if clusters:
+        comps, owner, bad = _q03_zone_index(mask, dist)
+        ink_cache = None
 
-    def ink_info():
-        nonlocal ink_cache
-        if ink_cache is None:
-            ids, count = _q03_ink_components(mask)
-            sizes = [0] * count
-            for label in ids:
-                if label >= 0:
-                    sizes[label] += 1
-            ink_cache = (ids, sizes, sum(sizes))
-        return ink_cache
+        def ink_info():
+            nonlocal ink_cache
+            if ink_cache is None:
+                ids, count = _q03_ink_components(mask)
+                sizes = [0] * count
+                for label in ids:
+                    if label >= 0:
+                        sizes[label] += 1
+                ink_cache = (ids, sizes, sum(sizes))
+            return ink_cache
 
-    if 1 in _Q03_ENABLED_STAGES:
-        out = _q03_stage1_zones(clusters, comps, owner, bad, dist)
-        if out:
-            return _q03_dedup(out)
+        if 1 in _Q03_ENABLED_STAGES:
+            out = _q03_stage1_zones(clusters, comps, owner, bad, dist)
+            if out:
+                return _q03_dedup(out)
 
-    for c in clusters:
-        cid = owner[c['py'] * _Q03_W + c['px']]
-        if cid < 0 or cid in bad:
-            continue
-        cells, max_d, touches_border = comps[cid]
-        if touches_border:
-            if 2 in _Q03_ENABLED_STAGES and _q03_stage2_open(mask, dist, c, ink_info):
+        for c in clusters:
+            cid = owner[c['py'] * _Q03_W + c['px']]
+            if cid < 0 or cid in bad:
+                continue
+            cells, max_d, touches_border = comps[cid]
+            if touches_border:
+                if 2 in _Q03_ENABLED_STAGES and _q03_stage2_open(mask, dist, c, ink_info):
+                    return _q03_dedup([(_q03_finding(c), cid)])
+            elif (3 in _Q03_ENABLED_STAGES and
+                  _q03_stage3_enclosed(mask, dist, c, cells, max_d)):
                 return _q03_dedup([(_q03_finding(c), cid)])
-        elif 3 in _Q03_ENABLED_STAGES and _q03_stage3_enclosed(mask, dist, c, cells, max_d):
-            return _q03_dedup([(_q03_finding(c), cid)])
+
+    if 4 in _Q03_ENABLED_STAGES:
+        ids, _count = _q03_ink_components(mask)
+        sliver_cells = _q03_sliver_cells(mask, dist, ids)
+        slivers = [c for c in _q03_cluster_candidates(sliver_cells)
+                   if len(c['xs']) >= _Q03_SLIVER_MIN_CELLS]
+        if slivers:
+            slivers.sort(key=lambda c: (len(c['xs']), c['x'], c['y']),
+                         reverse=True)
+            return [_q03_finding(c) for c in slivers]
     return []
 
 
