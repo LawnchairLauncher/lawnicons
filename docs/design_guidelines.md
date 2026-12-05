@@ -166,16 +166,16 @@ Strict reviews keep icon quality high and save time for everyone involved. To re
 | C01 | Canvas size | canvas: 192×192 px |
 | C02 | Icon size | icon size: 160 px (W or H, incl. stroke) |
 | C03 | Outside content | — |
-| C04 | Square size | square icon size: 154×154 px |
+| C04 | Square icon size | square icon size: 154×154 px |
 | C05 | Effects | opacity: 100% |
 | C05 | Effects | shadow or effect: none |
 | C06 | Stroke weight | stroke: 12 px (core) |
-| C07 | Fill color | color: #000000 |
-| C07 | Fill color | fill: none |
-| C08 | Rounding caps | caps: rounded |
-| C09 | Rounding joints | joins: rounded |
-| C10 | Rounded corners | 90° corners: rounded (6+ px) |
-| Q01 | Visual balance | adjacent strokes: avoid drastic changes |
+| C07 | Color | color: #000000 |
+| C07 | Fill | fill: none |
+| C08 | Rounded caps | caps: rounded |
+| C09 | Rounded joints | joins: rounded |
+| C10 | Rounded 90° corners | 90° corners: rounded (6+ px) |
+| Q01 | Stroke weight jumps | stroke weight jumps: none |
 | Q02 | Black spots | black spots: minimal |
 | Q03 | Density | density: min 8 px between lines |
 | Q04 | Alignment | alignment: optical, shape-aware |

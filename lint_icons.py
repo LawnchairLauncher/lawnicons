@@ -1734,12 +1734,12 @@ def _q01_is_paired(items, sw) -> bool:
 
 class Q01Outcomes:
     STROKE_DIFF = Outcome(
-        "STROKE_DIFF", "Large stroke weight difference",
-        "adjacent strokes: {thin} / {core} px"
+        "STROKE_DIFF", "Stroke weight jump",
+        "stroke weight jump: {thin} / {core} px"
     )
 
 
-@register_rule(id="Q01", name="Adjacent stroke weight", outcomes=Q01Outcomes,
+@register_rule(id="Q01", name="Stroke weight jumps", outcomes=Q01Outcomes,
                description="Checks for large differences between adjacent stroke weights; intermediate lines, point-like details and paired transitions are allowed.",
                category="Quality")
 def rule_adjacent_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
