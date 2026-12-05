@@ -57,14 +57,13 @@ PROBLEM_NAMES = {
     "C01": "Canvas size",
     "C02": "Icon size",
     "C03": "Outside content",
-    "C04": "Square size",
+    "C04": "Square icon size",
     "C05": "Effects",
     "C06": "Stroke weight",
-    "C07": "Fill color",
-    "C08": "Rounding caps",
-    "C09": "Rounding joints",
-    "C10": "Rounded corners",
-    "Q01": "Visual balance",
+    "C08": "Rounded caps",
+    "C09": "Rounded joints",
+    "C10": "Rounded 90° corners",
+    "Q01": "Stroke weight jumps",
     "Q02": "Black spots",
     "Q03": "Density",
     "Q04": "Alignment",
@@ -74,6 +73,63 @@ PROBLEM_NAMES = {
     "NR03": "Naming mismatch",
     "ERROR": "Lint error",
 }
+
+# C07 has two spec rows (Color / Fill) under one rule ID.
+C07_COLOR_OUTCOMES = {"NON_BLACK_STROKE"}
+C07_FILL_OUTCOMES = {"IMPLICIT_FILL", "UNAUTHORIZED_FILL", "HAS_FILL"}
+
+
+def problem_names_for_report(rules: List[str], outcomes_by_rule: Dict[str, Set[str]]) -> List[str]:
+    names: List[str] = []
+    for rule in rules:
+        if rule == "C07":
+            outcomes = outcomes_by_rule.get("C07", set())
+            if outcomes & C07_COLOR_OUTCOMES:
+                names.append("Color")
+            if outcomes & C07_FILL_OUTCOMES or not (outcomes & C07_COLOR_OUTCOMES):
+                # Default to Fill when C07 is present but outcome kind is unknown.
+                if not (outcomes & C07_FILL_OUTCOMES) and (outcomes & C07_COLOR_OUTCOMES):
+                    pass
+                elif "Fill" not in names:
+                    names.append("Fill")
+            # If only color was detected, don't add Fill.
+            if (outcomes & C07_COLOR_OUTCOMES) and not (outcomes & C07_FILL_OUTCOMES):
+                names = [n for n in names if n != "Fill"]
+            continue
+        names.append(PROBLEM_NAMES.get(rule, rule))
+    # Deduplicate while preserving order.
+    seen: Set[str] = set()
+    out: List[str] = []
+    for name in names:
+        if name in seen:
+            continue
+        seen.add(name)
+        out.append(name)
+    return out
+
+
+def problem_names_from_feedback(problems: List[str], feedback: List[str]) -> List[str]:
+    names: List[str] = []
+    for rule in problems:
+        if rule == "C07":
+            has_color = any(isinstance(f, str) and f.lower().startswith("color:") for f in feedback)
+            has_fill = any(isinstance(f, str) and (f.lower().startswith("fill:") or "fill:" in f.lower()) for f in feedback)
+            if has_color:
+                names.append("Color")
+            if has_fill:
+                names.append("Fill")
+            if not has_color and not has_fill:
+                names.append("Fill")
+            continue
+        names.append(PROBLEM_NAMES.get(rule, rule))
+    seen: Set[str] = set()
+    out: List[str] = []
+    for name in names:
+        if name in seen:
+            continue
+        seen.add(name)
+        out.append(name)
+    return out
 
 class UserError(RuntimeError):
     """An error that should be shown without a traceback."""
@@ -153,6 +209,7 @@ def icon_from_report(report: Any, source: Path) -> Optional[Dict[str, Any]]:
     """Build a compact problem entry for the dashboard."""
     items: List[Tuple[bool, str]] = []
     rules: Set[str] = set()
+    outcomes_by_rule: Dict[str, Set[str]] = {}
     seen: Set[Tuple[str, str, bool]] = set()
 
     if getattr(report, "error", None):
@@ -175,6 +232,9 @@ def icon_from_report(report: Any, source: Path) -> Optional[Dict[str, Any]]:
         seen.add(key)
         items.append((advisory, feedback))
         rules.add(result.id)
+        outcome_id = getattr(result, "outcome_id", None)
+        if outcome_id:
+            outcomes_by_rule.setdefault(result.id, set()).add(outcome_id)
 
     if not items:
         return None
@@ -187,7 +247,7 @@ def icon_from_report(report: Any, source: Path) -> Optional[Dict[str, Any]]:
         "file": source.name,
         "group": "".join(problems),
         "problems": problems,
-        "problem_names": [PROBLEM_NAMES.get(rule, rule) for rule in problems],
+        "problem_names": problem_names_for_report(problems, outcomes_by_rule),
         "feedback": [text for _, text in items],
     }
 
@@ -343,15 +403,13 @@ def load_data(path: Path) -> Dict[str, Any]:
     return data
 
 
-def problem_names_for(problems: List[str]) -> List[str]:
-    return [PROBLEM_NAMES.get(rule, rule) for rule in problems]
-
-
 def normalize_icon(icon: Dict[str, Any]) -> Dict[str, Any]:
     problems = icon.get("problems")
+    feedback = icon.get("feedback")
     if isinstance(problems, list):
         icon["problems"] = [p for p in problems if isinstance(p, str)]
-        icon["problem_names"] = problem_names_for(icon["problems"])
+        fb = [f for f in feedback if isinstance(f, str)] if isinstance(feedback, list) else []
+        icon["problem_names"] = problem_names_from_feedback(icon["problems"], fb)
     return icon
 
 
