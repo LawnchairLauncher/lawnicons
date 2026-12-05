@@ -2869,6 +2869,12 @@ def analyze_file(filepath_str: str, max_speed: Speed,
         except Exception as e:
             findings = [Finding(Outcome("EXCEPTION", "Rule Exception", str(e)), status=Status.FAIL)]
 
+        # Prefer a single fill message in reports when fill is present.
+        if rule_def.id == "C07":
+            outcome_ids = {f.outcome.id for f in findings}
+            if "HAS_FILL" in outcome_ids and "IMPLICIT_FILL" in outcome_ids:
+                findings = [f for f in findings if f.outcome.id != "IMPLICIT_FILL"]
+
         dt = (time.perf_counter() - t0) * 1000
 
         if not findings:
