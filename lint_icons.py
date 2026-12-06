@@ -2936,7 +2936,8 @@ OUTPUT_FACTORIES: Dict[str, Type[OutputHandler]] = {
 
 
 def analyze_file(filepath_str: str, max_speed: Speed,
-                 exceptions: Dict[str, List[str]]) -> FileReport:
+                 exceptions: Dict[str, List[str]],
+                 rule_ids: Optional[set] = None) -> FileReport:
     path = Path(filepath_str)
     report = FileReport(filepath_str)
     filename = path.name
@@ -2967,6 +2968,8 @@ def analyze_file(filepath_str: str, max_speed: Speed,
 
     # 2. Execute Rules sequentially
     for rule_func, rule_def in RULES_REGISTRY:
+        if rule_ids is not None and rule_def.id not in rule_ids:
+            continue
         t0 = time.perf_counter()
 
         try:
@@ -3019,9 +3022,327 @@ def analyze_file(filepath_str: str, max_speed: Speed,
 # --- Main ---
 
 
+def _parse_rule_list(values: Optional[List[str]]) -> List[str]:
+    """Flatten repeated or comma-separated rule arguments."""
+    rules: List[str] = []
+    for value in values or []:
+        for part in value.split(","):
+            rule = part.strip().upper()
+            if rule and rule not in rules:
+                rules.append(rule)
+    return rules
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(path)
+
+
+def _load_report(report_path: Path) -> Dict[str, Any]:
+    try:
+        data = json.loads(report_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        print(f"Report not found: {report_path}", file=sys.stderr)
+        raise SystemExit(2)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Cannot read report {report_path}: {exc}", file=sys.stderr)
+        raise SystemExit(2)
+    if not isinstance(data, dict):
+        print(f"Invalid report: {report_path}", file=sys.stderr)
+        raise SystemExit(2)
+    if not isinstance(data.get("icons", []), list):
+        print(f"Invalid report, 'icons' is not a list: {report_path}",
+              file=sys.stderr)
+        raise SystemExit(2)
+    return data
+
+
+def _svg_index(svgs_dir: Path) -> Dict[str, Path]:
+    index: Dict[str, Path] = {}
+    for path in svgs_dir.rglob("*.svg"):
+        index.setdefault(path.name, path)
+    return index
+
+
+def _report_targets(data: Dict[str, Any], svgs_dir: Path,
+                    rules: List[str]) -> tuple[List[str], List[str], int]:
+    """Select SVGs listed in a low-quality report for the given rules."""
+    by_name = _svg_index(svgs_dir)
+
+    selected: List[str] = []
+    missing: List[str] = []
+    seen: set[str] = set()
+    for icon in data.get("icons", []):
+        if not isinstance(icon, dict):
+            continue
+        problems = icon.get("problems")
+        if not isinstance(problems, list):
+            continue
+        if not any(rule in problems for rule in rules):
+            continue
+        name = icon.get("file")
+        if not isinstance(name, str) or name in seen:
+            continue
+        seen.add(name)
+        path = by_name.get(name)
+        if path is None:
+            missing.append(name)
+            continue
+        selected.append(_display_path(path))
+    return selected, missing, len(seen)
+
+
+_REPORT_PREFIX_ORDER = {"C": 0, "Q": 1, "O": 2, "ERROR": 3}
+
+
+def _report_rule_key(rule_id: str) -> tuple:
+    match = re.fullmatch(r"([A-Z]+)(\d+)", rule_id)
+    if not match:
+        return (99, 0, rule_id)
+    prefix, number = match.groups()
+    return (_REPORT_PREFIX_ORDER.get(prefix, 50), int(number), prefix)
+
+
+def _outcome_patterns(rule_def: RuleDefinition) -> List[re.Pattern]:
+    outcomes = rule_def.outcomes
+    values = (outcomes.values() if isinstance(outcomes, dict)
+              else vars(outcomes).values())
+    patterns = []
+    for outcome in values:
+        if not isinstance(outcome, Outcome):
+            continue
+        pieces = re.split(r"\{[^}]*\}", outcome.output)
+        regex = ".*?".join(re.escape(piece) for piece in pieces)
+        patterns.append(re.compile("^" + regex + r"(?: \(review\))?$"))
+    return patterns
+
+
+def _rule_reported(result: CheckResult) -> bool:
+    if not result.message:
+        return False
+    if result.id in {"Q02", "Q04"}:
+        return result.status in (Status.FAIL, Status.REVIEW)
+    return result.status == Status.FAIL
+
+
+def _result_feedback(result: CheckResult) -> str:
+    message = result.message or ""
+    if result.status == Status.REVIEW and result.id != "Q04":
+        return f"{message} (review)"
+    return message
+
+
+def _rule_feedback(results: List[CheckResult]) -> List[str]:
+    """Build feedback lines the same way low_quality_icons.py does."""
+    items = []
+    seen = set()
+    for result in results:
+        feedback = _result_feedback(result)
+        advisory = result.status == Status.REVIEW
+        key = (feedback, result.category, advisory)
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append((advisory, feedback))
+    items.sort(key=lambda item: item[0])
+    return [feedback for _advisory, feedback in items]
+
+
+def _feedback_owners(line: str, problems: List[str],
+                     patterns_by_rule: Dict[str, List[re.Pattern]]) -> set:
+    return {
+        rule for rule in problems
+        if any(pattern.match(line)
+               for pattern in patterns_by_rule.get(rule, []))
+    }
+
+
+def _problem_names(problems: List[str], feedback: List[str],
+                   rule_names: Dict[str, str]) -> List[str]:
+    names: List[str] = []
+    for rule in problems:
+        if rule == "C07":
+            has_color = any(text.lower().startswith("color:") for text in feedback)
+            has_fill = any("fill:" in text.lower() for text in feedback)
+            if has_color:
+                names.append("Color")
+            if has_fill or not has_color:
+                names.append("Fill")
+            continue
+        names.append(rule_names.get(rule, rule))
+
+    unique: List[str] = []
+    for name in names:
+        if name not in unique:
+            unique.append(name)
+    return unique
+
+
+def _observed_rule_names(icons: List[Any]) -> Dict[str, str]:
+    names: Dict[str, str] = {}
+    for icon in icons:
+        if not isinstance(icon, dict):
+            continue
+        problems = icon.get("problems")
+        problem_names = icon.get("problem_names")
+        if (isinstance(problems, list) and isinstance(problem_names, list)
+                and len(problems) == len(problem_names)):
+            for rule, name in zip(problems, problem_names):
+                if isinstance(rule, str) and isinstance(name, str):
+                    names.setdefault(rule, name)
+    return names
+
+
+def _update_report(data: Dict[str, Any], reports: List[FileReport],
+                   rules: List[str], *, all_scope: bool,
+                   rule_names: Dict[str, str],
+                   patterns_by_rule: Dict[str, List[re.Pattern]],
+                   total_icons: Optional[int] = None) -> Dict[str, int]:
+    """Apply rule results to a low-quality report in place."""
+    by_file: Dict[str, Dict[str, Any]] = {}
+    for icon in data.get("icons", []):
+        if isinstance(icon, dict) and isinstance(icon.get("file"), str):
+            by_file[icon["file"]] = icon
+    old_names = set(by_file)
+
+    stats = {"flagged": 0, "clean": 0, "errors": 0,
+             "updated": 0, "removed": 0, "added": 0}
+
+    for report in reports:
+        if report.error:
+            stats["errors"] += 1
+            continue
+
+        name = Path(report.file_path).name
+        entry = by_file.get(name)
+        hits = {
+            rule: [result for result in report.results
+                   if result.id == rule and _rule_reported(result)]
+            for rule in rules
+        }
+        if any(hits.values()):
+            stats["flagged"] += 1
+        else:
+            stats["clean"] += 1
+
+        if entry is None and not all_scope:
+            continue
+
+        if entry is None:
+            problems: List[str] = []
+            feedback: List[str] = []
+        else:
+            problems = [p for p in entry.get("problems", []) if isinstance(p, str)]
+            feedback = [f for f in entry.get("feedback", []) if isinstance(f, str)]
+
+        old_problems = list(problems)
+        changed = False
+
+        for rule in rules:
+            present = rule in problems
+            current = _rule_feedback(hits[rule])
+            if hits[rule]:
+                if not present:
+                    problems.append(rule)
+                    feedback.extend(current)
+                    changed = True
+                else:
+                    owned = [
+                        line for line in feedback
+                        if _feedback_owners(line, old_problems,
+                                            patterns_by_rule) == {rule}
+                    ]
+                    if sorted(owned) != sorted(current):
+                        feedback = [line for line in feedback
+                                    if line not in owned]
+                        feedback.extend(current)
+                        changed = True
+            elif present:
+                problems.remove(rule)
+                feedback = [
+                    line for line in feedback
+                    if _feedback_owners(line, old_problems,
+                                        patterns_by_rule) != {rule}
+                ]
+                changed = True
+
+        if entry is not None and not changed:
+            continue
+
+        if not problems:
+            if entry is not None:
+                del by_file[name]
+                stats["removed"] += 1
+            continue
+
+        if entry is None:
+            entry = {"file": name}
+            stats["added"] += 1
+        else:
+            stats["updated"] += 1
+
+        problems = sorted(problems, key=_report_rule_key)
+        entry["problems"] = problems
+        entry["group"] = "".join(problems)
+        entry["feedback"] = feedback
+        entry["problem_names"] = _problem_names(problems, feedback, rule_names)
+        by_file[name] = entry
+
+    data["icons"] = sorted(by_file.values(), key=lambda icon: icon["file"])
+
+    summary = data.setdefault("summary", {})
+    if isinstance(summary, dict):
+        groups: Dict[str, int] = {}
+        for icon in data["icons"]:
+            group = icon.get("group", "")
+            groups[group] = groups.get(group, 0) + 1
+        summary["problem_icons"] = len(data["icons"])
+        if groups:
+            summary["groups"] = dict(sorted(groups.items()))
+        else:
+            summary.pop("groups", None)
+        if total_icons is not None:
+            summary["total_icons"] = total_icons
+
+    recheck = data.setdefault("recheck", {})
+    if not isinstance(recheck, dict):
+        recheck = {}
+        data["recheck"] = recheck
+    remaining = recheck.get("remaining", [])
+    if not isinstance(remaining, list):
+        remaining = []
+    remaining = [name for name in remaining
+                 if isinstance(name, str) and name in by_file]
+    remaining.extend(sorted(set(by_file) - old_names))
+    recheck["remaining"] = sorted(set(remaining))
+
+    data["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    return stats
+
+
+def _write_report(report_path: Path, data: Dict[str, Any]) -> None:
+    tmp_path = report_path.with_name(report_path.name + ".tmp")
+    tmp_path.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    tmp_path.replace(report_path)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="SVG Linter & Optimizer")
-    parser.add_argument("inputs", nargs="+", help="One or more SVG files and/or directories")
+    parser = argparse.ArgumentParser(
+        description="SVG Linter & Optimizer",
+        epilog=(
+            "Examples:\n"
+            "  python3 lint_icons.py svgs/\n"
+            "  python3 lint_icons.py --recheck C10\n"
+            "  python3 lint_icons.py --recheck C10 --all\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("inputs", nargs="*",
+                        help="One or more SVG files and/or directories")
     parser.add_argument("--verbose", action="store_true",
                         help="Show all checks, including PASS")
     parser.add_argument("--format", choices=OUTPUT_FACTORIES.keys(),
@@ -3034,8 +3355,35 @@ def main():
                         help="Parallel processes")
     parser.add_argument("--exceptions", default="exceptions.json",
                         help="JSON file for allowlists")
+    parser.add_argument(
+        "--recheck", action="append", metavar="RULE",
+        help="Recheck icons listed for this problem in low-quality-icons.json "
+             "and update the report. Repeat or comma-separate for several "
+             "rules.")
+    parser.add_argument(
+        "--all", action="store_true",
+        help="With --recheck, scan every SVG instead of only the listed icons.")
+    parser.add_argument(
+        "--report",
+        default=str(Path(__file__).resolve().parent / "low-quality-icons.json"),
+        help="Report used by --recheck (default: low-quality-icons.json next "
+             "to this script).")
 
     args = parser.parse_args()
+
+    if args.recheck and args.inputs:
+        parser.error("--recheck cannot be combined with positional inputs")
+    if args.all and not args.recheck:
+        parser.error("--all requires --recheck")
+    if not args.inputs and not args.recheck:
+        parser.error("the following arguments are required: inputs")
+
+    known_rules = {rule_def.id for _func, rule_def in RULES_REGISTRY}
+    recheck_rules = _parse_rule_list(args.recheck)
+    unknown = sorted(set(recheck_rules) - known_rules)
+    if unknown:
+        parser.error(f"unknown rule(s): {', '.join(unknown)}")
+    only_rules = set(recheck_rules) or None
 
     # Load Exceptions
     exceptions = {}
@@ -3053,7 +3401,7 @@ def main():
         "medium": Speed.MEDIUM,
         "slow": Speed.SLOW
     }
-    max_speed = speed_map[args.speed]
+    max_speed = Speed.SLOW if recheck_rules else speed_map[args.speed]
 
     files: List[str] = []
     seen: set[str] = set()
@@ -3074,6 +3422,44 @@ def main():
             seen.add(candidate_str)
             files.append(candidate_str)
 
+    if recheck_rules:
+        report_data = _load_report(Path(args.report))
+        svgs_dir = Path(__file__).resolve().parent / "svgs"
+        if not svgs_dir.is_dir():
+            print(f"SVG directory not found: {svgs_dir}", file=sys.stderr)
+            sys.exit(2)
+
+        listed_paths, missing, listed = _report_targets(
+            report_data, svgs_dir, recheck_rules)
+        print(
+            f"Recheck {', '.join(recheck_rules)}: {listed} icon(s) listed, "
+            f"{len(listed_paths)} found, {len(missing)} missing.",
+            file=sys.stderr)
+        if missing:
+            preview = ", ".join(missing[:10])
+            if len(missing) > 10:
+                preview += ", ..."
+            print(f"Missing from {svgs_dir}: {preview}", file=sys.stderr)
+
+        files = listed_paths
+        if args.all:
+            all_paths = sorted(
+                path for path in svgs_dir.rglob("*.svg") if path.is_file())
+            names_seen: set[str] = set()
+            duplicates: set[str] = set()
+            for path in all_paths:
+                if path.name in names_seen:
+                    duplicates.add(path.name)
+                names_seen.add(path.name)
+            if duplicates:
+                preview = ", ".join(sorted(duplicates)[:10])
+                print(
+                    f"Duplicate SVG filenames cannot be updated by basename: "
+                    f"{preview}",
+                    file=sys.stderr)
+                sys.exit(2)
+            files = [_display_path(path) for path in all_paths]
+
     if not files:
         print("No SVG files found.")
         sys.exit(0)
@@ -3092,21 +3478,64 @@ def main():
 
     chunk_size = max(1, len(files) // (workers * 4))
 
+    reports: List[FileReport] = []
     with ProcessPoolExecutor(max_workers=workers) as executor:
         # We use a partial or a list comprehension approach
         futures = executor.map(
             analyze_file,
             files, [max_speed] * len(files), [exceptions] * len(files),
+            [only_rules] * len(files),
             chunksize=chunk_size
         )
 
         for report in futures:
+            reports.append(report)
             handler.process(report)
+            if recheck_rules and len(reports) % 1000 == 0:
+                print(
+                    f"Recheck progress: {len(reports)}/{len(files)}",
+                    file=sys.stderr)
 
     handler.finish()
 
     if args.output_file:
         out_stream.close()
+
+    if recheck_rules:
+        rule_defs = {rule_def.id: rule_def for _func, rule_def in RULES_REGISTRY}
+        rule_names = {
+            rule_id: rule_def.name for rule_id, rule_def in rule_defs.items()
+        }
+        rule_names.update(_observed_rule_names(report_data.get("icons", [])))
+        patterns_by_rule = {
+            rule: _outcome_patterns(rule_defs[rule])
+            for rule in recheck_rules
+        }
+        stats = _update_report(
+            report_data,
+            reports,
+            recheck_rules,
+            all_scope=args.all,
+            rule_names=rule_names,
+            patterns_by_rule=patterns_by_rule,
+            total_icons=len(files) if args.all else None,
+        )
+
+        _write_report(Path(args.report), report_data)
+        print(f"Report updated: {args.report}", file=sys.stderr)
+
+        print(
+            f"Recheck {', '.join(recheck_rules)}: {len(reports)} checked, "
+            f"{stats['flagged']} still flagged, {stats['clean']} clean"
+            + (f", {stats['errors']} error(s)" if stats["errors"] else "")
+            + ".",
+            file=sys.stderr,
+        )
+        print(
+            f"Report changes: {stats['updated']} updated, "
+            f"{stats['removed']} removed, {stats['added']} added.",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":
