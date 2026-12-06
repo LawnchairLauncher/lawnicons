@@ -354,7 +354,6 @@ def new_data() -> Dict[str, Any]:
         "version": DATA_VERSION,
         "updated_at": utc_now(),
         "criteria": CRITERIA,
-        "linter_sha256": "",
         "summary": {},
         "icons": [],
         "checked": {},
@@ -382,6 +381,7 @@ def load_data(path: Path) -> Dict[str, Any]:
         for key in ("first_seen", "last_seen", "last_checked"):
             icon.pop(key, None)
     data.pop("history", None)
+    data.pop("linter_sha256", None)
 
     checked = data.get("checked", {})
     if not isinstance(checked, dict):
@@ -470,15 +470,6 @@ def current_hashes(paths: Sequence[Path]) -> Dict[str, str]:
     return hashes
 
 
-def ensure_linter_compatible(data: Dict[str, Any], linter_sha256: str) -> None:
-    previous = data.get("linter_sha256")
-    if previous and previous != linter_sha256:
-        raise UserError(
-            "lint_icons.py changed since the last run. "
-            f"Run `full` locally to rebuild {DATA_FILE_NAME}."
-        )
-
-
 def summarize_icons(icons: Iterable[Dict[str, Any]]) -> str:
     groups: Dict[str, int] = {}
     for icon in icons:
@@ -489,21 +480,17 @@ def summarize_icons(icons: Iterable[Dict[str, Any]]) -> str:
     return ", ".join(f"{group}: {count}" for group, count in sorted(groups.items()))
 
 
-def common_paths(args: argparse.Namespace) -> Tuple[Path, Path, Path, Path]:
+def common_paths(args: argparse.Namespace) -> Tuple[Path, Path, Path]:
     return (
         resolve_path(args.json),
         resolve_path(args.svgs_dir),
-        resolve_path(args.lint_script),
         resolve_path(args.exceptions),
     )
 
 
 def cmd_update(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, lint_script, exceptions_path = common_paths(args)
+    data_path, svgs_dir, exceptions_path = common_paths(args)
     data = load_data(data_path)
-
-    linter_sha256 = file_sha256(lint_script)
-    ensure_linter_compatible(data, linter_sha256)
 
     paths = list_svgs(svgs_dir)
     if not paths:
@@ -593,7 +580,6 @@ def cmd_update(args: argparse.Namespace) -> int:
     data["icons"] = list(icons.values())
     data["checked"] = checked
     data["recheck"] = {"remaining": remaining}
-    data["linter_sha256"] = linter_sha256
     set_summary(data, len(paths))
     save_data(data_path, data)
 
@@ -614,7 +600,7 @@ def cmd_update(args: argparse.Namespace) -> int:
 
 
 def cmd_full(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, lint_script, exceptions_path = common_paths(args)
+    data_path, svgs_dir, exceptions_path = common_paths(args)
     data = load_data(data_path)
 
     paths = list_svgs(svgs_dir)
@@ -623,7 +609,6 @@ def cmd_full(args: argparse.Namespace) -> int:
     if len({path.name for path in paths}) != len(paths):
         raise UserError(f"Duplicate SVG filenames found in {svgs_dir}")
 
-    linter_sha256 = file_sha256(lint_script)
     hashes = current_hashes(paths)
     names = [path.name for path in paths]
     by_name = {path.name: path for path in paths}
@@ -642,8 +627,7 @@ def cmd_full(args: argparse.Namespace) -> int:
 
     summary = data.get("summary", {})
     resumable = (
-        data.get("linter_sha256") == linter_sha256
-        and summary.get("complete") is False
+        summary.get("complete") is False
         and isinstance(summary.get("last_file"), str)
     )
     try:
@@ -709,7 +693,6 @@ def cmd_full(args: argparse.Namespace) -> int:
 
     def save_partial() -> None:
         data["icons"] = list(icons.values())
-        data["linter_sha256"] = linter_sha256
         set_summary(
             data,
             len(paths),
@@ -752,7 +735,6 @@ def cmd_full(args: argparse.Namespace) -> int:
     complete = coverage_complete and checked_count >= len(paths)
 
     data["icons"] = list(icons.values())
-    data["linter_sha256"] = linter_sha256
     data["recheck"] = {"remaining": [] if complete else data["recheck"]["remaining"]}
     set_summary(
         data,
@@ -781,14 +763,13 @@ def cmd_full(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, lint_script, _ = common_paths(args)
+    data_path, svgs_dir, _ = common_paths(args)
     data = load_data(data_path)
 
     paths = list_svgs(svgs_dir)
     hashes = current_hashes(paths)
     icons = icons_by_file(data)
     checked = data["checked"]
-    linter_sha256 = file_sha256(lint_script)
 
     changed = sorted(
         name for name, digest in hashes.items() if checked.get(name) != digest
@@ -802,8 +783,6 @@ def cmd_status(args: argparse.Namespace) -> int:
     print(f"New or modified icons pending: {len(changed)}")
     print(f"Deleted icons pending removal: {len(removed)}")
     print(f"Recheck queue remaining: {len(remaining)}")
-    if data.get("linter_sha256") not in (None, "", linter_sha256):
-        print("WARNING: lint_icons.py changed; run `full` locally.")
     print(summarize_icons(icons.values()))
     return 0
 
@@ -818,11 +797,6 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
         "--svgs-dir",
         default=str(REPO_ROOT / "svgs"),
         help="Directory with source SVG files (default: svgs).",
-    )
-    parser.add_argument(
-        "--lint-script",
-        default=str(REPO_ROOT / "lint_icons.py"),
-        help="Path to lint_icons.py, used for its SHA-256 fingerprint.",
     )
     parser.add_argument(
         "--exceptions",
