@@ -1096,6 +1096,8 @@ C10_SHORT_LEG = 12.0
 C10_MIN_TURN = 88.0
 C10_MAX_TURN = 92.0
 C10_ALIGN_TOL = 20.0
+C10_BRANCH_TOL = 15.0
+C10_BRANCH_DIST = 1.0
 
 C10_LINE_NAMES = {'Line', 'SimpleLine', '_C10LineSegment'}
 C10_CURVE_NAMES = {'Arc', 'CubicBezier', 'QuadraticBezier'}
@@ -1220,6 +1222,109 @@ def _c10_angle(u, v):
     return math.degrees(math.acos(cos))
 
 
+def _c10_negate(direction):
+    if direction is None:
+        return None
+    return -direction[0], -direction[1]
+
+
+def _c10_same_stroke(a, b):
+    """Same segment, or a duplicate with the same geometry."""
+    if a is b:
+        return True
+    a0, a1 = _c10_endpoint(a, True), _c10_endpoint(a, False)
+    b0, b1 = _c10_endpoint(b, True), _c10_endpoint(b, False)
+    same = math.hypot(a0[0] - b0[0], a0[1] - b0[1]) <= 0.5
+    same = same and math.hypot(a1[0] - b1[0], a1[1] - b1[1]) <= 0.5
+    if not same:
+        same = (math.hypot(a0[0] - b1[0], a0[1] - b1[1]) <= 0.5 and
+                math.hypot(a1[0] - b0[0], a1[1] - b0[1]) <= 0.5)
+    if not same:
+        return False
+    try:
+        am = _c10_xy(a.point(0.5))
+        bm = _c10_xy(b.point(0.5))
+    except Exception:
+        return False
+    return math.hypot(am[0] - bm[0], am[1] - bm[1]) <= 0.5
+
+
+def _c10_opposite(u, v):
+    """Directions point to opposite sides of the same line."""
+    if u is None or v is None:
+        return False
+    return _c10_angle(u, v) >= 180.0 - C10_BRANCH_TOL
+
+
+def _c10_all_strokes(doc):
+    """Every stroked segment, including the implicit line drawn by Z."""
+    strokes = []
+    for el in doc.elements():
+        values = getattr(el, 'values', {}) or {}
+        stroke = values.get('stroke')
+        if stroke is None or str(stroke).strip().lower() == 'none':
+            continue
+        for segs, closed, _sub_idx in _c10_subpaths(el):
+            strokes.extend((seg, _c10_samples(seg, 48)) for seg in segs)
+            if closed:
+                closing = _c10_closing_segment(segs)
+                if closing is not None:
+                    strokes.append((closing, _c10_samples(closing, 48)))
+    return strokes
+
+
+def _c10_local_rays(points, point):
+    """Directions in which the stroke leaves the point.
+
+    An endpoint gives one ray; a point in the middle gives both.
+    """
+    if len(points) < 2:
+        return None
+    best = min(range(len(points)),
+               key=lambda i: math.hypot(points[i][0] - point[0],
+                                        points[i][1] - point[1]))
+    if math.hypot(points[best][0] - point[0],
+                  points[best][1] - point[1]) > C10_BRANCH_DIST:
+        return None
+    lo = max(0, best - 1)
+    hi = min(len(points) - 1, best + 1)
+    if lo == hi:
+        return None
+    dx, dy = points[hi][0] - points[lo][0], points[hi][1] - points[lo][1]
+    norm = math.hypot(dx, dy)
+    if not norm:
+        return None
+    tangent = (dx / norm, dy / norm)
+    start_dist = math.hypot(points[0][0] - point[0],
+                            points[0][1] - point[1])
+    end_dist = math.hypot(points[-1][0] - point[0],
+                          points[-1][1] - point[1])
+    if start_dist <= C10_BRANCH_DIST:
+        return [tangent]
+    if end_dist <= C10_BRANCH_DIST:
+        return [(-tangent[0], -tangent[1])]
+    return [tangent, (-tangent[0], -tangent[1])]
+
+
+def _c10_has_collinear_branch(point, legs, strokes):
+    """A third stroke continues one leg through the corner.
+
+    Such a T-junction hides the corner radius, so its rounding is not
+    visually required.  ``legs`` holds (segment, ray-away-from-corner)
+    pairs.
+    """
+    for seg, points in strokes:
+        if any(_c10_same_stroke(seg, leg) for leg, _ray in legs):
+            continue
+        rays = _c10_local_rays(points, point)
+        if rays is None:
+            continue
+        if any(_c10_opposite(ray, leg_ray)
+               for ray in rays for _leg, leg_ray in legs):
+            return True
+    return False
+
+
 def _c10_intersect(p0, u, p1, v):
     """Intersection of infinite lines p0+t*u and p1+s*v."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
@@ -1341,7 +1446,7 @@ def _c10_is_bbox_corner(x, y, coverage, tol=1.0):
             (abs(y - min_y) <= tol or abs(y - max_y) <= tol))
 
 
-def _c10_cross_subpath_corners(line_items, coverage):
+def _c10_cross_subpath_corners(line_items, coverage, strokes):
     """Right angles formed by line ends from different subpaths."""
     endpoints: dict = {}
     for owner, sub_idx, seg, segs, closed, j in line_items:
@@ -1354,11 +1459,6 @@ def _c10_cross_subpath_corners(line_items, coverage):
     bad = []
     seen = set()
     for items in endpoints.values():
-        directions = []
-        for it in items:
-            d = _c10_tangent(it[2], it[6])
-            directions.append(None if d is None else
-                              (d if it[6] else (-d[0], -d[1])))
         for ai, a in enumerate(items):
             for bi in range(ai + 1, len(items)):
                 b = items[bi]
@@ -1382,12 +1482,10 @@ def _c10_cross_subpath_corners(line_items, coverage):
                 if not C10_MIN_TURN < turn < C10_MAX_TURN:
                     continue
 
-                # A third line continuing straight through the point makes
+                # A third stroke continuing one leg through the point makes
                 # this a T-junction; its rounding is not visible.
-                if any(ci != ai and ci != bi and directions[ci] is not None and
-                       (_c10_angle(da, directions[ci]) >= 175 or
-                        _c10_angle(db, directions[ci]) >= 175)
-                       for ci in range(len(items))):
+                if _c10_has_collinear_branch(
+                        a[7], [(a[2], da), (b[2], db)], strokes):
                     continue
 
                 adj_a = (_c10_adjacent_before(a[3], a[5], a[4]) if a[6] else
@@ -1417,6 +1515,7 @@ def _c10_analyze(doc):
     bad = []
     line_items = []
     coverage = _c10_coverage_segments(doc)
+    strokes = _c10_all_strokes(doc)
 
     for index, el in enumerate(doc.elements()):
         values = getattr(el, 'values', {}) or {}
@@ -1507,9 +1606,15 @@ def _c10_analyze(doc):
                 if _c10_covered_by_other_subpath(
                         point[0], point[1], {(index, sub_idx)}, coverage):
                     continue
+                if _c10_has_collinear_branch(
+                        point,
+                        [(prev, _c10_negate(_c10_tangent(prev, False))),
+                         (curr, _c10_tangent(curr, True))],
+                        strokes):
+                    continue
                 bad.append((point[0], point[1], 0.0, turn))
 
-    bad.extend(_c10_cross_subpath_corners(line_items, coverage))
+    bad.extend(_c10_cross_subpath_corners(line_items, coverage, strokes))
 
     deduped = []
     seen = set()
