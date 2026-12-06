@@ -51,27 +51,13 @@ jobs:
           fi
 
           git fetch --no-tags --depth=1 origin "$branch"
-          if ! git show FETCH_HEAD:low-quality-icons.json > "$tmp"; then
-            rm -f "$tmp"
-            echo "The $branch branch has no report; starting from the base report."
-            exit 0
-          fi
-
-          if python3 - "$tmp" <<'PY'
-          import hashlib, json, sys
-          from pathlib import Path
-
-          linter = hashlib.sha256(Path("lint_icons.py").read_bytes()).hexdigest()
-          data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          sys.exit(0 if data.get("linter_sha256") == linter else 1)
-          PY
-          then
+          if git show FETCH_HEAD:low-quality-icons.json > "$tmp"; then
             mv "$tmp" low-quality-icons.json
             echo "Continuing from the report on $branch."
           else
-            echo "The report on $branch uses an outdated linter; using the base report."
+            rm -f "$tmp"
+            echo "The $branch branch has no report; starting from the base report."
           fi
-          rm -f "$tmp"
 
       - name: Update low quality icons
         run: python3 .github/scripts/low_quality_icons.py update --limit 100
