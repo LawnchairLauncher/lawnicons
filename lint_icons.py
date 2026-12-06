@@ -1096,6 +1096,8 @@ C10_SHORT_LEG = 12.0
 C10_MIN_TURN = 88.0
 C10_MAX_TURN = 92.0
 C10_ALIGN_TOL = 20.0
+C10_BRANCH_TOL = 15.0
+C10_BRANCH_DIST = 1.0
 
 C10_LINE_NAMES = {'Line', 'SimpleLine', '_C10LineSegment'}
 C10_CURVE_NAMES = {'Arc', 'CubicBezier', 'QuadraticBezier'}
@@ -1220,6 +1222,109 @@ def _c10_angle(u, v):
     return math.degrees(math.acos(cos))
 
 
+def _c10_negate(direction):
+    if direction is None:
+        return None
+    return -direction[0], -direction[1]
+
+
+def _c10_same_stroke(a, b):
+    """Same segment, or a duplicate with the same geometry."""
+    if a is b:
+        return True
+    a0, a1 = _c10_endpoint(a, True), _c10_endpoint(a, False)
+    b0, b1 = _c10_endpoint(b, True), _c10_endpoint(b, False)
+    same = math.hypot(a0[0] - b0[0], a0[1] - b0[1]) <= 0.5
+    same = same and math.hypot(a1[0] - b1[0], a1[1] - b1[1]) <= 0.5
+    if not same:
+        same = (math.hypot(a0[0] - b1[0], a0[1] - b1[1]) <= 0.5 and
+                math.hypot(a1[0] - b0[0], a1[1] - b0[1]) <= 0.5)
+    if not same:
+        return False
+    try:
+        am = _c10_xy(a.point(0.5))
+        bm = _c10_xy(b.point(0.5))
+    except Exception:
+        return False
+    return math.hypot(am[0] - bm[0], am[1] - bm[1]) <= 0.5
+
+
+def _c10_opposite(u, v):
+    """Directions point to opposite sides of the same line."""
+    if u is None or v is None:
+        return False
+    return _c10_angle(u, v) >= 180.0 - C10_BRANCH_TOL
+
+
+def _c10_all_strokes(doc):
+    """Every stroked segment, including the implicit line drawn by Z."""
+    strokes = []
+    for el in doc.elements():
+        values = getattr(el, 'values', {}) or {}
+        stroke = values.get('stroke')
+        if stroke is None or str(stroke).strip().lower() == 'none':
+            continue
+        for segs, closed, _sub_idx in _c10_subpaths(el):
+            strokes.extend((seg, _c10_samples(seg, 48)) for seg in segs)
+            if closed:
+                closing = _c10_closing_segment(segs)
+                if closing is not None:
+                    strokes.append((closing, _c10_samples(closing, 48)))
+    return strokes
+
+
+def _c10_local_rays(points, point):
+    """Directions in which the stroke leaves the point.
+
+    An endpoint gives one ray; a point in the middle gives both.
+    """
+    if len(points) < 2:
+        return None
+    best = min(range(len(points)),
+               key=lambda i: math.hypot(points[i][0] - point[0],
+                                        points[i][1] - point[1]))
+    if math.hypot(points[best][0] - point[0],
+                  points[best][1] - point[1]) > C10_BRANCH_DIST:
+        return None
+    lo = max(0, best - 1)
+    hi = min(len(points) - 1, best + 1)
+    if lo == hi:
+        return None
+    dx, dy = points[hi][0] - points[lo][0], points[hi][1] - points[lo][1]
+    norm = math.hypot(dx, dy)
+    if not norm:
+        return None
+    tangent = (dx / norm, dy / norm)
+    start_dist = math.hypot(points[0][0] - point[0],
+                            points[0][1] - point[1])
+    end_dist = math.hypot(points[-1][0] - point[0],
+                          points[-1][1] - point[1])
+    if start_dist <= C10_BRANCH_DIST:
+        return [tangent]
+    if end_dist <= C10_BRANCH_DIST:
+        return [(-tangent[0], -tangent[1])]
+    return [tangent, (-tangent[0], -tangent[1])]
+
+
+def _c10_has_collinear_branch(point, legs, strokes):
+    """A third stroke continues one leg through the corner.
+
+    Such a T-junction hides the corner radius, so its rounding is not
+    visually required.  ``legs`` holds (segment, ray-away-from-corner)
+    pairs.
+    """
+    for seg, points in strokes:
+        if any(_c10_same_stroke(seg, leg) for leg, _ray in legs):
+            continue
+        rays = _c10_local_rays(points, point)
+        if rays is None:
+            continue
+        if any(_c10_opposite(ray, leg_ray)
+               for ray in rays for _leg, leg_ray in legs):
+            return True
+    return False
+
+
 def _c10_intersect(p0, u, p1, v):
     """Intersection of infinite lines p0+t*u and p1+s*v."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
@@ -1302,6 +1407,12 @@ def _c10_covered_by_other_subpath(x, y, skip, coverage):
     for seg_owner, seg_sub, points, stroke_width, bbox in coverage:
         if (seg_owner, seg_sub) in skip:
             continue
+        # A stroke ending at this point is part of the same free-end
+        # junction, not a stroke covering the corner.
+        if points and (
+                math.hypot(points[0][0] - x, points[0][1] - y) <= 0.5 or
+                math.hypot(points[-1][0] - x, points[-1][1] - y) <= 0.5):
+            continue
         margin = stroke_width / 2
         if (x < bbox[0] - margin or x > bbox[2] + margin or
                 y < bbox[1] - margin or y > bbox[3] + margin):
@@ -1335,7 +1446,7 @@ def _c10_is_bbox_corner(x, y, coverage, tol=1.0):
             (abs(y - min_y) <= tol or abs(y - max_y) <= tol))
 
 
-def _c10_cross_subpath_corners(line_items, coverage):
+def _c10_cross_subpath_corners(line_items, coverage, strokes):
     """Right angles formed by line ends from different subpaths."""
     endpoints: dict = {}
     for owner, sub_idx, seg, segs, closed, j in line_items:
@@ -1349,10 +1460,9 @@ def _c10_cross_subpath_corners(line_items, coverage):
     seen = set()
     for items in endpoints.values():
         for ai, a in enumerate(items):
-            for b in items[ai + 1:]:
+            for bi in range(ai + 1, len(items)):
+                b = items[bi]
                 if (a[0], a[1]) == (b[0], b[1]):
-                    continue
-                if a[6] == b[6]:
                     continue
                 if not _c10_free_endpoint(a) or not _c10_free_endpoint(b):
                     continue
@@ -1370,6 +1480,12 @@ def _c10_cross_subpath_corners(line_items, coverage):
                     db = (-db[0], -db[1])
                 turn = _c10_angle(da, db)
                 if not C10_MIN_TURN < turn < C10_MAX_TURN:
+                    continue
+
+                # A third stroke continuing one leg through the point makes
+                # this a T-junction; its rounding is not visible.
+                if _c10_has_collinear_branch(
+                        a[7], [(a[2], da), (b[2], db)], strokes):
                     continue
 
                 adj_a = (_c10_adjacent_before(a[3], a[5], a[4]) if a[6] else
@@ -1399,6 +1515,7 @@ def _c10_analyze(doc):
     bad = []
     line_items = []
     coverage = _c10_coverage_segments(doc)
+    strokes = _c10_all_strokes(doc)
 
     for index, el in enumerate(doc.elements()):
         values = getattr(el, 'values', {}) or {}
@@ -1489,9 +1606,15 @@ def _c10_analyze(doc):
                 if _c10_covered_by_other_subpath(
                         point[0], point[1], {(index, sub_idx)}, coverage):
                     continue
+                if _c10_has_collinear_branch(
+                        point,
+                        [(prev, _c10_negate(_c10_tangent(prev, False))),
+                         (curr, _c10_tangent(curr, True))],
+                        strokes):
+                    continue
                 bad.append((point[0], point[1], 0.0, turn))
 
-    bad.extend(_c10_cross_subpath_corners(line_items, coverage))
+    bad.extend(_c10_cross_subpath_corners(line_items, coverage, strokes))
 
     deduped = []
     seen = set()
@@ -1505,7 +1628,7 @@ def _c10_analyze(doc):
 
 
 class C10Outcomes:
-    UNROUNDED = Outcome("UNROUNDED", "Unrounded corners", "90° corners: {value} px")
+    UNROUNDED = Outcome("UNROUNDED", "Unrounded corners", "unrounded 90° corners: yes")
 
 
 @register_rule(
@@ -1518,7 +1641,7 @@ def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
         return []
 
-    findings: List[Finding] = []
+    unrounded = False
 
     for el in ctx.xml_tree.iter():
         tag = el.tag.split('}')[-1]
@@ -1540,15 +1663,13 @@ def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
             continue
 
         if val < 6:
-            findings.append(Finding(C10Outcomes.UNROUNDED, {"value": val}))
+            unrounded = True
 
     # Stage 2 runs only when stage 1 found nothing.
-    if not findings and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
-        for _x, _y, radius, _turn in _c10_analyze(ctx.svg_doc):
-            findings.append(Finding(
-                C10Outcomes.UNROUNDED, {"value": round(radius, 1)}))
+    if not unrounded and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
+        unrounded = bool(_c10_analyze(ctx.svg_doc))
 
-    return findings
+    return [Finding(C10Outcomes.UNROUNDED)] if unrounded else []
 
 
 # --- Quality Rules ---
@@ -1558,14 +1679,12 @@ _Q01_PAIR_DIST = 1.0
 
 
 def _q01_eligible(el) -> bool:
+    """Every stroked shape participates, including closed primitives."""
     tag = el.__class__.__name__
-    if tag in ('Rect', 'Circle', 'Ellipse'):
-        return False
-    if tag in ('Line', 'SimpleLine', 'Polyline'):
+    if tag in ('Rect', 'Circle', 'Ellipse', 'Polygon',
+               'Line', 'SimpleLine', 'Polyline'):
         return True
-    if isinstance(el, SVGPath):
-        return any(not closed for _segs, closed in _path_subpaths(el))
-    return False
+    return isinstance(el, SVGPath)
 
 
 def _q01_collect(svg) -> tuple[dict, dict]:
@@ -1574,7 +1693,7 @@ def _q01_collect(svg) -> tuple[dict, dict]:
     separators: dict = {}
 
     for index, el in enumerate(svg.elements()):
-        if isinstance(el, SVG):
+        if isinstance(el, SVG) or not _q01_eligible(el):
             continue
         try:
             sw = float(el.values.get('stroke-width', 0) or 0)
@@ -1589,10 +1708,8 @@ def _q01_collect(svg) -> tuple[dict, dict]:
 
         for sid, points, _seg_sw, _start, _end, bbox, length in segments:
             entry = (sid, points, bbox, length)
-            if _q01_eligible(el) or isinstance(el, Rect):
-                separators.setdefault(sw, []).append(entry)
-            if _q01_eligible(el):
-                widths.setdefault(sw, []).append(entry)
+            separators.setdefault(sw, []).append(entry)
+            widths.setdefault(sw, []).append(entry)
 
     return widths, separators
 
@@ -1722,12 +1839,12 @@ def _q01_is_paired(items, sw) -> bool:
 
 class Q01Outcomes:
     STROKE_DIFF = Outcome(
-        "STROKE_DIFF", "Large stroke weight difference",
-        "adjacent strokes: {thin} / {core} px"
+        "STROKE_DIFF", "Stroke weight jump",
+        "stroke weight jump: {thin} / {core} px"
     )
 
 
-@register_rule(id="Q01", name="Adjacent stroke weight", outcomes=Q01Outcomes,
+@register_rule(id="Q01", name="Stroke weight jumps", outcomes=Q01Outcomes,
                description="Checks for large differences between adjacent stroke weights; intermediate lines, point-like details and paired transitions are allowed.",
                category="Quality")
 def rule_adjacent_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
@@ -1897,19 +2014,812 @@ def rule_black_spots(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     return []
 
 
-@register_rule(id="Q03", name="Strokes too close", outcomes={},
-               description="Checks for strokes that are too close to each other.",
+# --- Q03: density (lines too close) ---
+_Q03_SCALE = 2
+_Q03_CANVAS = 192
+_Q03_W = _Q03_CANVAS * _Q03_SCALE
+_Q03_MIN_CLEAR = 8.0
+_Q03_MIN_RADIUS_CELLS = int(_Q03_MIN_CLEAR / 2 * _Q03_SCALE)
+_Q03_CLUSTER_RADIUS = 12 * _Q03_SCALE
+_Q03_INF = 1e9
+_Q03_ANGLE_STEP = 1.0
+_Q03_MIN_FIT_CLEAR = 2.0  # cells (1 px) of slack around a fitting 8x8 square
+_Q03_LOCAL_FIT_RADIUS = 9.0  # px: look for a fit around a peak
+_Q03_DEDUP_DIST = 14.0  # px: nearby peaks in one white region are one problem
+# Stage 4: sub-pixel slivers between different ink components.  These are
+# below the stage-0 local-maximum threshold, but are real white gaps.
+_Q03_SLIVER_MAX_D = 1  # cells: widest half-gap considered (1 px)
+_Q03_SLIVER_OPPOSITE_SUM = 3  # cells: ink-to-ink distance across the sliver
+_Q03_SLIVER_MIN_CELLS = 6  # cells: ignore single-cell raster notches
+_Q03_ENABLED_STAGES = {0, 1, 2, 3, 4}
+_Q03_DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1),
+             (-1, 0), (-1, -1), (0, -1), (1, -1)]
+_Q03_H = _Q03_MIN_RADIUS_CELLS
+_Q03_BASE = [-_Q03_H + 2 * _Q03_H * i / 8 for i in range(9)]
+
+# Any gap below 8 px has a point whose nearest-ink distance is < 8 cells.
+# Eight grid rays cover every direction up to 22.5 degrees; their crossing
+# distances are at most 1/cos(22.5 deg) times the perpendicular gap.
+_Q03_OPPOSITE_SUM = 2 * _Q03_MIN_RADIUS_CELLS + 2
+_Q03_OPPOSITE_LIMIT = _Q03_OPPOSITE_SUM + 4
+
+
+def _q03_build_fit_tables():
+    """Precompute rotated-square offsets once instead of on every probe."""
+    exact, floaty = [], []
+    for angle in range(90):
+        rad = math.radians(angle)
+        co, si = math.cos(rad), math.sin(rad)
+        pts = []
+        for a in _Q03_BASE:
+            for b in _Q03_BASE:
+                aco, bsi = a * co, b * si
+                asi, bco = a * si, b * co
+                pts.append((a, b, aco, bsi, asi, bco))
+        pts.sort(key=lambda p: (max(abs(p[0]), abs(p[1])),
+                                abs(p[0]) + abs(p[1])), reverse=True)
+        ix, iy, fx, fy = [], [], [], []
+        for a, b, aco, bsi, asi, bco in pts:
+            off = (int(round(aco - bsi)), int(round(asi + bco)))
+            ix.append(off)
+            fx.append((aco, bsi, asi, bco))
+            if abs(a) == _Q03_H or abs(b) == _Q03_H:
+                iy.append(off)
+                fy.append(fx[-1])
+        exact.append((ix, iy))
+        floaty.append((fx, fy))
+    return exact, floaty
+
+
+_Q03_FIT_EXACT, _Q03_FIT_FLOAT = _q03_build_fit_tables()
+
+
+def _q03_chebyshev_to_ink(mask: bytearray) -> list:
+    """Distance in cells from each white cell to nearest ink cell (max norm)."""
+    dist = [0.0 if mask[i] else _Q03_INF for i in range(_Q03_W * _Q03_W)]
+    for y in range(_Q03_W):
+        row = y * _Q03_W
+        for x in range(_Q03_W):
+            i = row + x
+            best = dist[i]
+            if x and dist[i - 1] < _Q03_INF and dist[i - 1] + 1 < best:
+                best = dist[i - 1] + 1
+            if y:
+                up = i - _Q03_W
+                if dist[up] < _Q03_INF and dist[up] + 1 < best:
+                    best = dist[up] + 1
+                if x and dist[up - 1] < _Q03_INF and dist[up - 1] + 1 < best:
+                    best = dist[up - 1] + 1
+                if (x < _Q03_W - 1 and dist[up + 1] < _Q03_INF and
+                        dist[up + 1] + 1 < best):
+                    best = dist[up + 1] + 1
+            dist[i] = best if best < _Q03_INF else _Q03_INF
+    for y in range(_Q03_W - 1, -1, -1):
+        row = y * _Q03_W
+        for x in range(_Q03_W - 1, -1, -1):
+            i = row + x
+            if dist[i] == 0:
+                continue
+            best = dist[i]
+            if x < _Q03_W - 1 and dist[i + 1] < _Q03_INF and dist[i + 1] + 1 < best:
+                best = dist[i + 1] + 1
+            if y < _Q03_W - 1:
+                down = i + _Q03_W
+                if dist[down] < _Q03_INF and dist[down] + 1 < best:
+                    best = dist[down] + 1
+                if x and dist[down - 1] < _Q03_INF and dist[down - 1] + 1 < best:
+                    best = dist[down - 1] + 1
+                if (x < _Q03_W - 1 and dist[down + 1] < _Q03_INF and
+                        dist[down + 1] + 1 < best):
+                    best = dist[down + 1] + 1
+            dist[i] = best if best < _Q03_INF else _Q03_INF
+    return dist
+
+
+def _q03_has_opposite_ink(mask: bytearray, x: int, y: int, d: float) -> bool:
+    """True when ink bounds the pocket from at least two opposite sides."""
+    hits = []
+    for dx, dy in _Q03_DIRS:
+        found = False
+        for radius in (max(1, int(d) - 1), int(d), int(d) + 1, int(d) + 2):
+            px, py = x + dx * radius, y + dy * radius
+            if 0 <= px < _Q03_W and 0 <= py < _Q03_W and mask[py * _Q03_W + px]:
+                found = True
+                break
+        hits.append(found)
+    return any(hits[i] and hits[i + 4] for i in range(4))
+
+
+def _q03_local_maxima(mask: bytearray, dist: list) -> list:
+    """Fast heuristic peaks; stage 0 confirms them with a guaranteed probe."""
+    peaks = []
+    for y in range(1, _Q03_W - 1):
+        row = y * _Q03_W
+        for x in range(1, _Q03_W - 1):
+            i = row + x
+            d = dist[i]
+            if not 2 <= d < _Q03_MIN_RADIUS_CELLS:
+                continue
+            is_peak = True
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    if dist[i + dy * _Q03_W + dx] > d:
+                        is_peak = False
+                        break
+                if not is_peak:
+                    break
+            if is_peak and _q03_has_opposite_ink(mask, x, y, d):
+                peaks.append((x, y, d))
+    return peaks
+
+
+def _q03_cluster_peaks(peaks: list) -> list:
+    clusters = []
+    for x, y, d in peaks:
+        for cluster in clusters:
+            if math.hypot(x - cluster['x'], y - cluster['y']) <= _Q03_CLUSTER_RADIUS:
+                cluster['xs'].append(x)
+                cluster['ys'].append(y)
+                cluster['x'] = sum(cluster['xs']) / len(cluster['xs'])
+                cluster['y'] = sum(cluster['ys']) / len(cluster['ys'])
+                cluster['d'] = max(cluster['d'], d)
+                break
+        else:
+            clusters.append({'x': float(x), 'y': float(y), 'd': d,
+                             'px': x, 'py': y,
+                             'xs': [x], 'ys': [y]})
+    return clusters
+
+
+def _q03_ray_ink(mask: bytearray, x: int, y: int,
+                 dx: int, dy: int, limit: int) -> int | None:
+    """Distance from (x,y) to the first ink cell along one grid ray."""
+    for radius in range(1, limit + 1):
+        px, py = x + dx * radius, y + dy * radius
+        if not (0 <= px < _Q03_W and 0 <= py < _Q03_W):
+            return None
+        if mask[py * _Q03_W + px]:
+            return radius
+    return None
+
+
+def _q03_ray_label(mask: bytearray, ids: list, x: int, y: int,
+                   dx: int, dy: int, limit: int):
+    """Nearest ink component and distance along one grid ray."""
+    for radius in range(1, limit + 1):
+        px, py = x + dx * radius, y + dy * radius
+        if not (0 <= px < _Q03_W and 0 <= py < _Q03_W):
+            return None
+        i = py * _Q03_W + px
+        if mask[i]:
+            return ids[i], radius
+    return None
+
+
+def _q03_opposite_gap(mask: bytearray, x: int, y: int) -> int | None:
+    """Smallest ink-to-ink distance across (x,y) along opposite grid rays."""
+    best = None
+    for i in range(4):
+        near = _q03_ray_ink(mask, x, y, *_Q03_DIRS[i], _Q03_OPPOSITE_LIMIT)
+        far = _q03_ray_ink(mask, x, y, *_Q03_DIRS[i + 4], _Q03_OPPOSITE_LIMIT)
+        if near is None or far is None:
+            continue
+        total = near + far
+        if best is None or total < best:
+            best = total
+    return best
+
+
+def _q03_cluster_candidates(cells: list) -> list:
+    """Group candidate cells; keep the widest cell of each pocket as anchor."""
+    clusters = []
+    for x, y, d in cells:
+        for cluster in clusters:
+            if math.hypot(x - cluster['px'], y - cluster['py']) <= _Q03_CLUSTER_RADIUS:
+                cluster['xs'].append(x)
+                cluster['ys'].append(y)
+                if d > cluster['d']:
+                    cluster['d'] = d
+                    cluster['px'] = x
+                    cluster['py'] = y
+                break
+        else:
+            clusters.append({'x': float(x), 'y': float(y), 'd': d,
+                             'px': x, 'py': y,
+                             'xs': [x], 'ys': [y]})
+    for cluster in clusters:
+        cluster['x'] = float(cluster['px'])
+        cluster['y'] = float(cluster['py'])
+    return clusters
+
+
+def _q03_sliver_cells(mask: bytearray, dist: list, ids: list) -> list:
+    """White cells in sub-pixel gaps between two different ink components."""
+    cells = []
+    for y in range(1, _Q03_W - 1):
+        row = y * _Q03_W
+        for x in range(1, _Q03_W - 1):
+            i = row + x
+            if mask[i] or dist[i] > _Q03_SLIVER_MAX_D:
+                continue
+            rays = [_q03_ray_label(mask, ids, x, y, dx, dy,
+                                   _Q03_SLIVER_OPPOSITE_SUM)
+                    for dx, dy in _Q03_DIRS]
+            for k in range(4):
+                near, far = rays[k], rays[k + 4]
+                if (near is not None and far is not None and
+                        near[0] != far[0] and
+                        near[1] + far[1] <= _Q03_SLIVER_OPPOSITE_SUM):
+                    cells.append((x, y, dist[i]))
+                    break
+    return cells
+
+
+def _q03_white_components(mask: bytearray, dist: list,
+                          seeds=None) -> list:
+    """Connected white regions with their max square radius and border flag."""
+    seen = bytearray(_Q03_W * _Q03_W)
+    comps = []
+    if seeds is None:
+        seeds = range(_Q03_W * _Q03_W)
+    for start in seeds:
+        if mask[start] or seen[start]:
+            continue
+        stack = [start]
+        seen[start] = 1
+        cells = []
+        touches_border = False
+        max_d = 0.0
+        while stack:
+            i = stack.pop()
+            cells.append(i)
+            d = dist[i]
+            if d > max_d:
+                max_d = d
+            x, y = i % _Q03_W, i // _Q03_W
+            if x == 0 or x == _Q03_W - 1 or y == 0 or y == _Q03_W - 1:
+                touches_border = True
+            for k in (i - 1 if x else -1,
+                      i + 1 if x < _Q03_W - 1 else -1,
+                      i - _Q03_W if y else -1,
+                      i + _Q03_W if y < _Q03_W - 1 else -1):
+                if k >= 0 and not seen[k] and not mask[k]:
+                    seen[k] = 1
+                    stack.append(k)
+        comps.append((cells, max_d, touches_border))
+    return comps
+
+
+def _q03_square_fits(mask: bytearray, x: float, y: float,
+                     h: float = _Q03_MIN_RADIUS_CELLS,
+                     dist: list | None = None) -> tuple[bool, float]:
+    """Can a square of radius h cells fit at (x,y)? Return fit and clearance."""
+    if h == _Q03_H and x == int(x) and y == int(y):
+        xi, yi = int(x), int(y)
+        for points, border in _Q03_FIT_EXACT:
+            ok = True
+            for dx, dy in points:
+                px, py = xi + dx, yi + dy
+                if (not 0 <= px < _Q03_W or not 0 <= py < _Q03_W or
+                        mask[py * _Q03_W + px]):
+                    ok = False
+                    break
+            if ok:
+                clearance = (min(dist[(yi + dy) * _Q03_W + xi + dx]
+                                 for dx, dy in border) if dist else 0.0)
+                return True, clearance
+        return False, 0.0
+
+    if h == _Q03_H:
+        for points, border in _Q03_FIT_FLOAT:
+            ok = True
+            for aco, bsi, asi, bco in points:
+                px = int(round(x + aco - bsi))
+                py = int(round(y + asi + bco))
+                if (not 0 <= px < _Q03_W or not 0 <= py < _Q03_W or
+                        mask[py * _Q03_W + px]):
+                    ok = False
+                    break
+            if ok:
+                if dist:
+                    clearance = min(
+                        dist[int(round(y + asi + bco)) * _Q03_W +
+                             int(round(x + aco - bsi))]
+                        for aco, bsi, asi, bco in border)
+                else:
+                    clearance = 0.0
+                return True, clearance
+        return False, 0.0
+
+    offsets = [-h + 2 * h * i / 8 for i in range(9)]
+    angle = 0.0
+    while angle < 90.0:
+        rad = math.radians(angle)
+        co, si = math.cos(rad), math.sin(rad)
+        points = []
+        ok = True
+        for a in offsets:
+            for b in offsets:
+                px = int(round(x + a * co - b * si))
+                py = int(round(y + a * si + b * co))
+                if (not 0 <= px < _Q03_W or not 0 <= py < _Q03_W or
+                        mask[py * _Q03_W + px]):
+                    ok = False
+                    break
+                if abs(a) == h or abs(b) == h:
+                    points.append(py * _Q03_W + px)
+            if not ok:
+                break
+        if ok:
+            clearance = min(dist[i] for i in points) if dist else 0.0
+            return True, clearance
+        angle += _Q03_ANGLE_STEP
+    return False, 0.0
+
+
+def _q03_best_fit_clearance(mask: bytearray, dist: list, c: dict,
+                            radius: float = 5.0) -> float:
+    """Best clearance of an 8x8 square near the tightest point."""
+    r = int(radius * _Q03_SCALE)
+    xg = int(round(c['x']))
+    yg = int(round(c['y']))
+    best = 0.0
+    for y in range(max(0, yg - r), min(_Q03_W, yg + r + 1)):
+        row = y * _Q03_W
+        for x in range(max(0, xg - r), min(_Q03_W, xg + r + 1)):
+            if dist[row + x] <= 2:
+                continue
+            fits, clearance = _q03_square_fits(mask, x, y, dist=dist)
+            if fits and clearance > best:
+                best = clearance
+    return best
+
+
+def _q03_hole_has_fit(mask: bytearray, dist: list, cells: list) -> bool:
+    """Can a rotated 8x8 square fit anywhere inside an enclosed hole?"""
+    for i in cells:
+        if dist[i] <= 2:
+            continue
+        x, y = i % _Q03_W, i // _Q03_W
+        fits, clearance = _q03_square_fits(mask, x, y, dist=dist)
+        if fits and clearance >= 1:
+            return True
+    return False
+
+
+def _q03_ink_components(mask: bytearray) -> tuple[list, int]:
+    """Label connected ink components with 8-connectivity."""
+    ids = [-1] * (_Q03_W * _Q03_W)
+    seen = bytearray(_Q03_W * _Q03_W)
+    count = 0
+    for start in range(_Q03_W * _Q03_W):
+        if not mask[start] or seen[start]:
+            continue
+        stack = [start]
+        seen[start] = 1
+        while stack:
+            i = stack.pop()
+            ids[i] = count
+            x, y = i % _Q03_W, i // _Q03_W
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == dy == 0:
+                        continue
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < _Q03_W and 0 <= ny < _Q03_W:
+                        k = ny * _Q03_W + nx
+                        if mask[k] and not seen[k]:
+                            seen[k] = 1
+                            stack.append(k)
+        count += 1
+    return ids, count
+
+
+def _q03_adjacent_components(mask: bytearray, ids: list, c: dict) -> list:
+    """Ink components facing the tightest point of a pocket."""
+    found = []
+    for dx, dy in _Q03_DIRS:
+        hit = None
+        for radius in (int(c['d']) + 1, int(c['d']) + 2, int(c['d']) + 3):
+            px = int(round(c['x'])) + dx * radius
+            py = int(round(c['y'])) + dy * radius
+            if 0 <= px < _Q03_W and 0 <= py < _Q03_W and mask[py * _Q03_W + px]:
+                hit = ids[py * _Q03_W + px]
+                break
+        if hit is not None and hit not in found:
+            found.append(hit)
+    return found
+
+
+def _q03_finding(c: dict) -> tuple:
+    return (c['d'] * 2 / _Q03_SCALE,
+            (round(c['x'] / _Q03_SCALE, 1), round(c['y'] / _Q03_SCALE, 1)))
+
+
+def _q03_guaranteed_cells(mask: bytearray, dist: list, stop_early: bool):
+    """White cells that provably sit between ink less than 8 px apart."""
+    cells = []
+    for y in range(_Q03_W):
+        row = y * _Q03_W
+        for x in range(_Q03_W):
+            i = row + x
+            if mask[i] or dist[i] > _Q03_MIN_RADIUS_CELLS:
+                continue
+            gap_across = _q03_opposite_gap(mask, x, y)
+            if gap_across is None or gap_across > _Q03_OPPOSITE_SUM:
+                continue
+            if stop_early:
+                return [(x, y, dist[i])]
+            cells.append((x, y, dist[i]))
+    return cells
+
+
+def _q03_stage0_candidates(mask: bytearray, dist: list) -> list:
+    """Stage 0: guaranteed gate; local maxima preferred when present."""
+    peaks = _q03_local_maxima(mask, dist)
+    if stop := _q03_guaranteed_cells(mask, dist, stop_early=bool(peaks)):
+        if peaks:
+            return _q03_cluster_peaks(peaks)
+        return _q03_cluster_candidates(stop)
+    return []
+
+
+def _q03_zone_index(mask: bytearray, dist: list) -> tuple:
+    """Map every white cell to its region; mark regions with no 8x8 fit."""
+    comps = _q03_white_components(mask, dist)
+    owner = [-1] * (_Q03_W * _Q03_W)
+    bad = set()
+    for cid, (cells, max_d, touches_border) in enumerate(comps):
+        for i in cells:
+            owner[i] = cid
+        if touches_border or len(cells) <= 20:
+            continue
+        if max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells):
+            bad.add(cid)
+    return comps, owner, bad
+
+
+def _q03_stage1_zones(clusters: list, comps: list, owner: list,
+                      bad: set, dist: list) -> tuple:
+    """Stage 1: report tight spots in enclosed zones without a fitting square."""
+    findings = []
+    covered = set()
+    for c in clusters:
+        cid = owner[c['py'] * _Q03_W + c['px']]
+        if cid in bad:
+            findings.append((_q03_finding(c), cid))
+            covered.add(cid)
+    for cid in sorted(bad - covered):
+        cells, _max_d, _tb = comps[cid]
+        i = max(cells, key=lambda k: dist[k])
+        c = {'d': dist[i], 'x': float(i % _Q03_W), 'y': float(i // _Q03_W)}
+        findings.append((_q03_finding(c), cid))
+    return findings
+
+
+def _q03_stage2_open(mask: bytearray, dist: list, c: dict, ink_info) -> bool:
+    """Stage 2: is a contour gap a sustained channel rather than a wedge?"""
+    if c['d'] < 2 * _Q03_SCALE:
+        return False
+    x0, x1 = min(c['xs']), max(c['xs'])
+    y0, y1 = min(c['ys']), max(c['ys'])
+    plateau = sum(
+        1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+        if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
+    )
+    if plateau < 12 * _Q03_SCALE:
+        return False
+    span = max(x1 - x0, y1 - y0)
+    if span < 8 * _Q03_SCALE:
+        return False
+    if (plateau >= 40 * _Q03_SCALE and
+            _q03_best_fit_clearance(mask, dist, c, 8.0) > 0):
+        return False
+    if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
+            _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
+        return False
+    ids, sizes, total_ink = ink_info()
+    adjacent = _q03_adjacent_components(mask, ids, c)
+    if any(sizes[label] > 0.6 * total_ink for label in adjacent):
+        return False
+    radii = [dist[y * _Q03_W + x] for x, y in zip(c['xs'], c['ys'])]
+    if len(adjacent) == 1:
+        if max(radii) - min(radii) > 1.0:
+            return False
+        if _q03_best_fit_clearance(mask, dist, c) > 0:
+            return False
+    else:
+        near = _q03_best_fit_clearance(mask, dist, c)
+        wide = _q03_best_fit_clearance(mask, dist, c, 8.0)
+        if near >= _Q03_MIN_FIT_CLEAR or (near >= 1 and wide <= 3):
+            return False
+    return True
+
+
+def _q03_stage3_enclosed(mask: bytearray, dist: list, c: dict,
+                         cells: list, max_d: float) -> bool:
+    """Stage 3: a tight spot in a fitting zone is a wedge near the peak."""
+    # A one- or two-cell white pocket is a rasterization pinhole inside solid
+    # ink, not a gap between lines.  Real stage-3 findings are larger zones.
+    if len(cells) <= 2:
+        return False
+    if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
+            _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
+        return False
+    if len(cells) <= 1500:
+        return max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells)
+
+    # Large zone: wedge vs intrusion is ambiguous from local fit radius alone.
+    return False
+
+
+def _q03_dedup(out):
+    deduped = []
+    for finding, region in sorted(out, reverse=True):
+        (gap, center) = finding
+        if any(region == other and
+               math.hypot(center[0] - other_center[0],
+                          center[1] - other_center[1]) <= _Q03_DEDUP_DIST
+               for (_, other_center), other in deduped):
+            continue
+        deduped.append((finding, region))
+    return [finding for finding, _ in deduped]
+
+
+def _q03_analyze(svg) -> list:
+    """Return Q03 pockets as (gap_px, (x_px, y_px)); all stages are active."""
+    mask = _q02_rasterize(svg)
+    dist = _q03_chebyshev_to_ink(mask)
+
+    clusters = [c for c in _q03_stage0_candidates(mask, dist)
+                if c['d'] < _Q03_MIN_RADIUS_CELLS]
+
+    if clusters:
+        comps, owner, bad = _q03_zone_index(mask, dist)
+        ink_cache = None
+
+        def ink_info():
+            nonlocal ink_cache
+            if ink_cache is None:
+                ids, count = _q03_ink_components(mask)
+                sizes = [0] * count
+                for label in ids:
+                    if label >= 0:
+                        sizes[label] += 1
+                ink_cache = (ids, sizes, sum(sizes))
+            return ink_cache
+
+        if 1 in _Q03_ENABLED_STAGES:
+            out = _q03_stage1_zones(clusters, comps, owner, bad, dist)
+            if out:
+                return _q03_dedup(out)
+
+        for c in clusters:
+            cid = owner[c['py'] * _Q03_W + c['px']]
+            if cid < 0 or cid in bad:
+                continue
+            cells, max_d, touches_border = comps[cid]
+            if touches_border:
+                if 2 in _Q03_ENABLED_STAGES and _q03_stage2_open(mask, dist, c, ink_info):
+                    return _q03_dedup([(_q03_finding(c), cid)])
+            elif (3 in _Q03_ENABLED_STAGES and
+                  _q03_stage3_enclosed(mask, dist, c, cells, max_d)):
+                return _q03_dedup([(_q03_finding(c), cid)])
+
+    if 4 in _Q03_ENABLED_STAGES:
+        ids, _count = _q03_ink_components(mask)
+        sliver_cells = _q03_sliver_cells(mask, dist, ids)
+        slivers = [c for c in _q03_cluster_candidates(sliver_cells)
+                   if len(c['xs']) >= _Q03_SLIVER_MIN_CELLS]
+        if slivers:
+            slivers.sort(key=lambda c: (len(c['xs']), c['x'], c['y']),
+                         reverse=True)
+            return [_q03_finding(c) for c in slivers]
+    return []
+
+
+class Q03Outcomes:
+    LINES_TOO_CLOSE = Outcome("LINES_TOO_CLOSE", "Lines too close",
+                              "density: lines too close")
+
+
+@register_rule(id="Q03", name="Strokes too close", outcomes=Q03Outcomes,
+               description="Flags line gaps below 8 px.", category="Quality")
+def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
+    if max_speed < Speed.SLOW or ctx.svg_doc is None:
+        return []
+
+    pockets = _q03_analyze(ctx.svg_doc)
+    if not pockets:
+        return []
+
+    gap, center = pockets[0]
+    return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
+                    {"gap": _fmt_size(gap),
+                     "x": _fmt_size(center[0]),
+                     "y": _fmt_size(center[1])},
+                    Status.FAIL)]
+
+
+# --- Q04: visual alignment (shape-aware) ---
+_Q04_CENTER = 96.0
+_Q04_PRIMITIVE_COVERAGE = 0.75  # share of the icon bbox a primitive must cover
+_Q04_PRIMITIVE_TOL = 0.75       # px: max(|dx|, |dy|) of a dominant primitive
+_Q04_EXCESS_TOL = 6.0           # px: offset beyond the shape's own asymmetry
+_Q04_GROSS_TOL = 14.5           # px: absolute bbox offset that is always wrong
+_Q04_SYMMETRY_NEAR = 0.3        # px: centroid~bbox; the mass justifies no shift
+_Q04_DRIFT_MIN = 0.75           # px: smaller drift is a rasterization artefact
+_Q04_DRIFT_MAX = 2.5            # px: larger drift is no longer a subtle case
+_Q04_TRACK_TOL = 2.1            # px: ink center still follows its own bbox
+_Q04_TRACK_OFFSET = 4.0         # px: bbox offset no longer excused when symmetric
+_Q04_TRACK_ASPECT = 0.85        # near-square silhouette (no wide/tall excuse)
+_Q04_FAR_OFFSET = 4.0           # px: bbox and ink both shifted the same way
+_Q04_FAR_MASS = 12.0            # px: ink center far from the canvas center
+_Q04_PINNED = 158.5             # px: axis nearly spans the canvas
+_Q04_PRIMITIVES = tuple(t for t in (Circle, Ellipse, Rect) if t is not None)
+
+
+@dataclass(frozen=True)
+class _Q04Box:
+    min_x: float
+    min_y: float
+    max_x: float
+    max_y: float
+
+
+def _q04_element_bbox(el) -> Optional[_Q04Box]:
+    """Element bbox including half of its stroke, in px."""
+    try:
+        sw = float(el.values.get('stroke-width', 0) or 0)
+    except (AttributeError, TypeError, ValueError):
+        sw = 0.0
+    try:
+        b = el.bbox()
+    except (AttributeError, TypeError):
+        return None
+    if not b:
+        return None
+    return _Q04Box(b[0] - sw / 2, b[1] - sw / 2, b[2] + sw / 2, b[3] + sw / 2)
+
+
+def _q04_overall_bbox(svg) -> Optional[_Q04Box]:
+    boxes = [_q04_element_bbox(el) for el in svg.elements()
+             if not isinstance(el, SVG)]
+    boxes = [b for b in boxes if b is not None]
+    if not boxes:
+        return None
+    return _Q04Box(min(b.min_x for b in boxes), min(b.min_y for b in boxes),
+                   max(b.max_x for b in boxes), max(b.max_y for b in boxes))
+
+
+def _q04_dominant_primitive_offset(
+        svg, whole: Optional[_Q04Box] = None) -> Optional[tuple[float, float]]:
+    """Center offset of the largest circle/ellipse/rect, in px.
+
+    Only a primitive that forms the whole silhouette counts: every other
+    element must lie inside it.  Such a symmetric shape has no optical reason
+    to leave the geometric center (e.g. the oval in mercado_libre), while a
+    circle with a tail or a stand legitimately sits off-center.
+    """
+    if not _Q04_PRIMITIVES:
+        return None
+    whole = whole or _q04_overall_bbox(svg)
+    if whole is None:
+        return None
+    width = whole.max_x - whole.min_x
+    height = whole.max_y - whole.min_y
+    if width <= 0 or height <= 0:
+        return None
+    boxes = [(el, _q04_element_bbox(el)) for el in svg.elements()
+             if not isinstance(el, SVG)]
+    boxes = [(el, b) for el, b in boxes if b is not None]
+    best: Optional[tuple[float, tuple[float, float]]] = None
+    for el, box in boxes:
+        if not isinstance(el, _Q04_PRIMITIVES):
+            continue
+        coverage = min((box.max_x - box.min_x) / width,
+                       (box.max_y - box.min_y) / height)
+        if coverage < _Q04_PRIMITIVE_COVERAGE:
+            continue
+        if any(o.min_x < box.min_x - 1 or o.max_x > box.max_x + 1 or
+               o.min_y < box.min_y - 1 or o.max_y > box.max_y + 1
+               for _, o in boxes):
+            continue
+        center = ((box.min_x + box.max_x) / 2 - _Q04_CENTER,
+                  (box.min_y + box.max_y) / 2 - _Q04_CENTER)
+        if best is None or coverage > best[0]:
+            best = (coverage, center)
+    return None if best is None else best[1]
+
+
+def _q04_ink_center(mask: bytearray) -> Optional[tuple[float, float]]:
+    sx = sy = count = 0
+    for i, ink in enumerate(mask):
+        if not ink:
+            continue
+        sx += i % _Q02_W
+        sy += i // _Q02_W
+        count += 1
+    if not count:
+        return None
+    return (sx / count / _Q02_SCALE, sy / count / _Q02_SCALE)
+
+
+def _q04_analyze(svg) -> Optional[tuple[int, float, float]]:
+    """Return (stage, dx, dy); stage 1 = hard error, stage 2 = needs a check."""
+    whole = _q04_overall_bbox(svg)
+    if whole is None:
+        return None
+    box = ((whole.min_x + whole.max_x) / 2 - _Q04_CENTER,
+           (whole.min_y + whole.max_y) / 2 - _Q04_CENTER)
+    mass = _q04_ink_center(_q02_rasterize(svg))
+    if mass is None:
+        return None
+    bx, by = box
+    mx, my = mass[0] - _Q04_CENTER, mass[1] - _Q04_CENTER
+    rel_x, rel_y = mx - bx, my - by
+    offset = max(abs(bx), abs(by))
+    asymmetry = math.hypot(rel_x, rel_y)
+    width = whole.max_x - whole.min_x
+    height = whole.max_y - whole.min_y
+    aspect = min(width, height) / max(width, height) if max(width, height) else 0.0
+
+    prim_off = _q04_dominant_primitive_offset(svg, whole)
+    if (prim_off is not None and
+            max(abs(prim_off[0]), abs(prim_off[1])) > _Q04_PRIMITIVE_TOL):
+        return 1, prim_off[0], prim_off[1]
+
+    # Allow offset only as far as the shape's own asymmetry explains; hard-flag
+    # gross absolute offsets.
+    dx_excess = abs(bx) - abs(rel_x)
+    dy_excess = abs(by) - abs(rel_y)
+    if offset > _Q04_GROSS_TOL or max(dx_excess, dy_excess) > _Q04_EXCESS_TOL:
+        return 1, bx, by
+
+    # A near-square bbox whose ink stays centered inside it has no optical
+    # reason to be shifted: the whole silhouette is simply off the center.
+    if (aspect >= _Q04_TRACK_ASPECT and offset >= _Q04_TRACK_OFFSET and
+            max(abs(rel_x), abs(rel_y)) <= _Q04_TRACK_TOL):
+        return 1, bx, by
+
+    # Both the bbox and the ink are far from the center in the same direction:
+    # that is too much shift to pass as an optical correction.
+    if ((width < _Q04_PINNED and abs(bx) >= _Q04_FAR_OFFSET and
+         abs(mx) >= _Q04_FAR_MASS) or
+            (height < _Q04_PINNED and abs(by) >= _Q04_FAR_OFFSET and
+             abs(my) >= _Q04_FAR_MASS)):
+        return 1, bx, by
+
+    if asymmetry <= _Q04_SYMMETRY_NEAR and _Q04_DRIFT_MIN < offset <= _Q04_DRIFT_MAX:
+        return 2, bx, by
+    return None
+
+
+class Q04Outcomes:
+    GEOMETRIC_OFF = Outcome("GEOMETRIC_OFF", "Icon off the geometric center",
+                            "alignment: off")
+    OPTICAL_OFF = Outcome("OPTICAL_OFF", "Alignment needs a check",
+                          "alignment: needs check")
+
+
+@register_rule(id="Q04", name="Visual alignment", outcomes=Q04Outcomes,
+               description="Checks that the visual bounding box, and any dominant "
+                           "symmetric shape, is centered; subtle drift is advisory.",
                category="Quality")
-def rule_placeholder_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
-    """Quality: [Placeholder] Checks for strokes that are too close to each other."""
-    return []
+def rule_visual_alignment(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
+    if max_speed < Speed.SLOW or ctx.svg_doc is None:
+        return []
 
+    result = _q04_analyze(ctx.svg_doc)
+    if result is None:
+        return []
 
-@register_rule(id="Q04", name="Visual alignment", outcomes={},
-               description="Checks for visual alignment.", category="Quality")
-def rule_placeholder_visual_alignment(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
-    """Quality: [Placeholder] Checks for visual alignment instead of bounding-box alignment."""
-    return []
+    stage, _dx, _dy = result
+    if stage == 1:
+        return [Finding(Q04Outcomes.GEOMETRIC_OFF, {}, Status.FAIL)]
+    return [Finding(Q04Outcomes.OPTICAL_OFF, {}, Status.REVIEW)]
 
 
 class O01Outcomes:
@@ -2026,7 +2936,8 @@ OUTPUT_FACTORIES: Dict[str, Type[OutputHandler]] = {
 
 
 def analyze_file(filepath_str: str, max_speed: Speed,
-                 exceptions: Dict[str, List[str]]) -> FileReport:
+                 exceptions: Dict[str, List[str]],
+                 rule_ids: Optional[set] = None) -> FileReport:
     path = Path(filepath_str)
     report = FileReport(filepath_str)
     filename = path.name
@@ -2057,12 +2968,20 @@ def analyze_file(filepath_str: str, max_speed: Speed,
 
     # 2. Execute Rules sequentially
     for rule_func, rule_def in RULES_REGISTRY:
+        if rule_ids is not None and rule_def.id not in rule_ids:
+            continue
         t0 = time.perf_counter()
 
         try:
             findings = rule_func(ctx, max_speed)
         except Exception as e:
             findings = [Finding(Outcome("EXCEPTION", "Rule Exception", str(e)), status=Status.FAIL)]
+
+        # Prefer a single fill message in reports when fill is present.
+        if rule_def.id == "C07":
+            outcome_ids = {f.outcome.id for f in findings}
+            if "HAS_FILL" in outcome_ids and "IMPLICIT_FILL" in outcome_ids:
+                findings = [f for f in findings if f.outcome.id != "IMPLICIT_FILL"]
 
         dt = (time.perf_counter() - t0) * 1000
 
@@ -2103,9 +3022,327 @@ def analyze_file(filepath_str: str, max_speed: Speed,
 # --- Main ---
 
 
+def _parse_rule_list(values: Optional[List[str]]) -> List[str]:
+    """Flatten repeated or comma-separated rule arguments."""
+    rules: List[str] = []
+    for value in values or []:
+        for part in value.split(","):
+            rule = part.strip().upper()
+            if rule and rule not in rules:
+                rules.append(rule)
+    return rules
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(path)
+
+
+def _load_report(report_path: Path) -> Dict[str, Any]:
+    try:
+        data = json.loads(report_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        print(f"Report not found: {report_path}", file=sys.stderr)
+        raise SystemExit(2)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Cannot read report {report_path}: {exc}", file=sys.stderr)
+        raise SystemExit(2)
+    if not isinstance(data, dict):
+        print(f"Invalid report: {report_path}", file=sys.stderr)
+        raise SystemExit(2)
+    if not isinstance(data.get("icons", []), list):
+        print(f"Invalid report, 'icons' is not a list: {report_path}",
+              file=sys.stderr)
+        raise SystemExit(2)
+    return data
+
+
+def _svg_index(svgs_dir: Path) -> Dict[str, Path]:
+    index: Dict[str, Path] = {}
+    for path in svgs_dir.rglob("*.svg"):
+        index.setdefault(path.name, path)
+    return index
+
+
+def _report_targets(data: Dict[str, Any], svgs_dir: Path,
+                    rules: List[str]) -> tuple[List[str], List[str], int]:
+    """Select SVGs listed in a low-quality report for the given rules."""
+    by_name = _svg_index(svgs_dir)
+
+    selected: List[str] = []
+    missing: List[str] = []
+    seen: set[str] = set()
+    for icon in data.get("icons", []):
+        if not isinstance(icon, dict):
+            continue
+        problems = icon.get("problems")
+        if not isinstance(problems, list):
+            continue
+        if not any(rule in problems for rule in rules):
+            continue
+        name = icon.get("file")
+        if not isinstance(name, str) or name in seen:
+            continue
+        seen.add(name)
+        path = by_name.get(name)
+        if path is None:
+            missing.append(name)
+            continue
+        selected.append(_display_path(path))
+    return selected, missing, len(seen)
+
+
+_REPORT_PREFIX_ORDER = {"C": 0, "Q": 1, "O": 2, "ERROR": 3}
+
+
+def _report_rule_key(rule_id: str) -> tuple:
+    match = re.fullmatch(r"([A-Z]+)(\d+)", rule_id)
+    if not match:
+        return (99, 0, rule_id)
+    prefix, number = match.groups()
+    return (_REPORT_PREFIX_ORDER.get(prefix, 50), int(number), prefix)
+
+
+def _outcome_patterns(rule_def: RuleDefinition) -> List[re.Pattern]:
+    outcomes = rule_def.outcomes
+    values = (outcomes.values() if isinstance(outcomes, dict)
+              else vars(outcomes).values())
+    patterns = []
+    for outcome in values:
+        if not isinstance(outcome, Outcome):
+            continue
+        pieces = re.split(r"\{[^}]*\}", outcome.output)
+        regex = ".*?".join(re.escape(piece) for piece in pieces)
+        patterns.append(re.compile("^" + regex + r"(?: \(review\))?$"))
+    return patterns
+
+
+def _rule_reported(result: CheckResult) -> bool:
+    if not result.message:
+        return False
+    if result.id in {"Q02", "Q04"}:
+        return result.status in (Status.FAIL, Status.REVIEW)
+    return result.status == Status.FAIL
+
+
+def _result_feedback(result: CheckResult) -> str:
+    message = result.message or ""
+    if result.status == Status.REVIEW and result.id != "Q04":
+        return f"{message} (review)"
+    return message
+
+
+def _rule_feedback(results: List[CheckResult]) -> List[str]:
+    """Build feedback lines the same way low_quality_icons.py does."""
+    items = []
+    seen = set()
+    for result in results:
+        feedback = _result_feedback(result)
+        advisory = result.status == Status.REVIEW
+        key = (feedback, result.category, advisory)
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append((advisory, feedback))
+    items.sort(key=lambda item: item[0])
+    return [feedback for _advisory, feedback in items]
+
+
+def _feedback_owners(line: str, problems: List[str],
+                     patterns_by_rule: Dict[str, List[re.Pattern]]) -> set:
+    return {
+        rule for rule in problems
+        if any(pattern.match(line)
+               for pattern in patterns_by_rule.get(rule, []))
+    }
+
+
+def _problem_names(problems: List[str], feedback: List[str],
+                   rule_names: Dict[str, str]) -> List[str]:
+    names: List[str] = []
+    for rule in problems:
+        if rule == "C07":
+            has_color = any(text.lower().startswith("color:") for text in feedback)
+            has_fill = any("fill:" in text.lower() for text in feedback)
+            if has_color:
+                names.append("Color")
+            if has_fill or not has_color:
+                names.append("Fill")
+            continue
+        names.append(rule_names.get(rule, rule))
+
+    unique: List[str] = []
+    for name in names:
+        if name not in unique:
+            unique.append(name)
+    return unique
+
+
+def _observed_rule_names(icons: List[Any]) -> Dict[str, str]:
+    names: Dict[str, str] = {}
+    for icon in icons:
+        if not isinstance(icon, dict):
+            continue
+        problems = icon.get("problems")
+        problem_names = icon.get("problem_names")
+        if (isinstance(problems, list) and isinstance(problem_names, list)
+                and len(problems) == len(problem_names)):
+            for rule, name in zip(problems, problem_names):
+                if isinstance(rule, str) and isinstance(name, str):
+                    names.setdefault(rule, name)
+    return names
+
+
+def _update_report(data: Dict[str, Any], reports: List[FileReport],
+                   rules: List[str], *, all_scope: bool,
+                   rule_names: Dict[str, str],
+                   patterns_by_rule: Dict[str, List[re.Pattern]],
+                   total_icons: Optional[int] = None) -> Dict[str, int]:
+    """Apply rule results to a low-quality report in place."""
+    by_file: Dict[str, Dict[str, Any]] = {}
+    for icon in data.get("icons", []):
+        if isinstance(icon, dict) and isinstance(icon.get("file"), str):
+            by_file[icon["file"]] = icon
+    old_names = set(by_file)
+
+    stats = {"flagged": 0, "clean": 0, "errors": 0,
+             "updated": 0, "removed": 0, "added": 0}
+
+    for report in reports:
+        if report.error:
+            stats["errors"] += 1
+            continue
+
+        name = Path(report.file_path).name
+        entry = by_file.get(name)
+        hits = {
+            rule: [result for result in report.results
+                   if result.id == rule and _rule_reported(result)]
+            for rule in rules
+        }
+        if any(hits.values()):
+            stats["flagged"] += 1
+        else:
+            stats["clean"] += 1
+
+        if entry is None and not all_scope:
+            continue
+
+        if entry is None:
+            problems: List[str] = []
+            feedback: List[str] = []
+        else:
+            problems = [p for p in entry.get("problems", []) if isinstance(p, str)]
+            feedback = [f for f in entry.get("feedback", []) if isinstance(f, str)]
+
+        old_problems = list(problems)
+        changed = False
+
+        for rule in rules:
+            present = rule in problems
+            current = _rule_feedback(hits[rule])
+            if hits[rule]:
+                if not present:
+                    problems.append(rule)
+                    feedback.extend(current)
+                    changed = True
+                else:
+                    owned = [
+                        line for line in feedback
+                        if _feedback_owners(line, old_problems,
+                                            patterns_by_rule) == {rule}
+                    ]
+                    if sorted(owned) != sorted(current):
+                        feedback = [line for line in feedback
+                                    if line not in owned]
+                        feedback.extend(current)
+                        changed = True
+            elif present:
+                problems.remove(rule)
+                feedback = [
+                    line for line in feedback
+                    if _feedback_owners(line, old_problems,
+                                        patterns_by_rule) != {rule}
+                ]
+                changed = True
+
+        if entry is not None and not changed:
+            continue
+
+        if not problems:
+            if entry is not None:
+                del by_file[name]
+                stats["removed"] += 1
+            continue
+
+        if entry is None:
+            entry = {"file": name}
+            stats["added"] += 1
+        else:
+            stats["updated"] += 1
+
+        problems = sorted(problems, key=_report_rule_key)
+        entry["problems"] = problems
+        entry["group"] = "".join(problems)
+        entry["feedback"] = feedback
+        entry["problem_names"] = _problem_names(problems, feedback, rule_names)
+        by_file[name] = entry
+
+    data["icons"] = sorted(by_file.values(), key=lambda icon: icon["file"])
+
+    summary = data.setdefault("summary", {})
+    if isinstance(summary, dict):
+        groups: Dict[str, int] = {}
+        for icon in data["icons"]:
+            group = icon.get("group", "")
+            groups[group] = groups.get(group, 0) + 1
+        summary["problem_icons"] = len(data["icons"])
+        if groups:
+            summary["groups"] = dict(sorted(groups.items()))
+        else:
+            summary.pop("groups", None)
+        if total_icons is not None:
+            summary["total_icons"] = total_icons
+
+    recheck = data.setdefault("recheck", {})
+    if not isinstance(recheck, dict):
+        recheck = {}
+        data["recheck"] = recheck
+    remaining = recheck.get("remaining", [])
+    if not isinstance(remaining, list):
+        remaining = []
+    remaining = [name for name in remaining
+                 if isinstance(name, str) and name in by_file]
+    remaining.extend(sorted(set(by_file) - old_names))
+    recheck["remaining"] = sorted(set(remaining))
+
+    data["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    return stats
+
+
+def _write_report(report_path: Path, data: Dict[str, Any]) -> None:
+    tmp_path = report_path.with_name(report_path.name + ".tmp")
+    tmp_path.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    tmp_path.replace(report_path)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="SVG Linter & Optimizer")
-    parser.add_argument("inputs", nargs="+", help="One or more SVG files and/or directories")
+    parser = argparse.ArgumentParser(
+        description="SVG Linter & Optimizer",
+        epilog=(
+            "Examples:\n"
+            "  python3 lint_icons.py svgs/\n"
+            "  python3 lint_icons.py --recheck C10\n"
+            "  python3 lint_icons.py --recheck C10 --all\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("inputs", nargs="*",
+                        help="One or more SVG files and/or directories")
     parser.add_argument("--verbose", action="store_true",
                         help="Show all checks, including PASS")
     parser.add_argument("--format", choices=OUTPUT_FACTORIES.keys(),
@@ -2118,8 +3355,35 @@ def main():
                         help="Parallel processes")
     parser.add_argument("--exceptions", default="exceptions.json",
                         help="JSON file for allowlists")
+    parser.add_argument(
+        "--recheck", action="append", metavar="RULE",
+        help="Recheck icons listed for this problem in low-quality-icons.json "
+             "and update the report. Repeat or comma-separate for several "
+             "rules.")
+    parser.add_argument(
+        "--all", action="store_true",
+        help="With --recheck, scan every SVG instead of only the listed icons.")
+    parser.add_argument(
+        "--report",
+        default=str(Path(__file__).resolve().parent / "low-quality-icons.json"),
+        help="Report used by --recheck (default: low-quality-icons.json next "
+             "to this script).")
 
     args = parser.parse_args()
+
+    if args.recheck and args.inputs:
+        parser.error("--recheck cannot be combined with positional inputs")
+    if args.all and not args.recheck:
+        parser.error("--all requires --recheck")
+    if not args.inputs and not args.recheck:
+        parser.error("the following arguments are required: inputs")
+
+    known_rules = {rule_def.id for _func, rule_def in RULES_REGISTRY}
+    recheck_rules = _parse_rule_list(args.recheck)
+    unknown = sorted(set(recheck_rules) - known_rules)
+    if unknown:
+        parser.error(f"unknown rule(s): {', '.join(unknown)}")
+    only_rules = set(recheck_rules) or None
 
     # Load Exceptions
     exceptions = {}
@@ -2137,7 +3401,7 @@ def main():
         "medium": Speed.MEDIUM,
         "slow": Speed.SLOW
     }
-    max_speed = speed_map[args.speed]
+    max_speed = Speed.SLOW if recheck_rules else speed_map[args.speed]
 
     files: List[str] = []
     seen: set[str] = set()
@@ -2158,6 +3422,44 @@ def main():
             seen.add(candidate_str)
             files.append(candidate_str)
 
+    if recheck_rules:
+        report_data = _load_report(Path(args.report))
+        svgs_dir = Path(__file__).resolve().parent / "svgs"
+        if not svgs_dir.is_dir():
+            print(f"SVG directory not found: {svgs_dir}", file=sys.stderr)
+            sys.exit(2)
+
+        listed_paths, missing, listed = _report_targets(
+            report_data, svgs_dir, recheck_rules)
+        print(
+            f"Recheck {', '.join(recheck_rules)}: {listed} icon(s) listed, "
+            f"{len(listed_paths)} found, {len(missing)} missing.",
+            file=sys.stderr)
+        if missing:
+            preview = ", ".join(missing[:10])
+            if len(missing) > 10:
+                preview += ", ..."
+            print(f"Missing from {svgs_dir}: {preview}", file=sys.stderr)
+
+        files = listed_paths
+        if args.all:
+            all_paths = sorted(
+                path for path in svgs_dir.rglob("*.svg") if path.is_file())
+            names_seen: set[str] = set()
+            duplicates: set[str] = set()
+            for path in all_paths:
+                if path.name in names_seen:
+                    duplicates.add(path.name)
+                names_seen.add(path.name)
+            if duplicates:
+                preview = ", ".join(sorted(duplicates)[:10])
+                print(
+                    f"Duplicate SVG filenames cannot be updated by basename: "
+                    f"{preview}",
+                    file=sys.stderr)
+                sys.exit(2)
+            files = [_display_path(path) for path in all_paths]
+
     if not files:
         print("No SVG files found.")
         sys.exit(0)
@@ -2176,21 +3478,64 @@ def main():
 
     chunk_size = max(1, len(files) // (workers * 4))
 
+    reports: List[FileReport] = []
     with ProcessPoolExecutor(max_workers=workers) as executor:
         # We use a partial or a list comprehension approach
         futures = executor.map(
             analyze_file,
             files, [max_speed] * len(files), [exceptions] * len(files),
+            [only_rules] * len(files),
             chunksize=chunk_size
         )
 
         for report in futures:
+            reports.append(report)
             handler.process(report)
+            if recheck_rules and len(reports) % 1000 == 0:
+                print(
+                    f"Recheck progress: {len(reports)}/{len(files)}",
+                    file=sys.stderr)
 
     handler.finish()
 
     if args.output_file:
         out_stream.close()
+
+    if recheck_rules:
+        rule_defs = {rule_def.id: rule_def for _func, rule_def in RULES_REGISTRY}
+        rule_names = {
+            rule_id: rule_def.name for rule_id, rule_def in rule_defs.items()
+        }
+        rule_names.update(_observed_rule_names(report_data.get("icons", [])))
+        patterns_by_rule = {
+            rule: _outcome_patterns(rule_defs[rule])
+            for rule in recheck_rules
+        }
+        stats = _update_report(
+            report_data,
+            reports,
+            recheck_rules,
+            all_scope=args.all,
+            rule_names=rule_names,
+            patterns_by_rule=patterns_by_rule,
+            total_icons=len(files) if args.all else None,
+        )
+
+        _write_report(Path(args.report), report_data)
+        print(f"Report updated: {args.report}", file=sys.stderr)
+
+        print(
+            f"Recheck {', '.join(recheck_rules)}: {len(reports)} checked, "
+            f"{stats['flagged']} still flagged, {stats['clean']} clean"
+            + (f", {stats['errors']} error(s)" if stats["errors"] else "")
+            + ".",
+            file=sys.stderr,
+        )
+        print(
+            f"Report changes: {stats['updated']} updated, "
+            f"{stats['removed']} removed, {stats['added']} added.",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":

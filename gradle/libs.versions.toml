@@ -1,10 +1,10 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 androidx-nav3 = "1.2.2"
 androidx-lifecycle = "2.11.1"
 retrofit = "3.0.0"
-metro = "1.6.0"
+metro = "1.6.1"
 
 [libraries]
 androidx-core-ktx = "androidx.core:core-ktx:1.19.1"
@@ -38,7 +38,7 @@ commons-io = "commons-io:commons-io:2.22.0"
 
 # Dummy to get renovate updates, the version is used in rootProject build.gradle with spotless.
 ktlint = "com.pinterest.ktlint:ktlint-cli:1.8.0"
-composeRules = "io.nlopez.compose.rules:ktlint:0.6.8"
+composeRules = "io.nlopez.compose.rules:ktlint:0.6.10"
 
 # Test frameworks
 junit = "junit:junit:4.13.2"

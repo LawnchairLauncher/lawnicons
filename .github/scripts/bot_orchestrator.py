@@ -58,6 +58,9 @@ SPEC_BY_RULE_OUTCOME = {
     ("C10", "UNROUNDED"): "90° corners: rounded (6+ px)",
     ("Q01", "STROKE_DIFF"): "adjacent strokes: avoid drastic changes",
     ("Q02", "BLACK_SPOT"): "black spots: minimal",
+    ("Q03", "LINES_TOO_CLOSE"): "density: min 8 px between lines",
+    ("Q04", "GEOMETRIC_OFF"): "alignment: optical, shape-aware",
+    ("Q04", "OPTICAL_OFF"): "alignment: optical, shape-aware",
     ("O01", "TOO_LARGE"): "size: max 3 KB",
 }
 
@@ -268,7 +271,7 @@ def collect_final_report(base_ref: str) -> tuple[
                             continue
                         if status == "FAIL":
                             advisory = False
-                        elif status == "REVIEW" and res.get("id") == "Q02":
+                        elif status == "REVIEW" and res.get("id") in ("Q02", "Q04"):
                             advisory = True
                         else:
                             # Other REVIEW findings stay in linter output only.
@@ -502,7 +505,8 @@ def build_comment_body(
             if m["category"] != "Naming" and not m.get("advisory")
         ]
         advisory_msgs = [
-            f"{m['message']} (review)" for m in unique_msgs
+            m["message"] if m.get("rule_id") == "Q04" else f"{m['message']} (review)"
+            for m in unique_msgs
             if m.get("advisory")
         ]
         naming_msgs = [m["message"] for m in unique_msgs if m["category"] == "Naming"]
