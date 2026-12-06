@@ -1,9 +1,9 @@
 name: Low Quality Icons
 
-on:
-  schedule:
-    - cron: "0 4 * * *"
-  workflow_dispatch:
+# on:
+#   schedule:
+#     - cron: "0 4 * * *"
+#   workflow_dispatch:
 
 permissions:
   contents: write
