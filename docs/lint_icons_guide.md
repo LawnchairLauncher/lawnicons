@@ -12,6 +12,9 @@ For Mac/Linux users, you can simply type `./lint_icons.py` to run the program. O
                 [--speed {fast,medium,slow}]
                 [--workers N]
                 [--exceptions FILE]
+                [--recheck RULE]
+                [--all]
+                [--report FILE]
 ```
 
 ## Running the linter
@@ -46,6 +49,33 @@ The `--speed` flag controls the depth of analysis:
 ```console
 python3 ./lint_icons.py svgs/ --speed medium
 ```
+
+## Rechecking icons from low-quality-icons.json
+
+`--recheck RULE` updates `low-quality-icons.json` for one rule at a time. By
+default it checks only the icons already listed with that rule and:
+
+- removes the rule from icons that are now clean;
+- removes an icon from the list when no problems remain.
+
+Other rules and their feedback are left untouched. The recheck always uses
+slow-speed analysis, because the selected rule may need full geometry.
+
+```console
+python3 ./lint_icons.py --recheck C10
+python3 ./lint_icons.py --recheck C10,Q01
+```
+
+Use `--all` to scan every SVG under `svgs/`. This also adds icons that
+were not listed before but now fail the rule:
+
+```console
+python3 ./lint_icons.py --recheck C10 --all
+```
+
+The command prints a short summary (listed / found / still flagged / clean /
+updated / removed / added) to stderr. `--report` points at another problem list;
+SVG files are always resolved under `svgs/` in the repository root.
 
 ## Managing Exceptions
 If an icon fails a rule but is intentionally designed that way, you can add it to an exceptions file (default is `exceptions.json`). Icons listed here for a specific rule will be marked as `EXEMPT` instead of `FAIL`.
