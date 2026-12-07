@@ -1786,9 +1786,12 @@ def _q01_side_by_side(bbox_a, bbox_b, direction) -> bool:
 
 
 def _q01_is_dot(items, sw) -> bool:
-    """Thin subpaths form compact point-like clusters (at least two each)."""
-    if len(items) < 2:
-        return False
+    """Every thin subpath is a compact point-like detail.
+
+    Single dots count: one subpath (e.g. a small circle or a short tick) is
+    enough, as long as every subpath stays within the compact bbox/length
+    limits.
+    """
     limit = sw * 4
     subpaths = {}
     for sid, _points, bbox, length in items:
@@ -1800,37 +1803,10 @@ def _q01_is_dot(items, sw) -> bool:
         box[3] = max(box[3], bbox[3])
         box[4] = max(box[4], length)
 
-    keys = list(subpaths)
-    parent = {key: key for key in keys}
-
-    def find(key):
-        while parent[key] != key:
-            parent[key] = parent[parent[key]]
-            key = parent[key]
-        return key
-
-    for i, a in enumerate(keys):
-        for b in keys[i + 1:]:
-            ba, bb = subpaths[a], subpaths[b]
-            if (ba[0] <= bb[2] + sw and bb[0] <= ba[2] + sw and
-                    ba[1] <= bb[3] + sw and bb[1] <= ba[3] + sw):
-                parent[find(a)] = find(b)
-
-    clusters = {}
-    for key in keys:
-        clusters.setdefault(find(key), []).append(key)
-
-    for members in clusters.values():
-        if len(members) < 2:
+    for box in subpaths.values():
+        if box[4] > limit:
             return False
-        boxes = [subpaths[key] for key in members]
-        if any(box[4] > limit for box in boxes):
-            return False
-        min_x = min(box[0] for box in boxes)
-        min_y = min(box[1] for box in boxes)
-        max_x = max(box[2] for box in boxes)
-        max_y = max(box[3] for box in boxes)
-        if math.hypot(max_x - min_x, max_y - min_y) > limit:
+        if math.hypot(box[2] - box[0], box[3] - box[1]) > limit:
             return False
     return True
 
