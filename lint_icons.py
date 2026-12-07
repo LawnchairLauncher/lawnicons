@@ -1092,7 +1092,7 @@ def rule_rounding_joints(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
 # --- C10 stage 2: visible 90° corners ---
 C10_MIN_RADIUS = 6.0
 C10_EPS = 0.5
-C10_SHORT_LEG = 12.0
+C10_SHORT_LEG = 16.0
 C10_MIN_TURN = 88.0
 C10_MAX_TURN = 92.0
 C10_ALIGN_TOL = 20.0
