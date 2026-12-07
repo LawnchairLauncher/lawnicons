@@ -50,6 +50,18 @@ The `--speed` flag controls the depth of analysis:
 python3 ./lint_icons.py svgs/ --speed medium
 ```
 
+## CPU load / throttling
+
+Use `--cpu-load PCT` to reduce CPU usage. The script measures busy time per icon
+check and sleeps after each check so that `busy / (busy + pause) ~= PCT`.
+
+For predictable total load, combine it with `--workers 1` (otherwise total load
+is roughly `workers * PCT`).
+
+```console
+python3 ./lint_icons.py --recheck C10 --workers 1 --cpu-load 30
+```
+
 ## Rechecking icons from low-quality-icons.json
 
 `--recheck RULE` updates `low-quality-icons.json` for one rule at a time. By
