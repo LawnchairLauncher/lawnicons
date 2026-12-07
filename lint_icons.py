@@ -1306,22 +1306,52 @@ def _c10_local_rays(points, point):
     return [tangent, (-tangent[0], -tangent[1])]
 
 
-def _c10_has_collinear_branch(point, legs, strokes):
-    """A third stroke continues one leg through the corner.
+def _c10_cross2(u, v):
+    return u[0] * v[1] - u[1] * v[0]
 
-    Such a T-junction hides the corner radius, so its rounding is not
-    visually required.  ``legs`` holds (segment, ray-away-from-corner)
-    pairs.
+
+def _c10_ray_inside_wedge(ray, leg_a, leg_b):
+    """Is ray inside the corner wedge (the inner side of the 90° corner)?
+
+    A third stroke entering the wedge goes inside the corner shape, so the
+    outer corner edge remains visible and rounding is still required.
+    A third stroke on the outer side (outside the wedge) hides the outer
+    corner edge, so rounding is not visually required.
     """
+    cr = _c10_cross2(leg_a, leg_b)
+    c1 = _c10_cross2(leg_a, ray)
+    c2 = _c10_cross2(ray, leg_b)
+    if abs(cr) < 1e-9:
+        return False
+    # Strictly inside the wedge (not on boundary/collinear).
+    return c1 != 0 and c2 != 0 and ((c1 > 0) == (cr > 0)) and ((c2 > 0) == (cr > 0))
+
+
+def _c10_has_junction_branch(point, legs, strokes):
+    """A third stroke passes through the corner on its outer (visible) side.
+
+    Such a 3-way/T-junction hides the outer corner radius, so rounding is not
+    visually required. If the third stroke enters the inner side of the corner
+    wedge instead, the outer corner remains visible and is still flagged.
+    ``legs`` holds (segment, ray-away-from-corner) pairs.
+    """
+    if len(legs) != 2:
+        return False
+    leg_a = legs[0][1]
+    leg_b = legs[1][1]
     for seg, points in strokes:
         if any(_c10_same_stroke(seg, leg) for leg, _ray in legs):
             continue
         rays = _c10_local_rays(points, point)
         if rays is None:
             continue
-        if any(_c10_opposite(ray, leg_ray)
-               for ray in rays for _leg, leg_ray in legs):
-            return True
+        # A stroke that passes through the inner side of the corner wedge does
+        # not hide the outer corner edge. A stroke that only passes on the
+        # outer side/boundary (including collinear T-junction continuation)
+        # does hide it.
+        if any(_c10_ray_inside_wedge(ray, leg_a, leg_b) for ray in rays):
+            continue
+        return True
     return False
 
 
@@ -1482,9 +1512,9 @@ def _c10_cross_subpath_corners(line_items, coverage, strokes):
                 if not C10_MIN_TURN < turn < C10_MAX_TURN:
                     continue
 
-                # A third stroke continuing one leg through the point makes
-                # this a T-junction; its rounding is not visible.
-                if _c10_has_collinear_branch(
+                # A third stroke passing through the point (T/3-way junction)
+                # hides the corner radius; rounding is not visible.
+                if _c10_has_junction_branch(
                         a[7], [(a[2], da), (b[2], db)], strokes):
                     continue
 
@@ -1606,7 +1636,7 @@ def _c10_analyze(doc):
                 if _c10_covered_by_other_subpath(
                         point[0], point[1], {(index, sub_idx)}, coverage):
                     continue
-                if _c10_has_collinear_branch(
+                if _c10_has_junction_branch(
                         point,
                         [(prev, _c10_negate(_c10_tangent(prev, False))),
                          (curr, _c10_tangent(curr, True))],
@@ -2937,10 +2967,12 @@ OUTPUT_FACTORIES: Dict[str, Type[OutputHandler]] = {
 
 def analyze_file(filepath_str: str, max_speed: Speed,
                  exceptions: Dict[str, List[str]],
-                 rule_ids: Optional[set] = None) -> FileReport:
+                 rule_ids: Optional[set] = None,
+                 cpu_load: int = 100) -> FileReport:
     path = Path(filepath_str)
     report = FileReport(filepath_str)
     filename = path.name
+    t_file_start = time.perf_counter()
 
     # 1. Load context
     try:
@@ -3015,6 +3047,13 @@ def analyze_file(filepath_str: str, max_speed: Speed,
                 metadata=f.metadata,
                 duration_ms=dt
             ))
+
+    if cpu_load < 100:
+        cpu_load = max(1, min(100, int(cpu_load)))
+        busy = time.perf_counter() - t_file_start
+        pause = busy * (100 - cpu_load) / cpu_load
+        if pause > 0:
+            time.sleep(pause)
 
     return report
 
@@ -3353,6 +3392,10 @@ def main():
         "--speed", choices=["fast", "medium", "slow"], default="slow", help="Max check complexity")
     parser.add_argument("--workers", type=int, default=4,
                         help="Parallel processes")
+    parser.add_argument("--cpu-load", type=int, default=100, metavar="PCT",
+                        help="Target CPU load in percent (1-100). Adds a pause "
+                             "after each check so busy/(busy+pause) ~= PCT. "
+                             "Use with --workers 1 for predictable total load.")
     parser.add_argument("--exceptions", default="exceptions.json",
                         help="JSON file for allowlists")
     parser.add_argument(
@@ -3377,6 +3420,8 @@ def main():
         parser.error("--all requires --recheck")
     if not args.inputs and not args.recheck:
         parser.error("the following arguments are required: inputs")
+    if not (1 <= args.cpu_load <= 100):
+        parser.error("--cpu-load must be between 1 and 100")
 
     known_rules = {rule_def.id for _func, rule_def in RULES_REGISTRY}
     recheck_rules = _parse_rule_list(args.recheck)
@@ -3477,6 +3522,7 @@ def main():
     workers = max(1, args.workers)
 
     chunk_size = max(1, len(files) // (workers * 4))
+    cpu_load = max(1, min(100, int(args.cpu_load)))
 
     reports: List[FileReport] = []
     with ProcessPoolExecutor(max_workers=workers) as executor:
@@ -3484,7 +3530,7 @@ def main():
         futures = executor.map(
             analyze_file,
             files, [max_speed] * len(files), [exceptions] * len(files),
-            [only_rules] * len(files),
+            [only_rules] * len(files), [cpu_load] * len(files),
             chunksize=chunk_size
         )
 
