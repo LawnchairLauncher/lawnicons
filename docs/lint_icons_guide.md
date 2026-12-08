@@ -59,6 +59,11 @@ check and sleeps after each check so that `busy / (busy + pause) ~= PCT`.
 For predictable total load, combine it with `--workers 1` (otherwise total load
 is roughly `workers * PCT`).
 
+A full slow scan costs roughly 1 s/icon per core on this icon set. With
+`--workers 1 --cpu-load 30` that becomes about 3.3 s/icon, i.e. several hours
+for all 11 460 SVGs. Progress is printed every 100 icons, so large scans show
+steady output.
+
 ```console
 python3 ./lint_icons.py --recheck C10 --workers 1 --cpu-load 30
 ```
