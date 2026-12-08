@@ -14,6 +14,7 @@ For Mac/Linux users, you can simply type `./lint_icons.py` to run the program. O
                 [--exceptions FILE]
                 [--recheck RULE]
                 [--all]
+                [--full]
                 [--report FILE]
 ```
 
@@ -84,6 +85,27 @@ were not listed before but now fail the rule:
 ```console
 python3 ./lint_icons.py --recheck C10 --all
 ```
+
+### Refreshing the whole report
+
+`--full` is shorthand for `--recheck <all registered rules> --all`: it scans
+every SVG under `svgs/`, checks every rule, and adds/updates/removes entries in
+`low-quality-icons.json` (or the file passed via `--report`).
+
+```console
+python3 ./lint_icons.py --full
+```
+
+For a dry run, point `--report` at a copy first; `--workers` and `--cpu-load`
+control the load:
+
+```console
+cp low-quality-icons.json /tmp/lq-after.json
+python3 ./lint_icons.py --full --report /tmp/lq-after.json --workers 8
+```
+
+`--full` cannot be combined with `--recheck` or positional inputs; it always
+uses slow-speed analysis.
 
 The command prints a short summary (listed / found / still flagged / clean /
 updated / removed / added) to stderr. `--report` points at another problem list;
