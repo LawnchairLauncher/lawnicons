@@ -3563,7 +3563,9 @@ def main():
     # We use a chunksize to reduce IPC overhead.
     workers = max(1, args.workers)
 
-    chunk_size = max(1, len(files) // (workers * 4))
+    # Cap the chunk so results (and progress) stream steadily instead of
+    # waiting for a huge first chunk on large scans.
+    chunk_size = max(1, min(100, len(files) // (workers * 4)))
     cpu_load = max(1, min(100, int(args.cpu_load)))
 
     reports: List[FileReport] = []
