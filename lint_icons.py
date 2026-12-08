@@ -1708,28 +1708,65 @@ _Q01_MIN_DIFF = 4.0
 _Q01_PAIR_DIST = 1.0
 
 
+_Q01_CLOSED_TAGS = ('Rect', 'Circle', 'Ellipse', 'Polygon')
+
+
 def _q01_eligible(el) -> bool:
-    """Every stroked shape participates, including closed primitives."""
+    """Shapes that may be reported as a thin stroke.
+
+    Line-like closed primitives are filtered out separately in
+    ``_q01_collect`` because that depends on the actual stroke width.
+    """
     tag = el.__class__.__name__
-    if tag in ('Rect', 'Circle', 'Ellipse', 'Polygon',
-               'Line', 'SimpleLine', 'Polyline'):
+    if tag in _Q01_CLOSED_TAGS:
+        return True
+    if tag in ('Line', 'SimpleLine', 'Polyline'):
         return True
     return isinstance(el, SVGPath)
 
 
+def _q01_line_like(el, sw) -> bool:
+    """Closed shape that is essentially a line (flat ellipse/rect).
+
+    Fine details such as an inner-rim ellipse 56x6 at 6 px or a narrow 7x32
+    ellipse at 8 px are allowed. Full circles/ellipses are structural and
+    remain stroke-weight candidates.
+    """
+    if el.__class__.__name__ not in _Q01_CLOSED_TAGS:
+        return False
+    try:
+        bbox = el.bbox()
+    except Exception:  # noqa: BLE001
+        return False
+    if not bbox:
+        return False
+    return min(bbox[2] - bbox[0], bbox[3] - bbox[1]) <= sw + 1e-6
+
+
 def _q01_collect(svg) -> tuple[dict, dict]:
-    """Group sampled segments by stroke width: (thin candidates, separators)."""
+    """Group sampled segments by stroke width.
+
+    Returns ``(thin candidates, separators)``. Line-like closed primitives
+    (flat ellipses/rects whose smaller bbox side fits in one stroke width)
+    are fine details and go only into ``separators``. Round closed shapes stay
+    candidates, so e.g. two circles at 10/14 px are still reported.
+    """
     widths: dict = {}
     separators: dict = {}
 
     for index, el in enumerate(svg.elements()):
-        if isinstance(el, SVG) or not _q01_eligible(el):
+        if isinstance(el, SVG):
             continue
         try:
             sw = float(el.values.get('stroke-width', 0) or 0)
         except (TypeError, ValueError):
             sw = 0.0
         if not sw:
+            continue
+
+        tag = el.__class__.__name__
+        eligible = _q01_eligible(el) and not _q01_line_like(el, sw)
+        if not eligible and tag not in _Q01_CLOSED_TAGS:
             continue
 
         _ends, segments = _c08_collect(el, index)
@@ -1739,7 +1776,8 @@ def _q01_collect(svg) -> tuple[dict, dict]:
         for sid, points, _seg_sw, _start, _end, bbox, length in segments:
             entry = (sid, points, bbox, length)
             separators.setdefault(sw, []).append(entry)
-            widths.setdefault(sw, []).append(entry)
+            if eligible:
+                widths.setdefault(sw, []).append(entry)
 
     return widths, separators
 
@@ -1789,8 +1827,10 @@ def _q01_is_dot(items, sw) -> bool:
     """Every thin subpath is a compact point-like detail.
 
     Single dots count: one subpath (e.g. a small circle or a short tick) is
-    enough, as long as every subpath stays within the compact bbox/length
-    limits.
+    enough, as long as every subpath fits inside a ``sw * 4`` square and no
+    segment is longer than that. Using the larger bbox side (not the
+    diagonal) keeps narrow vertical/horizontal details from failing by a few
+    tenths of a pixel.
     """
     limit = sw * 4
     subpaths = {}
@@ -1806,7 +1846,7 @@ def _q01_is_dot(items, sw) -> bool:
     for box in subpaths.values():
         if box[4] > limit:
             return False
-        if math.hypot(box[2] - box[0], box[3] - box[1]) > limit:
+        if max(box[2] - box[0], box[3] - box[1]) > limit:
             return False
     return True
 
@@ -1858,17 +1898,18 @@ def rule_adjacent_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Fin
         return []
 
     widths, separators = _q01_collect(ctx.svg_doc)
-    if not widths:
+    if not widths or not separators:
         return []
 
-    core = max(widths)
+    core = max(separators)
+    core_items = separators[core]
     findings: List[Finding] = []
 
     for thin in sorted(widths):
         if core - thin < _Q01_MIN_DIFF:
             continue
 
-        core_dist = _q01_min_distance(widths[thin], widths[core])
+        core_dist = _q01_min_distance(widths[thin], core_items)
 
         # An intermediate stroke close to both sides separates the thin
         # stroke from the core, so it is not an adjacent difference.
@@ -1882,7 +1923,7 @@ def rule_adjacent_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Fin
             if middle_dist >= core_dist:
                 continue
             middle_core_dist = _q01_min_distance(
-                separators[middle], widths[core])
+                separators[middle], core_items)
             if middle_dist + middle_core_dist < core_dist * 0.75:
                 continue
             separated = True
