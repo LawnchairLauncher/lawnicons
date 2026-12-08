@@ -3423,7 +3423,8 @@ def main():
              "rules.")
     parser.add_argument(
         "--all", action="store_true",
-        help="With --recheck, scan every SVG instead of only the listed icons.")
+        help="With --recheck, scan every SVG instead of only the listed icons. "
+             "Only the selected rules are updated; use --full for all rules.")
     parser.add_argument(
         "--full", action="store_true",
         help="Scan every SVG against all rules and update the report. "
@@ -3506,17 +3507,7 @@ def main():
 
         listed_paths, missing, listed = _report_targets(
             report_data, svgs_dir, recheck_rules)
-        print(
-            f"Recheck {', '.join(recheck_rules)}: {listed} icon(s) listed, "
-            f"{len(listed_paths)} found, {len(missing)} missing.",
-            file=sys.stderr)
-        if missing:
-            preview = ", ".join(missing[:10])
-            if len(missing) > 10:
-                preview += ", ..."
-            print(f"Missing from {svgs_dir}: {preview}", file=sys.stderr)
 
-        files = listed_paths
         if args.all:
             all_paths = sorted(
                 path for path in svgs_dir.rglob("*.svg") if path.is_file())
@@ -3534,6 +3525,27 @@ def main():
                     file=sys.stderr)
                 sys.exit(2)
             files = [_display_path(path) for path in all_paths]
+            if args.full:
+                print(
+                    f"Full recheck: scanning all {len(files)} SVG(s) against "
+                    f"all {len(recheck_rules)} rule(s) in {svgs_dir}.",
+                    file=sys.stderr)
+            else:
+                print(
+                    f"Recheck {', '.join(recheck_rules)}: scanning all "
+                    f"{len(files)} SVG(s) in {svgs_dir}.",
+                    file=sys.stderr)
+        else:
+            files = listed_paths
+            print(
+                f"Recheck {', '.join(recheck_rules)}: report lists {listed} "
+                f"icon(s), {len(listed_paths)} found, {len(missing)} missing.",
+                file=sys.stderr)
+            if missing:
+                preview = ", ".join(missing[:10])
+                if len(missing) > 10:
+                    preview += ", ..."
+                print(f"Missing from {svgs_dir}: {preview}", file=sys.stderr)
 
     if not files:
         print("No SVG files found.")
@@ -3555,6 +3567,12 @@ def main():
     cpu_load = max(1, min(100, int(args.cpu_load)))
 
     reports: List[FileReport] = []
+    if args.full:
+        progress_label = "Full recheck"
+    elif recheck_rules:
+        progress_label = "Recheck"
+    else:
+        progress_label = "Check"
     with ProcessPoolExecutor(max_workers=workers) as executor:
         # We use a partial or a list comprehension approach
         futures = executor.map(
@@ -3567,10 +3585,11 @@ def main():
         for report in futures:
             reports.append(report)
             handler.process(report)
-            if recheck_rules and len(reports) % 1000 == 0:
+            if len(reports) % 100 == 0:
                 print(
-                    f"Recheck progress: {len(reports)}/{len(files)}",
-                    file=sys.stderr)
+                    f"{progress_label} progress: "
+                    f"{len(reports)}/{len(files)}",
+                    file=sys.stderr, flush=True)
 
     handler.finish()
 
@@ -3600,8 +3619,10 @@ def main():
         _write_report(Path(args.report), report_data)
         print(f"Report updated: {args.report}", file=sys.stderr)
 
+        label = ("Full recheck" if args.full
+                 else f"Recheck {', '.join(recheck_rules)}")
         print(
-            f"Recheck {', '.join(recheck_rules)}: {len(reports)} checked, "
+            f"{label}: {len(reports)} checked, "
             f"{stats['flagged']} still flagged, {stats['clean']} clean"
             + (f", {stats['errors']} error(s)" if stats["errors"] else "")
             + ".",

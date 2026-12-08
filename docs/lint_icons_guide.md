@@ -79,18 +79,31 @@ python3 ./lint_icons.py --recheck C10
 python3 ./lint_icons.py --recheck C10,Q01
 ```
 
-Use `--all` to scan every SVG under `svgs/`. This also adds icons that
-were not listed before but now fail the rule:
+`--all` does **not** mean “check all rules”. It only widens the *file* scope of
+a `--recheck`: instead of just the icons listed for the selected rules, every
+SVG under `svgs/` is checked. Only the rules passed to `--recheck` are updated;
+icons that newly fail those rules are added.
 
 ```console
 python3 ./lint_icons.py --recheck C10 --all
 ```
 
+`--all` on its own is an error: there is no rule list whose scope it could
+widen.
+
 ### Refreshing the whole report
 
-`--full` is shorthand for `--recheck <all registered rules> --all`: it scans
-every SVG under `svgs/`, checks every rule, and adds/updates/removes entries in
-`low-quality-icons.json` (or the file passed via `--report`).
+`--full` widens **both** the file scope and the rule scope: every SVG under
+`svgs/` is checked against **all registered rules**, and the report is
+updated/added/removed accordingly. It is equivalent to
+`--recheck <all rules> --all`, but shorter and automatically includes any rule
+added later.
+
+| Command | Files scanned | Rules checked / updated |
+|---|---|---|
+| `--recheck Q01` | icons listed for Q01 | Q01 only |
+| `--recheck Q01 --all` | all SVGs | Q01 only |
+| `--full` | all SVGs | all rules |
 
 ```console
 python3 ./lint_icons.py --full
@@ -105,11 +118,13 @@ python3 ./lint_icons.py --full --report /tmp/lq-after.json --workers 8
 ```
 
 `--full` cannot be combined with `--recheck` or positional inputs; it always
-uses slow-speed analysis.
+uses slow-speed analysis. Progress is printed to stderr every 100 icons.
 
-The command prints a short summary (listed / found / still flagged / clean /
-updated / removed / added) to stderr. `--report` points at another problem list;
-SVG files are always resolved under `svgs/` in the repository root.
+The command prints a short summary to stderr. With `--all`/`--full` it starts
+with the scan scope (`scanning all N SVG(s)`); without them it reports how many
+listed icons were found. The final line shows checked / still flagged / clean,
+then updated / removed / added. `--report` points at another problem list; SVG
+files are always resolved under `svgs/` in the repository root.
 
 ## Managing Exceptions
 If an icon fails a rule but is intentionally designed that way, you can add it to an exceptions file (default is `exceptions.json`). Icons listed here for a specific rule will be marked as `EXEMPT` instead of `FAIL`.
