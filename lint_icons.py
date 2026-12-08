@@ -3394,6 +3394,7 @@ def main():
             "  python3 lint_icons.py svgs/\n"
             "  python3 lint_icons.py --recheck C10\n"
             "  python3 lint_icons.py --recheck C10 --all\n"
+            "  python3 lint_icons.py --full\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -3424,24 +3425,36 @@ def main():
         "--all", action="store_true",
         help="With --recheck, scan every SVG instead of only the listed icons.")
     parser.add_argument(
+        "--full", action="store_true",
+        help="Scan every SVG against all rules and update the report. "
+             "Shorthand for --recheck <all rules> --all.")
+    parser.add_argument(
         "--report",
         default=str(Path(__file__).resolve().parent / "low-quality-icons.json"),
-        help="Report used by --recheck (default: low-quality-icons.json next "
-             "to this script).")
+        help="Report used by --recheck/--full (default: low-quality-icons.json "
+             "next to this script).")
 
     args = parser.parse_args()
 
+    if args.full and (args.recheck or args.inputs):
+        parser.error(
+            "--full cannot be combined with --recheck or positional inputs")
+    if args.full:
+        args.all = True
     if args.recheck and args.inputs:
         parser.error("--recheck cannot be combined with positional inputs")
-    if args.all and not args.recheck:
-        parser.error("--all requires --recheck")
-    if not args.inputs and not args.recheck:
+    if args.all and not (args.recheck or args.full):
+        parser.error("--all requires --recheck or --full")
+    if not args.inputs and not (args.recheck or args.full):
         parser.error("the following arguments are required: inputs")
     if not (1 <= args.cpu_load <= 100):
         parser.error("--cpu-load must be between 1 and 100")
 
     known_rules = {rule_def.id for _func, rule_def in RULES_REGISTRY}
-    recheck_rules = _parse_rule_list(args.recheck)
+    if args.full:
+        recheck_rules = [rule_def.id for _func, rule_def in RULES_REGISTRY]
+    else:
+        recheck_rules = _parse_rule_list(args.recheck)
     unknown = sorted(set(recheck_rules) - known_rules)
     if unknown:
         parser.error(f"unknown rule(s): {', '.join(unknown)}")
