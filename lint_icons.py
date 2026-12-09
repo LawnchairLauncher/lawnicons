@@ -462,6 +462,19 @@ def rule_effects(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     return findings
 
 
+C06_ALLOWED_WEIGHTS = (6.0, 8.0, 10.0, 12.0, 14.0)
+C06_CORE_WEIGHTS = frozenset((10.0, 12.0, 14.0))
+C06_WEIGHT_TOLERANCE = 0.010  # px: accept 11.990..12.010 as nominal 12
+
+
+def _c06_snap_weight(value: float) -> float:
+    """Snap near-nominal stroke widths to their allowed value."""
+    for allowed in C06_ALLOWED_WEIGHTS:
+        if abs(value - allowed) <= C06_WEIGHT_TOLERANCE + 1e-9:
+            return allowed
+    return value
+
+
 class C06Outcomes:
     FORBIDDEN_WEIGHT = Outcome("FORBIDDEN_WEIGHT", "Forbidden stroke weight", "stroke: {weight} px")
     NON_NUMERIC = Outcome("NON_NUMERIC", "Non-numeric stroke weight", "stroke: {weight}")
@@ -479,9 +492,9 @@ def rule_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
         return []
 
-    allowed_any = {6.0, 8.0, 10.0, 12.0, 14.0}
-    allowed_core = {10.0, 12.0, 14.0}
-    
+    allowed_any = set(C06_ALLOWED_WEIGHTS)
+    allowed_core = set(C06_CORE_WEIGHTS)
+
     strokes = []
     findings = []
     for el in ctx.xml_tree.iter():
@@ -489,7 +502,7 @@ def rule_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
         if sw:
             try:
                 val = float(sw.replace('px', '').strip())
-                strokes.append(val)
+                strokes.append(_c06_snap_weight(val))
             except ValueError:
                 findings.append(Finding(C06Outcomes.NON_NUMERIC, {"weight": sw}))
 
