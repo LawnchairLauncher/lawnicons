@@ -1453,6 +1453,49 @@ def _c10_covered_by_other_subpath(x, y, skip, coverage):
     return False
 
 
+def _c10_tip_covered_by_other_subpath(point, leg_a, leg_b, skip, coverage):
+    """Is the corner's outer tip buried inside another stroke's paint?
+
+    The tip of a 90° corner points opposite the bisector of the two legs.
+    The corner point itself may sit a bit away from the covering stroke, but
+    the tip can still enter that stroke's paint. Probe along the tip direction.
+    Strokes connected to the same corner point are ignored because junction
+    visibility is handled separately.
+    """
+    bx = -(leg_a[0] + leg_b[0])
+    by = -(leg_a[1] + leg_b[1])
+    bn = math.hypot(bx, by)
+    if bn < 1e-9:
+        return False
+    tip = (bx / bn, by / bn)
+    for dist in (2.0, 4.0, 6.0, 8.0):
+        px = point[0] + tip[0] * dist
+        py = point[1] + tip[1] * dist
+        for seg_owner, seg_sub, points, stroke_width, bbox in coverage:
+            if (seg_owner, seg_sub) in skip:
+                continue
+            if points and (math.hypot(points[0][0] - point[0], points[0][1] - point[1]) <= 0.5 or
+                           math.hypot(points[-1][0] - point[0], points[-1][1] - point[1]) <= 0.5):
+                continue
+            if any(math.hypot(sx - point[0], sy - point[1]) <= 0.5 for sx, sy, _t in points):
+                continue
+            margin = stroke_width / 2 + 1.0
+            if (px < bbox[0] - margin or px > bbox[2] + margin or
+                    py < bbox[1] - margin or py > bbox[3] + margin):
+                continue
+            for sx, sy, _t in points:
+                relx = sx - point[0]
+                rely = sy - point[1]
+                if relx * tip[0] + rely * tip[1] <= 0.5:
+                    continue
+                d = math.hypot(sx - px, sy - py)
+                if d <= margin:
+                    return True
+                if d <= stroke_width and math.hypot(sx - point[0], sy - point[1]) <= stroke_width + 2.0:
+                    return True
+    return False
+
+
 def _c10_free_endpoint(item):
     """Is this point a free end of its subpath (no in-path continuation)?"""
     _owner, _sub, _seg, segs, closed, j, at_start, _point = item
@@ -1533,6 +1576,8 @@ def _c10_cross_subpath_corners(line_items, coverage, strokes):
                         point[0], point[1], skip, coverage) and
                         not _c10_is_bbox_corner(point[0], point[1], coverage)):
                     continue
+                if _c10_tip_covered_by_other_subpath(point, da, db, skip, coverage):
+                    continue
                 key = (round(point[0], 1), round(point[1], 1))
                 if key in seen:
                     continue
@@ -1600,8 +1645,12 @@ def _c10_analyze(doc):
                 corner = _c10_intersect(
                     _c10_endpoint(prev, False), prev_dir,
                     _c10_endpoint(nxt, True), next_dir)
+                skip = {(index, sub_idx)}
                 if _c10_covered_by_other_subpath(
-                        corner[0], corner[1], {(index, sub_idx)}, coverage):
+                        corner[0], corner[1], skip, coverage):
+                    continue
+                if _c10_tip_covered_by_other_subpath(
+                        corner, _c10_negate(prev_dir), next_dir, skip, coverage):
                     continue
                 bad.append((corner[0], corner[1], radius, turn))
 
@@ -1633,18 +1682,54 @@ def _c10_analyze(doc):
                 if min(prev_len, curr_len) <= C10_SHORT_LEG:
                     continue
                 point = _c10_endpoint(curr, True)
+                skip = {(index, sub_idx)}
                 if _c10_covered_by_other_subpath(
-                        point[0], point[1], {(index, sub_idx)}, coverage):
+                        point[0], point[1], skip, coverage):
                     continue
+                leg_prev = _c10_negate(_c10_tangent(prev, False))
+                leg_curr = _c10_tangent(curr, True)
                 if _c10_has_junction_branch(
                         point,
-                        [(prev, _c10_negate(_c10_tangent(prev, False))),
-                         (curr, _c10_tangent(curr, True))],
+                        [(prev, leg_prev), (curr, leg_curr)],
                         strokes):
+                    continue
+                if _c10_tip_covered_by_other_subpath(
+                        point, leg_prev, leg_curr, skip, coverage):
                     continue
                 bad.append((point[0], point[1], 0.0, turn))
 
-    bad.extend(_c10_cross_subpath_corners(line_items, coverage, strokes))
+    cross = _c10_cross_subpath_corners(line_items, coverage, strokes)
+    filtered = []
+    for x, y, radius, turn in cross:
+        key = (round(x), round(y))
+        legs = []
+        skip = set()
+        for owner, sub_idx, seg, segs, closed, j in line_items:
+            for at_start, point in ((True, _c10_endpoint(seg, True)),
+                                    (False, _c10_endpoint(seg, False))):
+                if (round(point[0]), round(point[1])) != key:
+                    continue
+                if math.hypot(point[0] - x, point[1] - y) > 0.6:
+                    continue
+                d = _c10_tangent(seg, at_start)
+                if d is None:
+                    continue
+                # Tangent points along the direction of travel: away from the
+                # corner when the corner is the segment start, toward it when
+                # the corner is the segment end.
+                if not at_start:
+                    d = _c10_negate(d)
+                legs.append(d)
+                skip.add((owner, sub_idx))
+        uniq = []
+        for d in legs:
+            if not any(math.hypot(d[0] - u[0], d[1] - u[1]) < 0.2 for u in uniq):
+                uniq.append(d)
+        if len(uniq) >= 2 and _c10_tip_covered_by_other_subpath(
+                (x, y), uniq[0], uniq[1], skip, coverage):
+            continue
+        filtered.append((x, y, radius, turn))
+    bad.extend(filtered)
 
     deduped = []
     seen = set()

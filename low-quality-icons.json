@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-12-08T06:35:34Z",
+  "updated_at": "2026-12-09T03:28:52Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
-    "problem_icons": 997,
+    "problem_icons": 990,
     "groups": {
       "C02": 81,
       "C02C06": 5,
@@ -33,15 +33,15 @@
       "C07": 1,
       "C07C10": 1,
       "C07Q03": 1,
-      "C10": 448,
+      "C10": 441,
       "C10Q01": 5,
-      "C10Q01Q03": 3,
+      "C10Q01Q03": 2,
       "C10Q03": 16,
       "C10Q04": 7,
       "O01": 2,
       "Q01": 75,
       "Q01Q02": 1,
-      "Q01Q03": 23,
+      "Q01Q03": 24,
       "Q01Q03O01": 1,
       "Q01Q03Q04": 2,
       "Q02": 7,
@@ -3010,32 +3010,6 @@
       ]
     },
     {
-      "file": "device_info_hw.svg",
-      "group": "C10",
-      "problems": [
-        "C10"
-      ],
-      "feedback": [
-        "unrounded 90° corners: yes"
-      ],
-      "problem_names": [
-        "Rounded 90° corners"
-      ]
-    },
-    {
-      "file": "device_info_hw_plus.svg",
-      "group": "C10",
-      "problems": [
-        "C10"
-      ],
-      "feedback": [
-        "unrounded 90° corners: yes"
-      ],
-      "problem_names": [
-        "Rounded 90° corners"
-      ]
-    },
-    {
       "file": "devolo_home_network.svg",
       "group": "C10",
       "problems": [
@@ -3782,19 +3756,6 @@
         "Stroke weight",
         "Rounded 90° corners",
         "Density"
-      ]
-    },
-    {
-      "file": "fahrradfinden.svg",
-      "group": "C10",
-      "problems": [
-        "C10"
-      ],
-      "feedback": [
-        "unrounded 90° corners: yes"
-      ],
-      "problem_names": [
-        "Rounded 90° corners"
       ]
     },
     {
@@ -5207,19 +5168,6 @@
       ]
     },
     {
-      "file": "hostelworld.svg",
-      "group": "C10",
-      "problems": [
-        "C10"
-      ],
-      "feedback": [
-        "unrounded 90° corners: yes"
-      ],
-      "problem_names": [
-        "Rounded 90° corners"
-      ]
-    },
-    {
       "file": "hotspot_shield.svg",
       "group": "C07C10",
       "problems": [
@@ -6564,19 +6512,6 @@
       "problem_names": [
         "Stroke weight jumps",
         "Density"
-      ]
-    },
-    {
-      "file": "lingora.svg",
-      "group": "C10",
-      "problems": [
-        "C10"
-      ],
-      "feedback": [
-        "unrounded 90° corners: yes"
-      ],
-      "problem_names": [
-        "Rounded 90° corners"
       ]
     },
     {
@@ -8897,19 +8832,6 @@
       ]
     },
     {
-      "file": "physics_wallah_pw.svg",
-      "group": "C10",
-      "problems": [
-        "C10"
-      ],
-      "feedback": [
-        "unrounded 90° corners: yes"
-      ],
-      "problem_names": [
-        "Rounded 90° corners"
-      ]
-    },
-    {
       "file": "picwish.svg",
       "group": "C10",
       "problems": [
@@ -9495,19 +9417,6 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
-      ]
-    },
-    {
-      "file": "reface.svg",
-      "group": "C10",
-      "problems": [
-        "C10"
-      ],
-      "feedback": [
-        "unrounded 90° corners: yes"
-      ],
-      "problem_names": [
-        "Rounded 90° corners"
       ]
     },
     {
@@ -10417,19 +10326,16 @@
     },
     {
       "file": "simply_wall_st.svg",
-      "group": "C10Q01Q03",
+      "group": "Q01Q03",
       "problems": [
-        "C10",
         "Q01",
         "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes",
         "stroke weight jump: 8 / 12 px",
         "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners",
         "Stroke weight jumps",
         "Density"
       ]
@@ -24431,8 +24337,6 @@
       "detoxly.svg",
       "deutschlandticket_de.svg",
       "device_info.svg",
-      "device_info_hw.svg",
-      "device_info_hw_plus.svg",
       "devolo_home_network.svg",
       "dgo.svg",
       "dianping.svg",
@@ -24489,7 +24393,6 @@
       "faceapp.svg",
       "facer.svg",
       "factory_escape.svg",
-      "fahrradfinden.svg",
       "fairmoney.svg",
       "fairscan.svg",
       "fake_gps_location.svg",
@@ -24594,7 +24497,6 @@
       "honkai_star_rail_cloud.svg",
       "honor_health.svg",
       "honor_music_player.svg",
-      "hostelworld.svg",
       "hotspot_shield.svg",
       "how_we_feel.svg",
       "hsbc.svg",
@@ -24693,7 +24595,6 @@
       "line_manga.svg",
       "lineageos_updater.svg",
       "lingodeer.svg",
-      "lingora.svg",
       "lingotube.svg",
       "liquipedia.svg",
       "liteapks.svg",
@@ -24863,7 +24764,6 @@
       "photolayers.svg",
       "photoroom.svg",
       "physics_toolbox_sensor_suite.svg",
-      "physics_wallah_pw.svg",
       "picwish.svg",
       "pid_litacka.svg",
       "pikashow.svg",
@@ -24909,7 +24809,6 @@
       "realme_community.svg",
       "rebel_inc.svg",
       "recurrence.svg",
-      "reface.svg",
       "remote_fingerprint_unlock.svg",
       "renaissance_health.svg",
       "resicon_flat_icons.svg",
