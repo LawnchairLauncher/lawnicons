@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T03:43:37Z",
+  "updated_at": "2026-12-09T04:00:50Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
-    "problem_icons": 989,
+    "problem_icons": 977,
     "groups": {
       "C02": 81,
       "C02C06": 5,
@@ -23,17 +23,17 @@
       "C04": 29,
       "C04C10": 4,
       "C04Q03": 1,
-      "C06": 22,
+      "C06": 10,
       "C06C07C10O01": 1,
       "C06C07Q03": 5,
-      "C06C10": 4,
+      "C06C10": 3,
       "C06C10Q03": 3,
       "C06Q03": 12,
       "C06Q03O01": 2,
       "C07": 1,
       "C07C10": 1,
       "C07Q03": 1,
-      "C10": 440,
+      "C10": 441,
       "C10Q01": 5,
       "C10Q01Q03": 2,
       "C10Q03": 16,
@@ -1881,19 +1881,6 @@
       ]
     },
     {
-      "file": "bubbleupnp.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 10.001 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "buffywalls_pro.svg",
       "group": "C02",
       "problems": [
@@ -2274,19 +2261,6 @@
       ],
       "problem_names": [
         "Density"
-      ]
-    },
-    {
-      "file": "chroma_lab.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 11.996 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -5578,19 +5552,6 @@
       ]
     },
     {
-      "file": "install_with_options.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 11.998, 12.001 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "interstellar_pilot_2.svg",
       "group": "Q03",
       "problems": [
@@ -7576,19 +7537,6 @@
       ]
     },
     {
-      "file": "mullvad_vpn.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 5.998 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "mupdf.svg",
       "group": "Q04",
       "problems": [
@@ -8579,19 +8527,6 @@
       ]
     },
     {
-      "file": "parlera.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 12.001 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "passandroid.svg",
       "group": "Q01",
       "problems": [
@@ -9050,19 +8985,6 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
-      ]
-    },
-    {
-      "file": "price_history.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 5.998 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -10380,19 +10302,6 @@
       ]
     },
     {
-      "file": "sketchbook.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 11.999 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "skin_tools.svg",
       "group": "C10",
       "problems": [
@@ -10759,32 +10668,6 @@
       ],
       "problem_names": [
         "Icon size"
-      ]
-    },
-    {
-      "file": "squawker.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 12.001 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
-      "file": "squeezeplayer.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 5.998 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -11336,19 +11219,6 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
-      ]
-    },
-    {
-      "file": "the_battle_cats.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 11.999 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -12678,17 +12548,14 @@
     },
     {
       "file": "wattz.svg",
-      "group": "C06C10",
+      "group": "C10",
       "problems": [
-        "C06",
         "C10"
       ],
       "feedback": [
-        "stroke: 12.001 px",
         "unrounded 90° corners: yes"
       ],
       "problem_names": [
-        "Stroke weight",
         "Rounded 90° corners"
       ]
     },
@@ -12859,19 +12726,6 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
-      ]
-    },
-    {
-      "file": "wildberries.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 11.999 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -13242,19 +13096,6 @@
       ],
       "problem_names": [
         "Alignment"
-      ]
-    },
-    {
-      "file": "youtube_kids.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 12.002 px"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -24239,7 +24080,6 @@
       "bring.svg",
       "brotato.svg",
       "bt_scanner.svg",
-      "bubbleupnp.svg",
       "buffywalls_pro.svg",
       "button_mapper.svg",
       "bvnc.svg",
@@ -24269,7 +24109,6 @@
       "charging_fun.svg",
       "chegg_study.svg",
       "china_mobile.svg",
-      "chroma_lab.svg",
       "chrono.svg",
       "citacka.svg",
       "citra.svg",
@@ -24513,7 +24352,6 @@
       "infinitode_2.svg",
       "innertune.svg",
       "insget.svg",
-      "install_with_options.svg",
       "interstellar_pilot_2.svg",
       "interval_timer.svg",
       "ioma.svg",
@@ -24659,7 +24497,6 @@
       "moviebox.svg",
       "mr_gun.svg",
       "muambator.svg",
-      "mullvad_vpn.svg",
       "mupdf.svg",
       "musclewiki.svg",
       "music_player_and_mp3_player.svg",
@@ -24732,7 +24569,6 @@
       "pano_scrobbler.svg",
       "papers_please.svg",
       "parking_bahia.svg",
-      "parlera.svg",
       "passandroid.svg",
       "passgenpro.svg",
       "passport_parking_canada.svg",
@@ -24768,7 +24604,6 @@
       "pollen_club.svg",
       "powertube.svg",
       "powertunnel.svg",
-      "price_history.svg",
       "prism_live.svg",
       "prison_empire_tycoon.svg",
       "privacy_browser.svg",
@@ -24868,7 +24703,6 @@
       "siriusxm.svg",
       "siyuan.svg",
       "sjf_bank.svg",
-      "sketchbook.svg",
       "skin_tools.svg",
       "sky_map.svg",
       "slay_the_spire.svg",
@@ -24896,8 +24730,6 @@
       "speed_indicator.svg",
       "spic.svg",
       "spotify_for_creators.svg",
-      "squawker.svg",
-      "squeezeplayer.svg",
       "stack_exchange.svg",
       "starhub.svg",
       "status_download.svg",
@@ -24939,7 +24771,6 @@
       "textplus.svg",
       "thanox.svg",
       "thanox_pro.svg",
-      "the_battle_cats.svg",
       "the_idolmaster_million_live_theater_days.svg",
       "the_new_york_times.svg",
       "the_race.svg",
@@ -25052,7 +24883,6 @@
       "whoo.svg",
       "wifi_pro_ftp_server.svg",
       "wifiman.svg",
-      "wildberries.svg",
       "willhaben.svg",
       "wink_video_enhancing.svg",
       "withings_health_mate.svg",
@@ -25081,7 +24911,6 @@
       "yoga_go.svg",
       "yoomoney.svg",
       "yousee_play.svg",
-      "youtube_kids.svg",
       "youtube_morphe.svg",
       "ytsocial.svg",
       "zen_flip_clock.svg",
