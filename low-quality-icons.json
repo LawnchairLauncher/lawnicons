@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T03:28:52Z",
+  "updated_at": "2026-12-09T03:43:37Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
-    "problem_icons": 990,
+    "problem_icons": 989,
     "groups": {
       "C02": 81,
       "C02C06": 5,
@@ -33,7 +33,7 @@
       "C07": 1,
       "C07C10": 1,
       "C07Q03": 1,
-      "C10": 441,
+      "C10": 440,
       "C10Q01": 5,
       "C10Q01Q03": 2,
       "C10Q03": 16,
@@ -8097,19 +8097,6 @@
       ],
       "problem_names": [
         "Density"
-      ]
-    },
-    {
-      "file": "nintendo_switch_parental_control.svg",
-      "group": "C10",
-      "problems": [
-        "C10"
-      ],
-      "feedback": [
-        "unrounded 90° corners: yes"
-      ],
-      "problem_names": [
-        "Rounded 90° corners"
       ]
     },
     {
@@ -24710,7 +24697,6 @@
       "nfc_tools_pro.svg",
       "ngl.svg",
       "nina.svg",
-      "nintendo_switch_parental_control.svg",
       "nobitex.svg",
       "nonograms_katana.svg",
       "notebloc.svg",

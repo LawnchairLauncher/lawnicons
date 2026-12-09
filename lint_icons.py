@@ -1611,6 +1611,11 @@ def _c10_analyze(doc):
             for i, seg in enumerate(segs):
                 if n < 3 or seg.__class__.__name__ not in C10_CURVE_NAMES:
                     continue
+                # An open subpath has no connection across the start/end
+                # boundary, so a curve at either end cannot form a corner with
+                # the wrapped-around segment.
+                if not closed and (i == 0 or i == n - 1):
+                    continue
                 prev = _c10_prev_segment(segs, i, closed)
                 nxt = segs[(i + 1) % n]
                 if (prev.__class__.__name__ not in C10_LINE_NAMES or
