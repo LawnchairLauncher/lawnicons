@@ -5,7 +5,9 @@
 
 Please read these guidelines carefully to avoid rework. The goal is to create high-quality icons that represent their apps, even if it means redesigning from scratch. Prioritize quality over exact reproduction, and make it pixel-perfect.
 
-The contributors who laid the foundations: [GrabsterTV](https://github.com/Grabstertv) and [Chefski](https://github.com/Chefski).
+To add icons, you should be able to create an SVG in a vector graphics editor, open a PR on GitHub, and follow this design guidelines. You can add up to 5 new icons per PR until you're able to create flawless icons.
+
+[Contributing icons](https://github.com/LawnchairLauncher/lawnicons/blob/develop/CONTRIBUTING.md#contributing-icons) • [Lawnicons dashboard](https://lawnicons-requests.vercel.app/)
 
 ## Naming
 
@@ -30,10 +32,12 @@ Repeat the app name, using `a–z`, `0–9`, and `_` for spaces. Insert `_` befo
 
 ## Fundamentals
 
-The best way to learn the design guidelines is to read them through once, then refer back to each point as you work on each icon.
-
 > [!TIP]
 > [View on YouTube](https://youtu.be/XO-5IwowonQ)
+
+The best way to learn the design guidelines is to read them through once, then refer back to each point as you work on each icon.
+
+The contributors who laid the foundations: [GrabsterTV](https://github.com/Grabstertv) and [Chefski](https://github.com/Chefski).
 
 ### 1 Canvas
 
@@ -147,6 +151,14 @@ Tips: cut lines around the badge, place it in the lower right corner when possib
 
 Minimal generic icons need distinctive features to aid recognition.
 
+## Icon reviews
+
+1. The review bot gives feedback on most of the common issues, and you'll need to check [the rest](images/common-issues-to-fix.png) yourself. Please fix all issues.
+2. Once the bot has nothing left to flag, a maintainer will give you a list of the unfixed issue numbers and assess the overall quality.
+3. Icons get added to Lawnicons when all issues are resolved. PRs with long-ignored issues are closed automatically.
+
+Strict reviews keep icon quality high and save time for everyone involved. To review other people's icons, you should be able to create at least 20 random icons flawlessly in one go.
+
 ## Review bot specs
 
 | ID | Rule | Spec |
@@ -154,20 +166,20 @@ Minimal generic icons need distinctive features to aid recognition.
 | C01 | Canvas size | canvas: 192×192 px |
 | C02 | Icon size | icon size: 160 px (W or H, incl. stroke) |
 | C03 | Outside content | — |
-| C04 | Square size | square icon size: 154×154 px |
+| C04 | Square icon size | square icon size: 154×154 px |
 | C05 | Effects | opacity: 100% |
 | C05 | Effects | shadow or effect: none |
 | C06 | Stroke weight | stroke: 12 px (core) |
-| C07 | Fill color | color: #000000 |
-| C07 | Fill color | fill: none |
-| C08 | Rounding caps | caps: rounded |
-| C09 | Rounding joints | joins: rounded |
-| C10 | Rounded corners | 90° corners: rounded (6+ px) |
-| Q01 | Visual balance | adjacent strokes: avoid drastic changes |
-| Q02 | Black spots | — |
-| Q03 | Excessive density | — |
-| Q04 | Alignment | — |
+| C07 | Color | color: #000000 |
+| C07 | Fill | fill: none |
+| C08 | Rounded caps | caps: rounded |
+| C09 | Rounded joints | joins: rounded |
+| C10 | Rounded 90° corners | 90° corners: rounded (6+ px) |
+| Q01 | Stroke weight jumps | stroke weight jumps: none |
+| Q02 | Black spots | black spots: minimal |
+| Q03 | Density | density: 8+ px between lines |
+| Q04 | Alignment | alignment: optical, shape-aware |
 | O01 | SVG size | size: max 3 KB |
-| NR01 | Orphaned file | — |
-| NR02 | Missing file | — |
-| NR03 | Naming mismatch | — |
+| NR01 | Orphaned file | naming: declared in appfilter.xml |
+| NR02 | Missing file | naming: file exists |
+| NR03 | Naming mismatch | naming: filename matches app |

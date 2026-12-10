@@ -1,10 +1,10 @@
 [versions]
-agp = "9.5.1"
-kotlin = "2.4.21"
-androidx-nav3 = "1.2.1"
-androidx-lifecycle = "2.11.0"
+agp = "9.5.3"
+kotlin = "2.5.0"
+androidx-nav3 = "1.2.2"
+androidx-lifecycle = "2.11.1"
 retrofit = "3.0.0"
-metro = "1.5.2"
+metro = "1.6.1"
 
 [libraries]
 androidx-core-ktx = "androidx.core:core-ktx:1.19.1"
@@ -16,7 +16,7 @@ androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling
 androidx-compose-ui-util = { module = "androidx.compose.ui:ui-util" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-animation = { module = "androidx.compose.animation:animation" }
-androidx-compose-material3 = "androidx.compose.material3:material3:1.5.0-rc01"
+androidx-compose-material3 = "androidx.compose.material3:material3:1.5.0"
 androidx-compose-material3-windowsizeclass = { module = "androidx.compose.material3:material3-window-size-class" }
 androidx-graphics-shapes = "androidx.graphics:graphics-shapes:1.1.0"
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "androidx-nav3" }
@@ -32,17 +32,17 @@ coil-svg = "io.coil-kt:coil-svg:2.7.0"
 lazycolumn-scrollbar = "com.github.nanihadesuka.LazyColumnScrollbar:lazycolumnscrollbar:3.0.0"
 material-motion-compose-core = "io.github.fornewid:material-motion-compose-core:2.0.1"
 metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-compose", version.ref = "metro" }
-android-tools-sdk-common = "com.android.tools:sdk-common:32.5.1"
+android-tools-sdk-common = "com.android.tools:sdk-common:32.5.3"
 dom4j = "org.dom4j:dom4j:2.2.0"
 commons-io = "commons-io:commons-io:2.22.0"
 
 # Dummy to get renovate updates, the version is used in rootProject build.gradle with spotless.
 ktlint = "com.pinterest.ktlint:ktlint-cli:1.8.0"
-composeRules = "io.nlopez.compose.rules:ktlint:0.6.8"
+composeRules = "io.nlopez.compose.rules:ktlint:0.6.10"
 
 # Test frameworks
 junit = "junit:junit:4.13.2"
-mockito = "org.mockito:mockito-core:5.24.0"
+mockito = "org.mockito:mockito-core:5.25.0"
 mockito-kotlin = "org.mockito.kotlin:mockito-kotlin:6.4.0"
 kotlinx-coroutines-test = "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0"
 okhttp-mockwebserver = "com.squareup.okhttp3:mockwebserver:5.5.1"
@@ -54,5 +54,5 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 licensee = "app.cash.licensee:1.14.1"
-spotless = "com.diffplug.spotless:8.11.0"
+spotless = "com.diffplug.spotless:8.12.0"
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
