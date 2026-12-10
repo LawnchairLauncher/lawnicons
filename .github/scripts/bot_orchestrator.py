@@ -60,7 +60,7 @@ SPEC_BY_RULE_OUTCOME = {
     ("C10", "UNROUNDED"): "90° corners: rounded (6+ px)",
     ("Q01", "STROKE_DIFF"): "adjacent strokes: avoid drastic changes",
     ("Q02", "BLACK_SPOT"): "black spots: minimal",
-    ("Q03", "LINES_TOO_CLOSE"): "density: min 8 px between lines",
+    ("Q03", "LINES_TOO_CLOSE"): "density: 8+ px between lines",
     ("Q04", "GEOMETRIC_OFF"): "alignment: optical, shape-aware",
     ("Q04", "OPTICAL_OFF"): "alignment: optical, shape-aware",
     ("O01", "TOO_LARGE"): "size: max 3 KB",

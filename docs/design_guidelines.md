@@ -177,7 +177,7 @@ Strict reviews keep icon quality high and save time for everyone involved. To re
 | C10 | Rounded 90° corners | 90° corners: rounded (6+ px) |
 | Q01 | Stroke weight jumps | stroke weight jumps: none |
 | Q02 | Black spots | black spots: minimal |
-| Q03 | Density | density: min 8 px between lines |
+| Q03 | Density | density: 8+ px between lines |
 | Q04 | Alignment | alignment: optical, shape-aware |
 | O01 | SVG size | size: max 3 KB |
 | NR01 | Orphaned file | naming: declared in appfilter.xml |
