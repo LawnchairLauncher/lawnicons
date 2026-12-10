@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Stale regular icon PRs
-        uses: actions/stale@v10
+        uses: actions/stale@v11
         with:
           stale-pr-message: This pull request is now stale. Please resolve the remaining issues before it closes in 4 days, or comment if you are still on it.
           days-before-pr-stale: 90
@@ -23,7 +23,7 @@ jobs:
           exempt-pr-labels: ':hourglass_flowing_sand:'
 
       - name: Stale icon PRs with hourglass label
-        uses: actions/stale@v10
+        uses: actions/stale@v11
         with:
           stale-pr-message: This pull request is now stale. Please resolve the remaining issues before it closes in 4 days, or comment if you are still on it.
           days-before-pr-stale: 180
