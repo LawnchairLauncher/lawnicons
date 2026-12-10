@@ -2717,6 +2717,101 @@ def _q03_dedup(out):
         deduped.append((finding, region))
     return [finding for finding, _ in deduped]
 
+def _q03_sample_subpaths(el, step=0.75):
+    """Sample stroked path/subpath polylines for geometric gap checks."""
+    try:
+        sw = float(el.values.get('stroke-width', 0) or 0)
+    except (AttributeError, TypeError, ValueError):
+        sw = 0.0
+    if sw <= 0:
+        return []
+    if SVGPath is None:
+        return []
+    try:
+        path = SVGPath(el)
+        path.reify()
+    except Exception:
+        return []
+    parts = []
+    cur = []
+
+    def flush():
+        if len(cur) >= 2:
+            parts.append((sw, cur[:]))
+
+    for seg in path:
+        name = seg.__class__.__name__
+        if name == 'Move':
+            flush()
+            try:
+                cur = [(seg.end.x, seg.end.y)]
+            except Exception:
+                cur = []
+        elif name == 'Close':
+            try:
+                cur.append((seg.end.x, seg.end.y))
+            except Exception:
+                pass
+            if cur:
+                try:
+                    cur.append((seg.start.x, seg.start.y))
+                except Exception:
+                    pass
+            flush()
+            cur = []
+        else:
+            try:
+                length = seg.length(error=1e-2)
+            except Exception:
+                length = 0.0
+            n = max(3, int((length or 0.0) / step))
+            for i in range(1, n + 1):
+                try:
+                    pt = seg.point(i / n)
+                    cur.append((pt.x, pt.y))
+                except Exception:
+                    pass
+    flush()
+    return parts
+
+
+def _q03_geom_clearance(svg, center, window=12.0):
+    """Min geometric ink gap between different sampled stroke parts near center.
+
+    Returns (gap_px, part_count, tight_pairs). Only considers points within a
+    square window around the reported raster pocket. A large gap means the raster
+    finding is a sampling/rounding artifact (common on tight curves/ellipses).
+    tight_pairs counts near-minimum pairs (within 0.3 px of best) as evidence of a
+    long parallel run vs a single local pinch.
+    """
+    cx, cy = center
+    parts = []
+    for el in svg.elements():
+        for sw, pts in _q03_sample_subpaths(el, 0.5):
+            near = [p for p in pts if abs(p[0] - cx) < window and abs(p[1] - cy) < window]
+            if len(near) >= 2:
+                parts.append((sw, near))
+    best = math.inf
+    for i, (swa, a) in enumerate(parts):
+        for swb, b in parts[i + 1:]:
+            for ax, ay in a:
+                for bx, by in b:
+                    d = math.hypot(ax - bx, ay - by) - swa / 2 - swb / 2
+                    if d < best:
+                        best = d
+    tight_pairs = 0
+    if math.isfinite(best):
+        limit = best + 0.3
+        for i, (swa, a) in enumerate(parts):
+            for swb, b in parts[i + 1:]:
+                for ax, ay in a:
+                    for bx, by in b:
+                        d = math.hypot(ax - bx, ay - by) - swa / 2 - swb / 2
+                        if d <= limit:
+                            tight_pairs += 1
+    return best, len(parts), tight_pairs
+
+
 
 def _q03_analyze(svg) -> list:
     """Return Q03 pockets as (gap_px, (x_px, y_px)); all stages are active."""
@@ -2786,6 +2881,16 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
         return []
 
     gap, center = pockets[0]
+    # Raster sampling can under-measure clearance on tight curves/ellipses.
+    # If geometric stroke-to-stroke distance near the pocket is clearly >= 8 px,
+    # treat it as a measurement artifact.
+    geom_gap, part_count, tight_pairs = _q03_geom_clearance(ctx.svg_doc, center)
+    # Raster undershoots on tight curves/ellipses; suppress only when geometry
+    # clearly confirms ~8 px clearance. Require several near-minimum pairs so a
+    # single pinch point (real narrow spot) is not suppressed.
+    if (part_count >= 2 and math.isfinite(geom_gap) and
+            geom_gap >= _Q03_MIN_CLEAR - 0.02 and tight_pairs >= 8):
+        return []
     return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
                     {"gap": _fmt_size(gap),
                      "x": _fmt_size(center[0]),
