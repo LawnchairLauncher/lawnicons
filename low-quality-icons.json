@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-12-10T05:04:48Z",
+  "updated_at": "2026-12-11T03:58:39Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
-    "problem_icons": 958,
+    "problem_icons": 951,
     "groups": {
       "C02": 81,
       "C02C06": 5,
@@ -23,7 +23,7 @@
       "C04": 29,
       "C04C10": 4,
       "C04Q03": 1,
-      "C06": 10,
+      "C06": 3,
       "C06C07C10O01": 1,
       "C06C07Q03": 5,
       "C06C10": 3,
@@ -1078,8 +1078,8 @@
       ],
       "feedback": [
         "icon size: 152.6×128.1 px",
-        "stroke: 1.587 px",
-        "fill: yes"
+        "fill: yes",
+        "stroke: 1.587, 2.11667, 3.175 px"
       ],
       "problem_names": [
         "Icon size",
@@ -2319,19 +2319,6 @@
       "problem_names": [
         "Stroke weight jumps",
         "Black spots"
-      ]
-    },
-    {
-      "file": "clear.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -5267,19 +5254,6 @@
       ]
     },
     {
-      "file": "icon_packer.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "idle_fish.svg",
       "group": "C02C06Q03",
       "problems": [
@@ -5393,19 +5367,6 @@
       ],
       "problem_names": [
         "Alignment"
-      ]
-    },
-    {
-      "file": "indigo.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -5674,19 +5635,6 @@
       ],
       "problem_names": [
         "Fill"
-      ]
-    },
-    {
-      "file": "jobstreet.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -6298,19 +6246,6 @@
       ],
       "problem_names": [
         "Alignment"
-      ]
-    },
-    {
-      "file": "lifepoints.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -7316,19 +7251,6 @@
       ]
     },
     {
-      "file": "moe_memos.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "moelist.svg",
       "group": "C10",
       "problems": [
@@ -7779,19 +7701,6 @@
       "problem_names": [
         "Stroke weight jumps",
         "Density"
-      ]
-    },
-    {
-      "file": "neon_dots_icons.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
       ]
     },
     {
@@ -23866,7 +23775,6 @@
       "citymapper.svg",
       "classwiz_calc.svg",
       "claude_by_anthropic.svg",
-      "clear.svg",
       "clip_studio_paint.svg",
       "clone_app.svg",
       "clone_phone.svg",
@@ -24084,7 +23992,6 @@
       "i_love_hue_too.svg",
       "iceraven.svg",
       "ici_tou_tv.svg",
-      "icon_packer.svg",
       "idle_fish.svg",
       "ikea.svg",
       "image_resizer_and_compressor.svg",
@@ -24093,7 +24000,6 @@
       "impk.svg",
       "income_tax.svg",
       "indeed.svg",
-      "indigo.svg",
       "indmoney.svg",
       "indrive.svg",
       "infinitode_2.svg",
@@ -24113,7 +24019,6 @@
       "jerboa_for_lemmy.svg",
       "jins.svg",
       "jitsi_meet.svg",
-      "jobstreet.svg",
       "join.svg",
       "joplin.svg",
       "jotter.svg",
@@ -24160,7 +24065,6 @@
       "lg_smartworld.svg",
       "li_tiaotiao.svg",
       "libretube.svg",
-      "lifepoints.svg",
       "likee.svg",
       "likewise.svg",
       "limbo_x86.svg",
@@ -24233,7 +24137,6 @@
       "mobipdf.svg",
       "mobywatel.svg",
       "modern_warships.svg",
-      "moe_memos.svg",
       "moelist.svg",
       "monero_com_by_cake_wallet.svg",
       "moonly.svg",
@@ -24267,7 +24170,6 @@
       "neo_feed.svg",
       "neo_launcher.svg",
       "neo_store.svg",
-      "neon_dots_icons.svg",
       "netflix.svg",
       "nextcloud_calendar.svg",
       "nextcloud_pantry.svg",
