@@ -3,6 +3,7 @@ import argparse
 import json
 import logging
 import math
+import os
 import re
 import sys
 import time
@@ -475,6 +476,51 @@ def _c06_snap_weight(value: float) -> float:
     return value
 
 
+def _c06_is_dot_icon(ctx: CheckContext) -> bool:
+    """True if the icon is composed only of tiny dot/point marks (geometry)."""
+    if ctx.svg_doc is None:
+        return False
+    try:
+        from svgelements import SVG
+    except Exception:  # noqa: BLE001
+        return False
+
+    found_stroked = False
+    for index, el in enumerate(ctx.svg_doc.elements()):
+        if isinstance(el, SVG):
+            continue
+        values = getattr(el, 'values', {}) or {}
+        stroke = values.get('stroke')
+        if stroke is None or str(stroke).strip().lower() == 'none':
+            continue
+        try:
+            sw = float(values.get('stroke-width', 0) or 0)
+        except (TypeError, ValueError):
+            sw = 0.0
+        if sw <= 0:
+            continue
+        found_stroked = True
+        _ends, segments = _c08_collect(el, index)
+        if not segments:
+            try:
+                bbox = el.bbox()
+            except Exception:  # noqa: BLE001
+                return False
+            if not bbox:
+                return False
+            max_side = max(bbox[2] - bbox[0], bbox[3] - bbox[1])
+            # Strict: only very small point markers
+            if max_side > (sw * 1.6 + 3.0):
+                return False
+            continue
+        for _sid, _points, _seg_sw, _conn_start, _conn_end, bbox, length in segments:
+            max_side = max(bbox[2] - bbox[0], bbox[3] - bbox[1])
+            # Strict: point-like markers must be tiny
+            if max_side > (sw * 1.6 + 3.0) or length > (sw * 1.4 + 2.0):
+                return False
+    return found_stroked
+
+
 class C06Outcomes:
     FORBIDDEN_WEIGHT = Outcome("FORBIDDEN_WEIGHT", "Forbidden stroke weight", "stroke: {weight} px")
     NON_NUMERIC = Outcome("NON_NUMERIC", "Non-numeric stroke weight", "stroke: {weight}")
@@ -498,28 +544,44 @@ def rule_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     strokes = []
     findings = []
     for el in ctx.xml_tree.iter():
-        sw = el.get('stroke-width')
-        if sw:
+        # Check attribute first, then style
+        sw_raw = el.get('stroke-width')
+        if not sw_raw:
+            style_map = parse_style_attribute(el.get('style'))
+            sw_raw = style_map.get('stroke-width')
+        if sw_raw:
             try:
-                val = float(sw.replace('px', '').strip())
+                val = float(str(sw_raw).replace('px', '').strip())
                 strokes.append(_c06_snap_weight(val))
             except ValueError:
-                findings.append(Finding(C06Outcomes.NON_NUMERIC, {"weight": sw}))
+                findings.append(Finding(C06Outcomes.NON_NUMERIC, {"weight": sw_raw}))
 
     if not strokes:
         return findings
 
     unique_weights = set(strokes)
-    
+
     forbidden = unique_weights - allowed_any
     has_core = bool(unique_weights & allowed_core)
 
     forbidden_str = ", ".join(map(str, sorted(forbidden)))
 
+    # Stage 1: forbidden weights
     if forbidden:
         findings.append(Finding(C06Outcomes.FORBIDDEN_WEIGHT, {"weight": forbidden_str}))
-    elif not has_core:
-        findings.append(Finding(C06Outcomes.ONLY_THIN_STROKES))
+        return findings
+
+    # Stage 1 (continued): 6/8px only (no core). If this is a dot/marker icon, skip ONLY_THIN_STROKES.
+    if not has_core:
+        if max_speed >= Speed.SLOW and _c06_is_dot_icon(ctx):
+            pass
+        else:
+            findings.append(Finding(C06Outcomes.ONLY_THIN_STROKES))
+            # Continue to stage 2 (e.g. MINIMAL_ICON may still be relevant).
+
+    # Stage 2: remaining checks
+    if max_speed >= Speed.SLOW and _c06_is_dot_icon(ctx):
+        return findings
 
     if len(strokes) == 1:
         weight = strokes[0]
