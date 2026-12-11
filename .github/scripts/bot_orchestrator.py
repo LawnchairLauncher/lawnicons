@@ -32,9 +32,10 @@ COMPONENT_RE = re.compile(r'component="(?:ComponentInfo[({])?([^}")]+)(?:[})])?"
 DUPLICATES_HEADING = "## Duplicates"
 SVGS_PREFIX = "svgs/"
 
-# Icon limits per PR
+# Icon and link limits per PR
 MAX_ICONS_UNTRUSTED = 5
 MAX_ICONS_TRUSTED = 10
+MAX_LINKS_TRUSTED = 10
 COLLABORATORS = {"x9136"}
 TRUSTED_CONTRIBUTORS = {"Agroqirax", "airon-main", "asrieldashie", "Hamster45105"}
 
@@ -556,24 +557,25 @@ def is_links_only_pr(title: str, icon_count: int) -> bool:
 def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | None:
     """Build a PR-scope warning based on the SVGs in the PR and its title."""
     max_icons = MAX_ICONS_TRUSTED if is_trusted else MAX_ICONS_UNTRUSTED
+    max_links = MAX_LINKS_TRUSTED if is_trusted else 0
     _, links, _ = parse_pr_title_stats(title or "")
-    has_links = links > 0
     over_icon_limit = icon_count > max_icons
+    over_link_limit = links > max_links
 
     # Links-only PRs get a dedicated short message without warning.
     if is_links_only_pr(title, icon_count):
         return None
 
-    # Warning triggers on over-limit SVGs or when links are included in the PR.
-    if not over_icon_limit and not has_links:
+    # Warning triggers on over-limit SVGs or links in the PR.
+    if not over_icon_limit and not over_link_limit:
         return None
 
     lines = ["To keep reviews manageable:"]
     # The icon-limit bullet is driven only by the actual SVG count in the PR.
     if over_icon_limit:
         lines.append(f"- Please keep no more than the {max_icons} icons you're most confident about in this PR.")
-    # Links rule applies to everyone when they are included in the PR.
-    if has_links:
+    # Trusted contributors may mix a limited number of links with icon work.
+    if over_link_limit:
         lines.append("- Put new links for existing icons in a separate PR.")
     return "\n".join(lines)
 
