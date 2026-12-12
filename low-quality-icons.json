@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updated_at": "2026-12-11T03:58:39Z",
+  "updated_at": "2026-12-12T16:55:54Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
     "problem_icons": 951,
     "groups": {
-      "C02": 81,
-      "C02C05": 5,
+      "C02": 77,
+      "C02C05": 9,
       "C02C05C06": 3,
       "C02C05C09Q03": 1,
       "C02C05Q03": 4,
@@ -1564,15 +1564,18 @@
     },
     {
       "file": "bingx.svg",
-      "group": "C02",
+      "group": "C02C05",
       "problems": [
-        "C02"
+        "C02",
+        "C05"
       ],
       "feedback": [
-        "icon size: 153.6×123 px"
+        "icon size: 153.6×123 px",
+        "stroke: 5.59484 px"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Stroke weight"
       ]
     },
     {
@@ -2706,15 +2709,18 @@
     },
     {
       "file": "daikin_mobile_controller.svg",
-      "group": "C02",
+      "group": "C02C05",
       "problems": [
-        "C02"
+        "C02",
+        "C05"
       ],
       "feedback": [
-        "icon size: 151.2×141.3 px"
+        "icon size: 151.2×141.3 px",
+        "stroke: 3.175 px"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Stroke weight"
       ]
     },
     {
@@ -7330,15 +7336,18 @@
     },
     {
       "file": "mr_gun.svg",
-      "group": "C02",
+      "group": "C02C05",
       "problems": [
-        "C02"
+        "C02",
+        "C05"
       ],
       "feedback": [
-        "icon size: 152.7×149.9 px"
+        "icon size: 152.7×149.9 px",
+        "stroke: 0.98496, 2.08484, 3.17499 px"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Stroke weight"
       ]
     },
     {
@@ -8937,15 +8946,18 @@
     },
     {
       "file": "quick_cursor.svg",
-      "group": "C02",
+      "group": "C02C05",
       "problems": [
-        "C02"
+        "C02",
+        "C05"
       ],
       "feedback": [
-        "icon size: 151.4×100.3 px"
+        "icon size: 151.4×100.3 px",
+        "stroke: 2.64583, 3.175, 3.65966 px"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Stroke weight"
       ]
     },
     {
