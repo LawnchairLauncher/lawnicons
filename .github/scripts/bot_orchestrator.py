@@ -478,6 +478,7 @@ def build_comment_body(
                 continue
             msg_lines = msg.splitlines()
             lines.append("> [!WARNING]")
+            lines.append("> **PR limits** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)")
             lines.extend(f"> {line}" if line else ">" for line in msg_lines)
             lines.append("")
 
@@ -502,7 +503,7 @@ def build_comment_body(
 
     if relevant:
         lines.append("> [!TIP]")
-        lines.append("> **Spec** [Full list](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#review-bot-specs)")
+        lines.append("> **Spec** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#review-bot-specs)")
         lines.append("> " + " • ".join(spec for _, spec in relevant))
         lines.append("")
 
@@ -570,7 +571,7 @@ def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | 
     if not over_icon_limit and not over_link_limit:
         return None
 
-    lines = ["To keep reviews manageable:"]
+    lines = []
     # The icon-limit bullet is driven only by the actual SVG count in the PR.
     if over_icon_limit:
         lines.append(f"- Please keep no more than the {max_icons} icons you're most confident about in this PR.")
