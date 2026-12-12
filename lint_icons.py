@@ -48,7 +48,6 @@ class Status(Enum):
     WARN = "WARN"
     FAIL = "FAIL"
     REVIEW = "REVIEW"
-    EXEMPT = "EXEMPT"
 
 
 class Speed(IntEnum):
@@ -272,21 +271,15 @@ def rule_icon_size(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     })]
 
 
-@register_rule(id="C03", name="Outside content", outcomes={},
-               description="Checks for elements outside the content area.")
-def rule_placeholder_outside_content(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
-    return []
-
-
-class C04Outcomes:
+class C03Outcomes:
     SQUARE_TOO_BIG = Outcome("SQUARE_TOO_BIG", "Square icon too large", "square icon size: {size}×{size} px")
 
 
 @register_rule(
-    id="C04",
+    id="C03",
     name="Square size",
     description="Square icons should be 154×154, not 160×160.",
-    outcomes=C04Outcomes
+    outcomes=C03Outcomes
 )
 def rule_square_size(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.SLOW or ctx.svg_doc is None:
@@ -366,21 +359,21 @@ def rule_square_size(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
 
     pct = total_fill / perimeter * 100
     if pct >= 50:
-        return [Finding(C04Outcomes.SQUARE_TOO_BIG, {"size": content_area})]
+        return [Finding(C03Outcomes.SQUARE_TOO_BIG, {"size": content_area})]
 
     return []
 
 
-class C05Outcomes:
+class C04Outcomes:
     FORBIDDEN_EFFECT = Outcome("FORBIDDEN_EFFECT", "Forbidden effect", "{effect}: yes")
     OPACITY = Outcome("OPACITY", "Opacity", "opacity: {opacity}%")
 
 
 @register_rule(
-    id="C05",
+    id="C04",
     name="Effects",
     description="Bans transparency and opacity effects.",
-    outcomes=C05Outcomes
+    outcomes=C04Outcomes
 )
 def rule_effects(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
@@ -449,34 +442,34 @@ def rule_effects(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
                     effects.add(prop)
 
     for op in sorted(opacities):
-        findings.append(Finding(C05Outcomes.OPACITY, {"opacity": op}))
+        findings.append(Finding(C04Outcomes.OPACITY, {"opacity": op}))
 
     if effects:
         if "shadow or effect" in effects:
-            findings.append(Finding(C05Outcomes.FORBIDDEN_EFFECT, {"effect": "shadow or effect"}))
+            findings.append(Finding(C04Outcomes.FORBIDDEN_EFFECT, {"effect": "shadow or effect"}))
         elif "filter" in effects:
-            findings.append(Finding(C05Outcomes.FORBIDDEN_EFFECT, {"effect": "filter"}))
+            findings.append(Finding(C04Outcomes.FORBIDDEN_EFFECT, {"effect": "filter"}))
         else:
             for effect in sorted(effects):
-                findings.append(Finding(C05Outcomes.FORBIDDEN_EFFECT, {"effect": effect}))
+                findings.append(Finding(C04Outcomes.FORBIDDEN_EFFECT, {"effect": effect}))
 
     return findings
 
 
-C06_ALLOWED_WEIGHTS = (6.0, 8.0, 10.0, 12.0, 14.0)
-C06_CORE_WEIGHTS = frozenset((10.0, 12.0, 14.0))
-C06_WEIGHT_TOLERANCE = 0.010  # px: accept 11.990..12.010 as nominal 12
+C05_ALLOWED_WEIGHTS = (6.0, 8.0, 10.0, 12.0, 14.0)
+C05_CORE_WEIGHTS = frozenset((10.0, 12.0, 14.0))
+C05_WEIGHT_TOLERANCE = 0.010  # px: accept 11.990..12.010 as nominal 12
 
 
-def _c06_snap_weight(value: float) -> float:
+def _c05_snap_weight(value: float) -> float:
     """Snap near-nominal stroke widths to their allowed value."""
-    for allowed in C06_ALLOWED_WEIGHTS:
-        if abs(value - allowed) <= C06_WEIGHT_TOLERANCE + 1e-9:
+    for allowed in C05_ALLOWED_WEIGHTS:
+        if abs(value - allowed) <= C05_WEIGHT_TOLERANCE + 1e-9:
             return allowed
     return value
 
 
-def _c06_is_dot_icon(ctx: CheckContext) -> bool:
+def _c05_is_dot_icon(ctx: CheckContext) -> bool:
     """True if the icon is composed only of tiny dot/point marks (geometry)."""
     if ctx.svg_doc is None:
         return False
@@ -500,7 +493,7 @@ def _c06_is_dot_icon(ctx: CheckContext) -> bool:
         if sw <= 0:
             continue
         found_stroked = True
-        _ends, segments = _c08_collect(el, index)
+        _ends, segments = _c07_collect(el, index)
         if not segments:
             try:
                 bbox = el.bbox()
@@ -521,7 +514,7 @@ def _c06_is_dot_icon(ctx: CheckContext) -> bool:
     return found_stroked
 
 
-class C06Outcomes:
+class C05Outcomes:
     FORBIDDEN_WEIGHT = Outcome("FORBIDDEN_WEIGHT", "Forbidden stroke weight", "stroke: {weight} px")
     NON_NUMERIC = Outcome("NON_NUMERIC", "Non-numeric stroke weight", "stroke: {weight}")
     MINIMAL_ICON = Outcome("MINIMAL_ICON", "Minimal icon", "stroke: {weight} px (review)")
@@ -529,17 +522,17 @@ class C06Outcomes:
 
 
 @register_rule(
-    id="C06",
+    id="C05",
     name="Stroke weight",
     description="Validates stroke weights (6,8,10,12,14px).",
-    outcomes=C06Outcomes
+    outcomes=C05Outcomes
 )
 def rule_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
         return []
 
-    allowed_any = set(C06_ALLOWED_WEIGHTS)
-    allowed_core = set(C06_CORE_WEIGHTS)
+    allowed_any = set(C05_ALLOWED_WEIGHTS)
+    allowed_core = set(C05_CORE_WEIGHTS)
 
     strokes = []
     findings = []
@@ -552,9 +545,9 @@ def rule_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
         if sw_raw:
             try:
                 val = float(str(sw_raw).replace('px', '').strip())
-                strokes.append(_c06_snap_weight(val))
+                strokes.append(_c05_snap_weight(val))
             except ValueError:
-                findings.append(Finding(C06Outcomes.NON_NUMERIC, {"weight": sw_raw}))
+                findings.append(Finding(C05Outcomes.NON_NUMERIC, {"weight": sw_raw}))
 
     if not strokes:
         return findings
@@ -568,34 +561,34 @@ def rule_stroke_weight(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
 
     # Stage 1: forbidden weights
     if forbidden:
-        findings.append(Finding(C06Outcomes.FORBIDDEN_WEIGHT, {"weight": forbidden_str}))
+        findings.append(Finding(C05Outcomes.FORBIDDEN_WEIGHT, {"weight": forbidden_str}))
         return findings
 
     # Stage 1 (continued): 6/8px only (no core). If this is a dot/marker icon, skip ONLY_THIN_STROKES.
     if not has_core:
-        if max_speed >= Speed.SLOW and _c06_is_dot_icon(ctx):
+        if max_speed >= Speed.SLOW and _c05_is_dot_icon(ctx):
             pass
         else:
-            findings.append(Finding(C06Outcomes.ONLY_THIN_STROKES))
+            findings.append(Finding(C05Outcomes.ONLY_THIN_STROKES))
             # Continue to stage 2 (e.g. MINIMAL_ICON may still be relevant).
 
     # Stage 2: remaining checks
-    if max_speed >= Speed.SLOW and _c06_is_dot_icon(ctx):
+    if max_speed >= Speed.SLOW and _c05_is_dot_icon(ctx):
         return findings
 
     if len(strokes) == 1:
         weight = strokes[0]
         if weight in {10.0, 14.0}:
-            findings.append(Finding(C06Outcomes.MINIMAL_ICON, {"weight": weight}, Status.REVIEW))
+            findings.append(Finding(C05Outcomes.MINIMAL_ICON, {"weight": weight}, Status.REVIEW))
     elif any(w < 12.0 for w in unique_weights):
-        findings.append(Finding(C06Outcomes.MINIMAL_ICON,
+        findings.append(Finding(C05Outcomes.MINIMAL_ICON,
                                 {"weight": ", ".join(map(str, sorted(unique_weights)))},
                                 Status.REVIEW))
 
     return findings
 
 
-class C07Outcomes:
+class C06Outcomes:
     NON_BLACK_STROKE = Outcome("NON_BLACK_STROKE", "Non-black stroke", "color: {color}")
     IMPLICIT_FILL = Outcome("IMPLICIT_FILL", "Implicit fill", "fill: implicit black")
     UNAUTHORIZED_FILL = Outcome("UNAUTHORIZED_FILL", "Unauthorized fill", "fill: {fill}")
@@ -603,10 +596,10 @@ class C07Outcomes:
 
 
 @register_rule(
-    id="C07",
+    id="C06",
     name="Fill color",
     description="Checks fill state (expects 'none', no stroke, or black color).",
-    outcomes=C07Outcomes
+    outcomes=C06Outcomes
 )
 def rule_fill_color(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
@@ -647,20 +640,20 @@ def rule_fill_color(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
             has_fill = True
 
         if current_fill not in allowed_colors:
-            findings.append(Finding(C07Outcomes.UNAUTHORIZED_FILL, {"fill": current_fill}))
+            findings.append(Finding(C06Outcomes.UNAUTHORIZED_FILL, {"fill": current_fill}))
 
         if local_stroke:
             if local_stroke not in allowed_colors:
-                findings.append(Finding(C07Outcomes.NON_BLACK_STROKE, {"color": local_stroke}))
+                findings.append(Finding(C06Outcomes.NON_BLACK_STROKE, {"color": local_stroke}))
 
             if not local_fill and current_fill == 'black':
-                findings.append(Finding(C07Outcomes.IMPLICIT_FILL))
+                findings.append(Finding(C06Outcomes.IMPLICIT_FILL))
 
         for child in el:
             stack.append((child, current_fill))
 
     if has_fill:
-        findings.append(Finding(C07Outcomes.HAS_FILL))
+        findings.append(Finding(C06Outcomes.HAS_FILL))
 
     return findings
 
@@ -672,22 +665,22 @@ class RoundingOutcomes:
     INVALID_RECT_ROUND = Outcome("INVALID_RECT_ROUND", "Invalid rect rounding", "rect rx: {rx}")
 
 
-class C08Outcomes:
+class C07Outcomes:
     BAD_CAP = Outcome("BAD_CAP", "Wrong stroke-linecap", "rounded caps: no")
 
 
-_C08_SAMPLE_STEP = 3.0
-_C08_COVER_MARGIN = 1.0
+_C07_SAMPLE_STEP = 3.0
+_C07_COVER_MARGIN = 1.0
 
 
-def _c08_number(value: Any, default: float = 0.0) -> float:
+def _c07_number(value: Any, default: float = 0.0) -> float:
     try:
         return float(value)
     except (TypeError, ValueError):
         return default
 
 
-def _c08_seg_points(seg: Any) -> list[tuple[float, float, float]]:
+def _c07_seg_points(seg: Any) -> list[tuple[float, float, float]]:
     # CubicBezier.length() is very slow in svgelements; the bbox is enough here.
     try:
         bbox = seg.bbox()
@@ -699,7 +692,7 @@ def _c08_seg_points(seg: Any) -> list[tuple[float, float, float]]:
         except Exception:
             span = 0.0
 
-    count = max(2, min(200, int(span / _C08_SAMPLE_STEP) + 1))
+    count = max(2, min(200, int(span / _C07_SAMPLE_STEP) + 1))
     points = []
     for i in range(count + 1):
         try:
@@ -710,7 +703,7 @@ def _c08_seg_points(seg: Any) -> list[tuple[float, float, float]]:
     return points
 
 
-def _c08_make_seg(sid: int, points: list, sw: float,
+def _c07_make_seg(sid: int, points: list, sw: float,
                   conn_start: bool, conn_end: bool) -> tuple:
     xs = [p[0] for p in points]
     ys = [p[1] for p in points]
@@ -720,12 +713,12 @@ def _c08_make_seg(sid: int, points: list, sw: float,
             (min(xs), min(ys), max(xs), max(ys)), length)
 
 
-def _c08_collect(el: Any, owner: int) -> tuple[list, list]:
+def _c07_collect(el: Any, owner: int) -> tuple[list, list]:
     """Collect free ends and sampled strokes for one SVG element."""
     ends: list = []
     segments: list = []
     values = getattr(el, 'values', {}) or {}
-    sw = _c08_number(values.get('stroke-width'))
+    sw = _c07_number(values.get('stroke-width'))
     cap = str(values.get('stroke-linecap', 'butt') or 'butt').strip().lower()
 
     if isinstance(el, SVGPath):
@@ -733,11 +726,11 @@ def _c08_collect(el: Any, owner: int) -> tuple[list, list]:
             real = [s for s in sub_segs if s.__class__.__name__ != 'Move']
             sids: list[int] = []
             for j, seg in enumerate(real):
-                points = _c08_seg_points(seg)
+                points = _c07_seg_points(seg)
                 if not points:
                     continue
                 sid = owner * 1000000 + sub_idx * 1000 + j
-                segments.append(_c08_make_seg(
+                segments.append(_c07_make_seg(
                     sid, points, sw,
                     closed or j > 0,
                     closed or j < len(real) - 1,
@@ -750,10 +743,10 @@ def _c08_collect(el: Any, owner: int) -> tuple[list, list]:
                              cap, sids[-1], False))
 
     elif isinstance(el, SimpleLine):
-        points = _c08_seg_points(el)
+        points = _c07_seg_points(el)
         if points:
             sid = owner * 1000000
-            segments.append(_c08_make_seg(sid, points, sw, False, False))
+            segments.append(_c07_make_seg(sid, points, sw, False, False))
             ends.append((points[0][0], points[0][1], cap, sid, True))
             ends.append((points[-1][0], points[-1][1], cap, sid, False))
 
@@ -772,10 +765,10 @@ def _c08_collect(el: Any, owner: int) -> tuple[list, list]:
                     return (min(a.x, b.x), min(a.y, b.y),
                             max(a.x, b.x), max(a.y, b.y))
 
-            points = _c08_seg_points(_Segment())
+            points = _c07_seg_points(_Segment())
             if points:
                 sid = owner * 1000000 + j
-                segments.append(_c08_make_seg(
+                segments.append(_c07_make_seg(
                     sid, points, sw, j > 0, j < len(points_attr) - 2))
                 sids.append(sid)
         if sids:
@@ -785,15 +778,15 @@ def _c08_collect(el: Any, owner: int) -> tuple[list, list]:
                          cap, sids[-1], False))
 
     elif isinstance(el, (Circle, Ellipse, Rect, Polygon)):
-        points = _c08_seg_points(el)
+        points = _c07_seg_points(el)
         if points:
             sid = owner * 1000000
-            segments.append(_c08_make_seg(sid, points, sw, True, True))
+            segments.append(_c07_make_seg(sid, points, sw, True, True))
 
     return ends, segments
 
 
-def _c08_point_in_polygon(x: float, y: float, poly: list[tuple[float, float]]) -> bool:
+def _c07_point_in_polygon(x: float, y: float, poly: list[tuple[float, float]]) -> bool:
     inside = False
     for i, (ax, ay) in enumerate(poly):
         bx, by = poly[(i + 1) % len(poly)]
@@ -802,7 +795,7 @@ def _c08_point_in_polygon(x: float, y: float, poly: list[tuple[float, float]]) -
     return inside
 
 
-def _c08_near_edge(x: float, y: float, poly: list[tuple[float, float]],
+def _c07_near_edge(x: float, y: float, poly: list[tuple[float, float]],
                    margin: float) -> bool:
     for i, (ax, ay) in enumerate(poly):
         bx, by = poly[(i + 1) % len(poly)]
@@ -815,7 +808,7 @@ def _c08_near_edge(x: float, y: float, poly: list[tuple[float, float]],
     return False
 
 
-def _c08_build_groups(segments: list) -> dict:
+def _c07_build_groups(segments: list) -> dict:
     groups: dict = {}
     for seg in segments:
         groups.setdefault(seg[0] // 1000, []).append(seg)
@@ -824,11 +817,11 @@ def _c08_build_groups(segments: list) -> dict:
     return groups
 
 
-def _c08_covered(x: float, y: float, segments: list, skip_sid: int,
+def _c07_covered(x: float, y: float, segments: list, skip_sid: int,
                  groups: dict) -> bool:
     """Is the point covered by a stroke other than skip_sid?"""
     for group in groups.values():
-        margin = group[0][2] / 2 + _C08_COVER_MARGIN
+        margin = group[0][2] / 2 + _C07_COVER_MARGIN
 
         if group[0][3] and group[-1][4]:
             poly = []
@@ -838,8 +831,8 @@ def _c08_covered(x: float, y: float, segments: list, skip_sid: int,
                 xs, ys = zip(*poly)
                 if (min(xs) - margin <= x <= max(xs) + margin and
                         min(ys) - margin <= y <= max(ys) + margin):
-                    if (_c08_point_in_polygon(x, y, poly) or
-                            _c08_near_edge(x, y, poly, margin)):
+                    if (_c07_point_in_polygon(x, y, poly) or
+                            _c07_near_edge(x, y, poly, margin)):
                         return True
 
         for sid, points, sw, conn_start, conn_end, bbox, length in group:
@@ -854,10 +847,10 @@ def _c08_covered(x: float, y: float, segments: list, skip_sid: int,
     return False
 
 
-def _c08_hidden(x: float, y: float, segments: list, by_sid: dict, groups: dict,
+def _c07_hidden(x: float, y: float, segments: list, by_sid: dict, groups: dict,
                 sid: int, at_start: bool) -> bool:
     """End is hidden if it or its square-cap tip is inside another stroke."""
-    if _c08_covered(x, y, segments, sid, groups):
+    if _c07_covered(x, y, segments, sid, groups):
         return True
 
     seg = by_sid.get(sid)
@@ -873,36 +866,36 @@ def _c08_hidden(x: float, y: float, segments: list, by_sid: dict, groups: dict,
     norm = math.hypot(dx, dy) or 1.0
     reach = seg[2] / 2
     qx, qy = x - dx / norm * reach, y - dy / norm * reach
-    return _c08_covered(qx, qy, segments, sid, groups)
+    return _c07_covered(qx, qy, segments, sid, groups)
 
 
-def _c08_uncovered_ends(svg_doc: Any) -> bool:
+def _c07_uncovered_ends(svg_doc: Any) -> bool:
     """Stage 2: detect exposed square/butt ends by geometry."""
     ends: list = []
     segments: list = []
     for index, el in enumerate(svg_doc.elements()):
-        el_ends, el_segments = _c08_collect(el, index)
+        el_ends, el_segments = _c07_collect(el, index)
         ends.extend(el_ends)
         segments.extend(el_segments)
 
     if not any(seg[2] > 0 for seg in segments):
         return False
 
-    groups = _c08_build_groups(segments)
+    groups = _c07_build_groups(segments)
     by_sid = {seg[0]: seg for seg in segments}
     for x, y, cap, sid, at_start in ends:
         if cap == 'round':
             continue
-        if not _c08_hidden(x, y, segments, by_sid, groups, sid, at_start):
+        if not _c07_hidden(x, y, segments, by_sid, groups, sid, at_start):
             return True
     return False
 
 
 @register_rule(
-    id="C08",
+    id="C07",
     name="Rounding caps",
     description="Validates 'round' stroke-linecap.",
-    outcomes=C08Outcomes
+    outcomes=C07Outcomes
 )
 def rule_rounding_caps(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
@@ -920,24 +913,24 @@ def rule_rounding_caps(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
         cap = el.get('stroke-linecap') or style_map.get('stroke-linecap')
 
         if cap is not None and cap.strip().lower() != 'round':
-            findings.append(Finding(C08Outcomes.BAD_CAP))
+            findings.append(Finding(C07Outcomes.BAD_CAP))
 
         for child in el:
             stack.append(child)
 
     # Stage 2 runs only when stage 1 found nothing.
     if not findings and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
-        if _c08_uncovered_ends(ctx.svg_doc):
-            findings.append(Finding(C08Outcomes.BAD_CAP))
+        if _c07_uncovered_ends(ctx.svg_doc):
+            findings.append(Finding(C07Outcomes.BAD_CAP))
 
     return findings
 
 
-_C09_MIN_TURN_DEG = 15.0
-_C09_COVER_MARGIN = 0.0
+_C08_MIN_TURN_DEG = 15.0
+_C08_COVER_MARGIN = 0.0
 
 
-def _c09_dense_points(seg: Any) -> list[tuple[float, float, float]]:
+def _c08_dense_points(seg: Any) -> list[tuple[float, float, float]]:
     # Sample very close to both ends to get an accurate tangent at the join.
     ts = (0.0, 0.002, 0.02, 0.2, 0.5, 0.8, 0.98, 0.998, 1.0)
     points = []
@@ -950,7 +943,7 @@ def _c09_dense_points(seg: Any) -> list[tuple[float, float, float]]:
     return points
 
 
-def _c09_tangent(points: list, at_start: bool) -> Optional[tuple[float, float]]:
+def _c08_tangent(points: list, at_start: bool) -> Optional[tuple[float, float]]:
     if len(points) < 2:
         return None
     if at_start:
@@ -966,10 +959,10 @@ def _c09_tangent(points: list, at_start: bool) -> Optional[tuple[float, float]]:
     return dx / norm, dy / norm
 
 
-def _c09_join_info(prev_points: list, curr_points: list,
+def _c08_join_info(prev_points: list, curr_points: list,
                    sw: float) -> Optional[tuple]:
-    incoming = _c09_tangent(prev_points, False)
-    outgoing = _c09_tangent(curr_points, True)
+    incoming = _c08_tangent(prev_points, False)
+    outgoing = _c08_tangent(curr_points, True)
     if incoming is None or outgoing is None:
         return None
 
@@ -977,7 +970,7 @@ def _c09_join_info(prev_points: list, curr_points: list,
     cos = max(-1.0, min(1.0,
         incoming[0] * outgoing[0] + incoming[1] * outgoing[1]))
     turn = math.degrees(math.acos(cos))
-    if turn < _C09_MIN_TURN_DEG:
+    if turn < _C08_MIN_TURN_DEG:
         return None
 
     # The bisector of the two outward vectors points to the miter tip.
@@ -991,14 +984,14 @@ def _c09_join_info(prev_points: list, curr_points: list,
     return (vx, vy, vx + bx / norm * reach, vy + by / norm * reach, turn)
 
 
-def _c09_collect(el: Any, owner: int) -> tuple[list, list]:
+def _c08_collect(el: Any, owner: int) -> tuple[list, list]:
     """Collect sharp joins and sampled strokes for one stroked element."""
     values = getattr(el, 'values', {}) or {}
     stroke = values.get('stroke')
     if stroke is None or str(stroke).strip().lower() == 'none':
         return [], []
 
-    sw = _c08_number(values.get('stroke-width'))
+    sw = _c07_number(values.get('stroke-width'))
     join = str(values.get('stroke-linejoin', 'miter') or 'miter').strip().lower()
 
     joins: list = []
@@ -1011,12 +1004,12 @@ def _c09_collect(el: Any, owner: int) -> tuple[list, list]:
             sids: list[int] = []
             join_points: list = []
             for j, seg in enumerate(drawn):
-                points = _c08_seg_points(seg)
-                dense = _c09_dense_points(seg)
+                points = _c07_seg_points(seg)
+                dense = _c08_dense_points(seg)
                 if not points or not dense:
                     continue
                 sid = owner * 1000000 + sub_idx * 1000 + j
-                segments.append(_c08_make_seg(
+                segments.append(_c07_make_seg(
                     sid, points, sw,
                     closed or j > 0,
                     closed or j < len(drawn) - 1,
@@ -1029,7 +1022,7 @@ def _c09_collect(el: Any, owner: int) -> tuple[list, list]:
                 pairs.append((len(join_points) - 1, 0))
             pairs.extend((i - 1, i) for i in range(1, len(join_points)))
             for prev_i, curr_i in pairs:
-                info = _c09_join_info(join_points[prev_i],
+                info = _c08_join_info(join_points[prev_i],
                                       join_points[curr_i], sw)
                 if info:
                     joins.append((*info, join, sids[prev_i], sids[curr_i]))
@@ -1047,34 +1040,34 @@ def _c09_collect(el: Any, owner: int) -> tuple[list, list]:
                 def point(self, t):
                     return a * (1 - t) + b * t
 
-            points = _c08_seg_points(_Segment())
-            dense = _c09_dense_points(_Segment())
+            points = _c07_seg_points(_Segment())
+            dense = _c08_dense_points(_Segment())
             if not points or not dense:
                 continue
             sid = owner * 1000000 + j
-            segments.append(_c08_make_seg(
+            segments.append(_c07_make_seg(
                 sid, points, sw, j > 0, j < len(points_attr) - 2))
             sids.append(sid)
             join_points.append(dense)
         for i in range(1, len(join_points)):
-            info = _c09_join_info(join_points[i - 1], join_points[i], sw)
+            info = _c08_join_info(join_points[i - 1], join_points[i], sw)
             if info:
                 joins.append((*info, join, sids[i - 1], sids[i]))
 
     elif isinstance(el, (Circle, Ellipse, Rect, Polygon)):
-        points = _c08_seg_points(el)
+        points = _c07_seg_points(el)
         if points:
-            segments.append(_c08_make_seg(
+            segments.append(_c07_make_seg(
                 owner * 1000000, points, sw, True, True))
 
     return joins, segments
 
 
-def _c09_covered(x: float, y: float, segments: list, skip_sids: set,
+def _c08_covered(x: float, y: float, segments: list, skip_sids: set,
                  groups: dict) -> bool:
     """Is the point covered by a stroke other than the two join segments?"""
     for group in groups.values():
-        margin = group[0][2] / 2 + _C09_COVER_MARGIN
+        margin = group[0][2] / 2 + _C08_COVER_MARGIN
 
         own_group = any(seg[0] in skip_sids for seg in group)
         if not own_group and group[0][3] and group[-1][4]:
@@ -1085,8 +1078,8 @@ def _c09_covered(x: float, y: float, segments: list, skip_sids: set,
                 xs, ys = zip(*poly)
                 if (min(xs) - margin <= x <= max(xs) + margin and
                         min(ys) - margin <= y <= max(ys) + margin):
-                    if (_c08_point_in_polygon(x, y, poly) or
-                            _c08_near_edge(x, y, poly, margin)):
+                    if (_c07_point_in_polygon(x, y, poly) or
+                            _c07_near_edge(x, y, poly, margin)):
                         return True
 
         for sid, points, sw, conn_start, conn_end, bbox, length in group:
@@ -1101,39 +1094,39 @@ def _c09_covered(x: float, y: float, segments: list, skip_sids: set,
     return False
 
 
-def _c09_visible_sharp_join(svg_doc: Any) -> bool:
+def _c08_visible_sharp_join(svg_doc: Any) -> bool:
     """Stage 2: detect visible sharp joins by geometry."""
     joins: list = []
     segments: list = []
     for index, el in enumerate(svg_doc.elements()):
-        el_joins, el_segments = _c09_collect(el, index)
+        el_joins, el_segments = _c08_collect(el, index)
         joins.extend(el_joins)
         segments.extend(el_segments)
 
     if not any(seg[2] > 0 for seg in segments):
         return False
 
-    groups = _c08_build_groups(segments)
+    groups = _c07_build_groups(segments)
     for x, y, qx, qy, turn, join_type, sid_prev, sid_curr in joins:
         if join_type == 'round':
             continue
         skip = {sid_prev, sid_curr}
-        if (_c09_covered(x, y, segments, skip, groups) or
-                _c09_covered(qx, qy, segments, skip, groups)):
+        if (_c08_covered(x, y, segments, skip, groups) or
+                _c08_covered(qx, qy, segments, skip, groups)):
             continue
         return True
     return False
 
 
-class C09Outcomes:
+class C08Outcomes:
     BAD_JOIN = Outcome("BAD_JOIN", "Wrong stroke-linejoin", "rounded joins: no")
 
 
 @register_rule(
-    id="C09",
+    id="C08",
     name="Rounding joints",
     description="Validates 'round' stroke-linejoin.",
-    outcomes=C09Outcomes
+    outcomes=C08Outcomes
 )
 def rule_rounding_joints(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
@@ -1151,37 +1144,37 @@ def rule_rounding_joints(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
         join = el.get('stroke-linejoin') or style_map.get('stroke-linejoin')
 
         if join is not None and join.strip().lower() != 'round':
-            findings.append(Finding(C09Outcomes.BAD_JOIN))
+            findings.append(Finding(C08Outcomes.BAD_JOIN))
 
         for child in el:
             stack.append(child)
 
     # Stage 2 runs only when stage 1 found nothing.
     if not findings and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
-        if _c09_visible_sharp_join(ctx.svg_doc):
-            findings.append(Finding(C09Outcomes.BAD_JOIN))
+        if _c08_visible_sharp_join(ctx.svg_doc):
+            findings.append(Finding(C08Outcomes.BAD_JOIN))
 
     return findings
 
 
-# --- C10 stage 2: visible 90° corners ---
-C10_MIN_RADIUS = 6.0
-C10_EPS = 0.5
-C10_SHORT_LEG = 16.0
-C10_MIN_TURN = 88.0
-C10_MAX_TURN = 92.0
-C10_ALIGN_TOL = 20.0
-C10_BRANCH_TOL = 15.0
-C10_BRANCH_DIST = 1.0
+# --- C09 stage 2: visible 90° corners ---
+C09_MIN_RADIUS = 6.0
+C09_EPS = 0.5
+C09_SHORT_LEG = 16.0
+C09_MIN_TURN = 88.0
+C09_MAX_TURN = 92.0
+C09_ALIGN_TOL = 20.0
+C09_BRANCH_TOL = 15.0
+C09_BRANCH_DIST = 1.0
 
-C10_LINE_NAMES = {'Line', 'SimpleLine', '_C10LineSegment'}
-C10_CURVE_NAMES = {'Arc', 'CubicBezier', 'QuadraticBezier'}
+C09_LINE_NAMES = {'Line', 'SimpleLine', '_C09LineSegment'}
+C09_CURVE_NAMES = {'Arc', 'CubicBezier', 'QuadraticBezier'}
 
 
-class _C10LineSegment:
+class _C09LineSegment:
     def __init__(self, a, b):
-        self.start = _c10_xy(a)
-        self.end = _c10_xy(b)
+        self.start = _c09_xy(a)
+        self.end = _c09_xy(b)
 
     def point(self, t):
         return (
@@ -1190,72 +1183,72 @@ class _C10LineSegment:
         )
 
 
-def _c10_xy(p):
+def _c09_xy(p):
     if isinstance(p, tuple):
         return p
     return (float(p.x), float(p.y))
 
 
-def _c10_samples(seg, count=48):
+def _c09_samples(seg, count=48):
     points = []
     for i in range(count + 1):
         try:
-            points.append(_c10_xy(seg.point(i / count)))
+            points.append(_c09_xy(seg.point(i / count)))
         except Exception:
             return []
     return points
 
 
-def _c10_length(seg):
-    points = _c10_samples(seg, 24)
+def _c09_length(seg):
+    points = _c09_samples(seg, 24)
     return sum(math.hypot(b[0] - a[0], b[1] - a[1])
                for a, b in zip(points, points[1:]))
 
 
-def _c10_endpoint(seg, at_start):
+def _c09_endpoint(seg, at_start):
     if hasattr(seg, 'start') and hasattr(seg, 'end'):
         p = seg.start if at_start else seg.end
         if callable(p):
             p = p()
-        return _c10_xy(p)
-    points = _c10_samples(seg, 2)
+        return _c09_xy(p)
+    points = _c09_samples(seg, 2)
     return points[0] if at_start else points[-1]
 
 
-def _c10_closing_segment(segs):
+def _c09_closing_segment(segs):
     """The straight segment drawn by Z, from last end to first start."""
-    segment = _C10LineSegment(_c10_endpoint(segs[-1], False),
-                              _c10_endpoint(segs[0], True))
-    if _c10_length(segment) < 0.1:
+    segment = _C09LineSegment(_c09_endpoint(segs[-1], False),
+                              _c09_endpoint(segs[0], True))
+    if _c09_length(segment) < 0.1:
         return None
     return segment
 
 
-def _c10_prev_segment(segs, i, closed):
+def _c09_prev_segment(segs, i, closed):
     if closed and i == 0:
-        closing = _c10_closing_segment(segs)
+        closing = _c09_closing_segment(segs)
         if closing is not None:
             return closing
     return segs[i - 1]
 
 
-def _c10_incoming_segment(segs, a, b, closed):
+def _c09_incoming_segment(segs, a, b, closed):
     if closed and b == 0:
-        closing = _c10_closing_segment(segs)
+        closing = _c09_closing_segment(segs)
         if closing is not None:
             return closing
     return segs[a]
 
 
-def _c10_adjacent_before(segs, i, closed):
+def _c09_adjacent_before(segs, i, closed):
     if i <= 0:
         if closed:
-            return _c10_closing_segment(segs)
+            return _c09_closing_segment(segs)
         return None
     return segs[i - 1]
 
 
-def _c10_adjacent_after(segs, i, closed):
+def _c09_adjacent_after(segs, i, closed):
     j = i + 1
     if j < len(segs):
         return segs[j]
@@ -1264,19 +1257,19 @@ def _c10_adjacent_after(segs, i, closed):
     return None
 
 
-def _c10_effective_leg_lengths(prev, curr, prev_adj, curr_adj):
+def _c09_effective_leg_lengths(prev, curr, prev_adj, curr_adj):
     """Count an adjacent rounding as part of the leg when present on both sides."""
-    prev_len = _c10_length(prev)
-    curr_len = _c10_length(curr)
+    prev_len = _c09_length(prev)
+    curr_len = _c09_length(curr)
     if (prev_adj is not None and prev_adj.__class__.__name__ == 'Arc' and
             curr_adj is not None and curr_adj.__class__.__name__ == 'Arc'):
-        prev_len += _c10_length(prev_adj)
-        curr_len += _c10_length(curr_adj)
+        prev_len += _c09_length(prev_adj)
+        curr_len += _c09_length(curr_adj)
     return prev_len, curr_len
 
 
-def _c10_tangent(seg, at_start):
-    points = _c10_samples(seg, 24)
+def _c09_tangent(seg, at_start):
+    points = _c09_samples(seg, 24)
     if len(points) < 2:
         return None
     if at_start:
@@ -1290,25 +1283,25 @@ def _c10_tangent(seg, at_start):
     return dx / norm, dy / norm
 
 
-def _c10_angle(u, v):
+def _c09_angle(u, v):
     if u is None or v is None:
         return 0.0
     cos = max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1]))
     return math.degrees(math.acos(cos))
 
 
-def _c10_negate(direction):
+def _c09_negate(direction):
     if direction is None:
         return None
     return -direction[0], -direction[1]
 
 
-def _c10_same_stroke(a, b):
+def _c09_same_stroke(a, b):
     """Same segment, or a duplicate with the same geometry."""
     if a is b:
         return True
-    a0, a1 = _c10_endpoint(a, True), _c10_endpoint(a, False)
-    b0, b1 = _c10_endpoint(b, True), _c10_endpoint(b, False)
+    a0, a1 = _c09_endpoint(a, True), _c09_endpoint(a, False)
+    b0, b1 = _c09_endpoint(b, True), _c09_endpoint(b, False)
     same = math.hypot(a0[0] - b0[0], a0[1] - b0[1]) <= 0.5
     same = same and math.hypot(a1[0] - b1[0], a1[1] - b1[1]) <= 0.5
     if not same:
@@ -1317,21 +1310,21 @@ def _c10_same_stroke(a, b):
     if not same:
         return False
     try:
-        am = _c10_xy(a.point(0.5))
-        bm = _c10_xy(b.point(0.5))
+        am = _c09_xy(a.point(0.5))
+        bm = _c09_xy(b.point(0.5))
     except Exception:
         return False
     return math.hypot(am[0] - bm[0], am[1] - bm[1]) <= 0.5
 
 
-def _c10_opposite(u, v):
+def _c09_opposite(u, v):
     """Directions point to opposite sides of the same line."""
     if u is None or v is None:
         return False
-    return _c10_angle(u, v) >= 180.0 - C10_BRANCH_TOL
+    return _c09_angle(u, v) >= 180.0 - C09_BRANCH_TOL
 
 
-def _c10_all_strokes(doc):
+def _c09_all_strokes(doc):
     """Every stroked segment, including the implicit line drawn by Z."""
     strokes = []
     for el in doc.elements():
@@ -1339,16 +1332,16 @@ def _c10_all_strokes(doc):
         stroke = values.get('stroke')
         if stroke is None or str(stroke).strip().lower() == 'none':
             continue
-        for segs, closed, _sub_idx in _c10_subpaths(el):
-            strokes.extend((seg, _c10_samples(seg, 48)) for seg in segs)
+        for segs, closed, _sub_idx in _c09_subpaths(el):
+            strokes.extend((seg, _c09_samples(seg, 48)) for seg in segs)
             if closed:
-                closing = _c10_closing_segment(segs)
+                closing = _c09_closing_segment(segs)
                 if closing is not None:
-                    strokes.append((closing, _c10_samples(closing, 48)))
+                    strokes.append((closing, _c09_samples(closing, 48)))
     return strokes
 
 
-def _c10_local_rays(points, point):
+def _c09_local_rays(points, point):
     """Directions in which the stroke leaves the point.
 
     An endpoint gives one ray; a point in the middle gives both.
@@ -1359,7 +1352,7 @@ def _c10_local_rays(points, point):
                key=lambda i: math.hypot(points[i][0] - point[0],
                                         points[i][1] - point[1]))
     if math.hypot(points[best][0] - point[0],
-                  points[best][1] - point[1]) > C10_BRANCH_DIST:
+                  points[best][1] - point[1]) > C09_BRANCH_DIST:
         return None
     lo = max(0, best - 1)
     hi = min(len(points) - 1, best + 1)
@@ -1374,18 +1367,18 @@ def _c10_local_rays(points, point):
                             points[0][1] - point[1])
     end_dist = math.hypot(points[-1][0] - point[0],
                           points[-1][1] - point[1])
-    if start_dist <= C10_BRANCH_DIST:
+    if start_dist <= C09_BRANCH_DIST:
         return [tangent]
-    if end_dist <= C10_BRANCH_DIST:
+    if end_dist <= C09_BRANCH_DIST:
         return [(-tangent[0], -tangent[1])]
     return [tangent, (-tangent[0], -tangent[1])]
 
 
-def _c10_cross2(u, v):
+def _c09_cross2(u, v):
     return u[0] * v[1] - u[1] * v[0]
 
 
-def _c10_ray_inside_wedge(ray, leg_a, leg_b):
+def _c09_ray_inside_wedge(ray, leg_a, leg_b):
     """Is ray inside the corner wedge (the inner side of the 90° corner)?
 
     A third stroke entering the wedge goes inside the corner shape, so the
@@ -1393,16 +1386,16 @@ def _c10_ray_inside_wedge(ray, leg_a, leg_b):
     A third stroke on the outer side (outside the wedge) hides the outer
     corner edge, so rounding is not visually required.
     """
-    cr = _c10_cross2(leg_a, leg_b)
-    c1 = _c10_cross2(leg_a, ray)
-    c2 = _c10_cross2(ray, leg_b)
+    cr = _c09_cross2(leg_a, leg_b)
+    c1 = _c09_cross2(leg_a, ray)
+    c2 = _c09_cross2(ray, leg_b)
     if abs(cr) < 1e-9:
         return False
     # Strictly inside the wedge (not on boundary/collinear).
     return c1 != 0 and c2 != 0 and ((c1 > 0) == (cr > 0)) and ((c2 > 0) == (cr > 0))
 
 
-def _c10_has_junction_branch(point, legs, strokes):
+def _c09_has_junction_branch(point, legs, strokes):
     """A third stroke passes through the corner on its outer (visible) side.
 
     Such a 3-way/T-junction hides the outer corner radius, so rounding is not
@@ -1415,22 +1408,22 @@ def _c10_has_junction_branch(point, legs, strokes):
     leg_a = legs[0][1]
     leg_b = legs[1][1]
     for seg, points in strokes:
-        if any(_c10_same_stroke(seg, leg) for leg, _ray in legs):
+        if any(_c09_same_stroke(seg, leg) for leg, _ray in legs):
             continue
-        rays = _c10_local_rays(points, point)
+        rays = _c09_local_rays(points, point)
         if rays is None:
             continue
         # A stroke that passes through the inner side of the corner wedge does
         # not hide the outer corner edge. A stroke that only passes on the
         # outer side/boundary (including collinear T-junction continuation)
         # does hide it.
-        if any(_c10_ray_inside_wedge(ray, leg_a, leg_b) for ray in rays):
+        if any(_c09_ray_inside_wedge(ray, leg_a, leg_b) for ray in rays):
             continue
         return True
     return False
 
 
-def _c10_intersect(p0, u, p1, v):
+def _c09_intersect(p0, u, p1, v):
     """Intersection of infinite lines p0+t*u and p1+s*v."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
     det = v[0] * u[1] - u[0] * v[1]
@@ -1440,16 +1433,16 @@ def _c10_intersect(p0, u, p1, v):
     return (p0[0] + t * u[0], p0[1] + t * u[1])
 
 
-def _c10_curve_info(seg):
+def _c09_curve_info(seg):
     """Estimate radius of a curve that replaces a sharp corner."""
-    points = _c10_samples(seg)
+    points = _c09_samples(seg)
     if len(points) < 3:
         return None
 
     d0 = (points[1][0] - points[0][0], points[1][1] - points[0][1])
     d1 = (points[-1][0] - points[-2][0], points[-1][1] - points[-2][1])
-    turn = _c10_angle(d0, d1)
-    if not C10_MIN_TURN < turn < C10_MAX_TURN:
+    turn = _c09_angle(d0, d1)
+    if not C09_MIN_TURN < turn < C09_MAX_TURN:
         return None
 
     chord = (points[-1][0] - points[0][0], points[-1][1] - points[0][1])
@@ -1474,11 +1467,11 @@ def _c10_curve_info(seg):
         radius = min(float(seg.rx), float(seg.ry))
     else:
         radius = max_dev / denom
-    corner = _c10_intersect(points[0], d0, points[-1], d1)
+    corner = _c09_intersect(points[0], d0, points[-1], d1)
     return corner, radius, turn
 
 
-def _c10_subpaths(el):
+def _c09_subpaths(el):
     if isinstance(el, SVGPath):
         return [
             ([s for s in sub
@@ -1488,26 +1481,26 @@ def _c10_subpaths(el):
         ]
     if isinstance(el, Polyline):
         pts = list(getattr(el, 'points', []) or [])
-        return [([_C10LineSegment(a, b) for a, b in zip(pts, pts[1:])], False, 0)]
+        return [([_C09LineSegment(a, b) for a, b in zip(pts, pts[1:])], False, 0)]
     if isinstance(el, Polygon):
         pts = list(getattr(el, 'points', []) or [])
-        return [([_C10LineSegment(a, b) for a, b in zip(pts, pts[1:])], True, 0)]
+        return [([_C09LineSegment(a, b) for a, b in zip(pts, pts[1:])], True, 0)]
     return []
 
 
-def _c10_coverage_segments(doc):
+def _c09_coverage_segments(doc):
     """Sampled strokes with owner/subpath IDs, for coverage checks."""
     coverage = []
     for index, el in enumerate(doc.elements()):
-        _, segments = _c08_collect(el, index)
-        for sid, points, stroke_width, _cs, _ce, bbox, _c10_length in segments:
+        _, segments = _c07_collect(el, index)
+        for sid, points, stroke_width, _cs, _ce, bbox, _c09_length in segments:
             owner = sid // 1000000
             sub_idx = (sid % 1000000) // 1000
             coverage.append((owner, sub_idx, points, stroke_width, bbox))
     return coverage
 
 
-def _c10_covered_by_other_subpath(x, y, skip, coverage):
+def _c09_covered_by_other_subpath(x, y, skip, coverage):
     """Is the point inside a stroke from a subpath not listed in skip?"""
     for seg_owner, seg_sub, points, stroke_width, bbox in coverage:
         if (seg_owner, seg_sub) in skip:
@@ -1528,7 +1521,7 @@ def _c10_covered_by_other_subpath(x, y, skip, coverage):
     return False
 
 
-def _c10_tip_covered_by_other_subpath(point, leg_a, leg_b, skip, coverage):
+def _c09_tip_covered_by_other_subpath(point, leg_a, leg_b, skip, coverage):
     """Is the corner's outer tip buried inside another stroke's paint?
 
     The tip of a 90° corner points opposite the bisector of the two legs.
@@ -1571,7 +1564,7 @@ def _c10_tip_covered_by_other_subpath(point, leg_a, leg_b, skip, coverage):
     return False
 
 
-def _c10_free_endpoint(item):
+def _c09_free_endpoint(item):
     """Is this point a free end of its subpath (no in-path continuation)?"""
     _owner, _sub, _seg, segs, closed, j, at_start, _point = item
     if closed:
@@ -1581,7 +1574,7 @@ def _c10_free_endpoint(item):
     return j == len(segs) - 1
 
 
-def _c10_is_bbox_corner(x, y, coverage, tol=1.0):
+def _c09_is_bbox_corner(x, y, coverage, tol=1.0):
     """Is the point at a corner of the whole drawn bounding box?"""
     if not coverage:
         return False
@@ -1594,12 +1587,12 @@ def _c10_is_bbox_corner(x, y, coverage, tol=1.0):
             (abs(y - min_y) <= tol or abs(y - max_y) <= tol))
 
 
-def _c10_cross_subpath_corners(line_items, coverage, strokes):
+def _c09_cross_subpath_corners(line_items, coverage, strokes):
     """Right angles formed by line ends from different subpaths."""
     endpoints: dict = {}
     for owner, sub_idx, seg, segs, closed, j in line_items:
-        for at_start, point in ((True, _c10_endpoint(seg, True)),
-                                (False, _c10_endpoint(seg, False))):
+        for at_start, point in ((True, _c09_endpoint(seg, True)),
+                                (False, _c09_endpoint(seg, False))):
             key = (round(point[0]), round(point[1]))
             endpoints.setdefault(key, []).append(
                 (owner, sub_idx, seg, segs, closed, j, at_start, point))
@@ -1612,46 +1605,46 @@ def _c10_cross_subpath_corners(line_items, coverage, strokes):
                 b = items[bi]
                 if (a[0], a[1]) == (b[0], b[1]):
                     continue
-                if not _c10_free_endpoint(a) or not _c10_free_endpoint(b):
+                if not _c09_free_endpoint(a) or not _c09_free_endpoint(b):
                     continue
                 if math.hypot(a[7][0] - b[7][0],
                               a[7][1] - b[7][1]) > 0.5:
                     continue
 
-                da = _c10_tangent(a[2], a[6])
-                db = _c10_tangent(b[2], b[6])
+                da = _c09_tangent(a[2], a[6])
+                db = _c09_tangent(b[2], b[6])
                 if da is None or db is None:
                     continue
                 if not a[6]:
                     da = (-da[0], -da[1])
                 if not b[6]:
                     db = (-db[0], -db[1])
-                turn = _c10_angle(da, db)
-                if not C10_MIN_TURN < turn < C10_MAX_TURN:
+                turn = _c09_angle(da, db)
+                if not C09_MIN_TURN < turn < C09_MAX_TURN:
                     continue
 
                 # A third stroke passing through the point (T/3-way junction)
                 # hides the corner radius; rounding is not visible.
-                if _c10_has_junction_branch(
+                if _c09_has_junction_branch(
                         a[7], [(a[2], da), (b[2], db)], strokes):
                     continue
 
-                adj_a = (_c10_adjacent_before(a[3], a[5], a[4]) if a[6] else
-                         _c10_adjacent_after(a[3], a[5], a[4]))
-                adj_b = (_c10_adjacent_before(b[3], b[5], b[4]) if b[6] else
-                         _c10_adjacent_after(b[3], b[5], b[4]))
-                len_a, len_b = _c10_effective_leg_lengths(
+                adj_a = (_c09_adjacent_before(a[3], a[5], a[4]) if a[6] else
+                         _c09_adjacent_after(a[3], a[5], a[4]))
+                adj_b = (_c09_adjacent_before(b[3], b[5], b[4]) if b[6] else
+                         _c09_adjacent_after(b[3], b[5], b[4]))
+                len_a, len_b = _c09_effective_leg_lengths(
                     a[2], b[2], adj_a, adj_b)
-                if min(len_a, len_b) <= C10_SHORT_LEG:
+                if min(len_a, len_b) <= C09_SHORT_LEG:
                     continue
 
                 point = a[7]
                 skip = {(a[0], a[1]), (b[0], b[1])}
-                if (_c10_covered_by_other_subpath(
+                if (_c09_covered_by_other_subpath(
                         point[0], point[1], skip, coverage) and
-                        not _c10_is_bbox_corner(point[0], point[1], coverage)):
+                        not _c09_is_bbox_corner(point[0], point[1], coverage)):
                     continue
-                if _c10_tip_covered_by_other_subpath(point, da, db, skip, coverage):
+                if _c09_tip_covered_by_other_subpath(point, da, db, skip, coverage):
                     continue
                 key = (round(point[0], 1), round(point[1], 1))
                 if key in seen:
@@ -1661,11 +1654,11 @@ def _c10_cross_subpath_corners(line_items, coverage, strokes):
     return bad
 
 
-def _c10_analyze(doc):
+def _c09_analyze(doc):
     bad = []
     line_items = []
-    coverage = _c10_coverage_segments(doc)
-    strokes = _c10_all_strokes(doc)
+    coverage = _c09_coverage_segments(doc)
+    strokes = _c09_all_strokes(doc)
 
     for index, el in enumerate(doc.elements()):
         values = getattr(el, 'values', {}) or {}
@@ -1673,64 +1666,64 @@ def _c10_analyze(doc):
         if stroke is None or str(stroke).strip().lower() == 'none':
             continue
 
-        for segs, closed, sub_idx in _c10_subpaths(el):
+        for segs, closed, sub_idx in _c09_subpaths(el):
             n = len(segs)
             if not n:
                 continue
 
             for j, seg in enumerate(segs):
-                if seg.__class__.__name__ in C10_LINE_NAMES:
+                if seg.__class__.__name__ in C09_LINE_NAMES:
                     line_items.append((index, sub_idx, seg, segs, closed, j))
 
             # A rounded 90° corner is one curve between two compatible lines.
             for i, seg in enumerate(segs):
-                if n < 3 or seg.__class__.__name__ not in C10_CURVE_NAMES:
+                if n < 3 or seg.__class__.__name__ not in C09_CURVE_NAMES:
                     continue
                 # An open subpath has no connection across the start/end
                 # boundary, so a curve at either end cannot form a corner with
                 # the wrapped-around segment.
                 if not closed and (i == 0 or i == n - 1):
                     continue
-                prev = _c10_prev_segment(segs, i, closed)
+                prev = _c09_prev_segment(segs, i, closed)
                 nxt = segs[(i + 1) % n]
-                if (prev.__class__.__name__ not in C10_LINE_NAMES or
-                        nxt.__class__.__name__ not in C10_LINE_NAMES):
+                if (prev.__class__.__name__ not in C09_LINE_NAMES or
+                        nxt.__class__.__name__ not in C09_LINE_NAMES):
                     continue
 
-                prev_dir = _c10_tangent(prev, False)
-                next_dir = _c10_tangent(nxt, True)
-                expected = _c10_angle(prev_dir, next_dir)
-                if not C10_MIN_TURN < expected < C10_MAX_TURN:
+                prev_dir = _c09_tangent(prev, False)
+                next_dir = _c09_tangent(nxt, True)
+                expected = _c09_angle(prev_dir, next_dir)
+                if not C09_MIN_TURN < expected < C09_MAX_TURN:
                     continue
-                if abs(_c10_angle(_c10_tangent(seg, True), prev_dir)) > C10_ALIGN_TOL:
+                if abs(_c09_angle(_c09_tangent(seg, True), prev_dir)) > C09_ALIGN_TOL:
                     continue
-                if abs(_c10_angle(_c10_tangent(seg, False), next_dir)) > C10_ALIGN_TOL:
+                if abs(_c09_angle(_c09_tangent(seg, False), next_dir)) > C09_ALIGN_TOL:
                     continue
 
-                info = _c10_curve_info(seg)
+                info = _c09_curve_info(seg)
                 if info is None:
                     continue
                 _, radius, turn = info
-                if abs(turn - expected) > C10_ALIGN_TOL:
+                if abs(turn - expected) > C09_ALIGN_TOL:
                     continue
-                if radius >= C10_MIN_RADIUS - C10_EPS:
+                if radius >= C09_MIN_RADIUS - C09_EPS:
                     continue
-                prev_len, nxt_len = _c10_effective_leg_lengths(
+                prev_len, nxt_len = _c09_effective_leg_lengths(
                     prev, nxt,
-                    _c10_adjacent_before(segs, i, closed),
-                    _c10_adjacent_after(segs, (i + 1) % n, closed))
-                if min(prev_len, nxt_len) <= C10_SHORT_LEG:
+                    _c09_adjacent_before(segs, i, closed),
+                    _c09_adjacent_after(segs, (i + 1) % n, closed))
+                if min(prev_len, nxt_len) <= C09_SHORT_LEG:
                     continue
 
-                corner = _c10_intersect(
-                    _c10_endpoint(prev, False), prev_dir,
-                    _c10_endpoint(nxt, True), next_dir)
+                corner = _c09_intersect(
+                    _c09_endpoint(prev, False), prev_dir,
+                    _c09_endpoint(nxt, True), next_dir)
                 skip = {(index, sub_idx)}
-                if _c10_covered_by_other_subpath(
+                if _c09_covered_by_other_subpath(
                         corner[0], corner[1], skip, coverage):
                     continue
-                if _c10_tip_covered_by_other_subpath(
-                        corner, _c10_negate(prev_dir), next_dir, skip, coverage):
+                if _c09_tip_covered_by_other_subpath(
+                        corner, _c09_negate(prev_dir), next_dir, skip, coverage):
                     continue
                 bad.append((corner[0], corner[1], radius, turn))
 
@@ -1742,70 +1735,70 @@ def _c10_analyze(doc):
             pairs.extend((i - 1, i) for i in range(1, n))
             for a, b in pairs:
                 if b == n:
-                    curr = _c10_closing_segment(segs)
+                    curr = _c09_closing_segment(segs)
                     if curr is None:
                         continue
                     prev = segs[a]
                 else:
-                    prev = _c10_incoming_segment(segs, a, b, closed)
+                    prev = _c09_incoming_segment(segs, a, b, closed)
                     curr = segs[b]
-                if (prev.__class__.__name__ not in C10_LINE_NAMES or
-                        curr.__class__.__name__ not in C10_LINE_NAMES):
+                if (prev.__class__.__name__ not in C09_LINE_NAMES or
+                        curr.__class__.__name__ not in C09_LINE_NAMES):
                     continue
-                turn = _c10_angle(_c10_tangent(prev, False), _c10_tangent(curr, True))
-                if not C10_MIN_TURN < turn < C10_MAX_TURN:
+                turn = _c09_angle(_c09_tangent(prev, False), _c09_tangent(curr, True))
+                if not C09_MIN_TURN < turn < C09_MAX_TURN:
                     continue
-                prev_len, curr_len = _c10_effective_leg_lengths(
+                prev_len, curr_len = _c09_effective_leg_lengths(
                     prev, curr,
-                    _c10_adjacent_before(segs, a, closed),
-                    _c10_adjacent_after(segs, b, closed))
-                if min(prev_len, curr_len) <= C10_SHORT_LEG:
+                    _c09_adjacent_before(segs, a, closed),
+                    _c09_adjacent_after(segs, b, closed))
+                if min(prev_len, curr_len) <= C09_SHORT_LEG:
                     continue
-                point = _c10_endpoint(curr, True)
+                point = _c09_endpoint(curr, True)
                 skip = {(index, sub_idx)}
-                if _c10_covered_by_other_subpath(
+                if _c09_covered_by_other_subpath(
                         point[0], point[1], skip, coverage):
                     continue
-                leg_prev = _c10_negate(_c10_tangent(prev, False))
-                leg_curr = _c10_tangent(curr, True)
-                if _c10_has_junction_branch(
+                leg_prev = _c09_negate(_c09_tangent(prev, False))
+                leg_curr = _c09_tangent(curr, True)
+                if _c09_has_junction_branch(
                         point,
                         [(prev, leg_prev), (curr, leg_curr)],
                         strokes):
                     continue
-                if _c10_tip_covered_by_other_subpath(
+                if _c09_tip_covered_by_other_subpath(
                         point, leg_prev, leg_curr, skip, coverage):
                     continue
                 bad.append((point[0], point[1], 0.0, turn))
 
-    cross = _c10_cross_subpath_corners(line_items, coverage, strokes)
+    cross = _c09_cross_subpath_corners(line_items, coverage, strokes)
     filtered = []
     for x, y, radius, turn in cross:
         key = (round(x), round(y))
         legs = []
         skip = set()
         for owner, sub_idx, seg, segs, closed, j in line_items:
-            for at_start, point in ((True, _c10_endpoint(seg, True)),
-                                    (False, _c10_endpoint(seg, False))):
+            for at_start, point in ((True, _c09_endpoint(seg, True)),
+                                    (False, _c09_endpoint(seg, False))):
                 if (round(point[0]), round(point[1])) != key:
                     continue
                 if math.hypot(point[0] - x, point[1] - y) > 0.6:
                     continue
-                d = _c10_tangent(seg, at_start)
+                d = _c09_tangent(seg, at_start)
                 if d is None:
                     continue
                 # Tangent points along the direction of travel: away from the
                 # corner when the corner is the segment start, toward it when
                 # the corner is the segment end.
                 if not at_start:
-                    d = _c10_negate(d)
+                    d = _c09_negate(d)
                 legs.append(d)
                 skip.add((owner, sub_idx))
         uniq = []
         for d in legs:
             if not any(math.hypot(d[0] - u[0], d[1] - u[1]) < 0.2 for u in uniq):
                 uniq.append(d)
-        if len(uniq) >= 2 and _c10_tip_covered_by_other_subpath(
+        if len(uniq) >= 2 and _c09_tip_covered_by_other_subpath(
                 (x, y), uniq[0], uniq[1], skip, coverage):
             continue
         filtered.append((x, y, radius, turn))
@@ -1822,15 +1815,15 @@ def _c10_analyze(doc):
     return deduped
 
 
-class C10Outcomes:
+class C09Outcomes:
     UNROUNDED = Outcome("UNROUNDED", "Unrounded corners", "unrounded 90° corners: yes")
 
 
 @register_rule(
-    id="C10",
+    id="C09",
     name="Rounded corners",
     description="Validates 90° corner rounding (min 6px).",
-    outcomes=C10Outcomes
+    outcomes=C09Outcomes
 )
 def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.MEDIUM or ctx.xml_tree is None:
@@ -1862,9 +1855,9 @@ def rule_rounded_corners(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
 
     # Stage 2 runs only when stage 1 found nothing.
     if not unrounded and max_speed >= Speed.SLOW and ctx.svg_doc is not None:
-        unrounded = bool(_c10_analyze(ctx.svg_doc))
+        unrounded = bool(_c09_analyze(ctx.svg_doc))
 
-    return [Finding(C10Outcomes.UNROUNDED)] if unrounded else []
+    return [Finding(C09Outcomes.UNROUNDED)] if unrounded else []
 
 
 # --- Quality Rules ---
@@ -1934,7 +1927,7 @@ def _q01_collect(svg) -> tuple[dict, dict]:
         if not eligible and tag not in _Q01_CLOSED_TAGS:
             continue
 
-        _ends, segments = _c08_collect(el, index)
+        _ends, segments = _c07_collect(el, index)
         if not segments:
             continue
 
@@ -2137,7 +2130,7 @@ def _q02_rasterize(svg) -> bytearray:
     for index, el in enumerate(svg.elements()):
         if isinstance(el, SVG):
             continue
-        _ends, segments = _c08_collect(el, index)
+        _ends, segments = _c07_collect(el, index)
         for _sid, points, sw, _c_start, _c_end, _bbox, _length in segments:
             if sw <= 0:
                 continue
@@ -3178,7 +3171,6 @@ class ConsoleOutput(OutputHandler):
         Status.WARN: "\033[93m",  # Yellow
         Status.FAIL: "\033[91m",  # Red
         Status.REVIEW: "\033[95m",  # Magenta
-        Status.EXEMPT: "\033[90m",  # Grey
     }
     RESET = "\033[0m"
 
@@ -3192,7 +3184,7 @@ class ConsoleOutput(OutputHandler):
             self.failed_count += 1
             return
 
-        actionable = [r for r in report.results if r.status not in (Status.PASS, Status.EXEMPT)]
+        actionable = [r for r in report.results if r.status != Status.PASS]
         if any(r.status == Status.FAIL for r in report.results):
             self.failed_count += 1
 
@@ -3253,7 +3245,6 @@ OUTPUT_FACTORIES: Dict[str, Type[OutputHandler]] = {
 
 
 def analyze_file(filepath_str: str, max_speed: Speed,
-                 exceptions: Dict[str, List[str]],
                  rule_ids: Optional[set] = None,
                  cpu_load: int = 100) -> FileReport:
     path = Path(filepath_str)
@@ -3297,7 +3288,7 @@ def analyze_file(filepath_str: str, max_speed: Speed,
             findings = [Finding(Outcome("EXCEPTION", "Rule Exception", str(e)), status=Status.FAIL)]
 
         # Prefer a single fill message in reports when fill is present.
-        if rule_def.id == "C07":
+        if rule_def.id == "C06":
             outcome_ids = {f.outcome.id for f in findings}
             if "HAS_FILL" in outcome_ids and "IMPLICIT_FILL" in outcome_ids:
                 findings = [f for f in findings if f.outcome.id != "IMPLICIT_FILL"]
@@ -3317,11 +3308,6 @@ def analyze_file(filepath_str: str, max_speed: Speed,
         for f in findings:
             status = f.status
             msg = f.outcome.output.format(**f.metadata)
-
-            if status not in (Status.PASS, Status.WARN):
-                if filename in exceptions.get(rule_def.id, []):
-                    status = Status.EXEMPT
-                    msg = f"[EXEMPTED] {msg}"
 
             report.results.append(CheckResult(
                 id=rule_def.id,
@@ -3489,7 +3475,7 @@ def _problem_names(problems: List[str], feedback: List[str],
                    rule_names: Dict[str, str]) -> List[str]:
     names: List[str] = []
     for rule in problems:
-        if rule == "C07":
+        if rule == "C06":
             has_color = any(text.lower().startswith("color:") for text in feedback)
             has_fill = any("fill:" in text.lower() for text in feedback)
             if has_color:
@@ -3662,8 +3648,8 @@ def main():
         epilog=(
             "Examples:\n"
             "  python3 lint_icons.py svgs/\n"
-            "  python3 lint_icons.py --recheck C10\n"
-            "  python3 lint_icons.py --recheck C10 --all\n"
+            "  python3 lint_icons.py --recheck C09\n"
+            "  python3 lint_icons.py --recheck C09 --all\n"
             "  python3 lint_icons.py --full\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -3684,8 +3670,6 @@ def main():
                         help="Target CPU load in percent (1-100). Adds a pause "
                              "after each check so busy/(busy+pause) ~= PCT. "
                              "Use with --workers 1 for predictable total load.")
-    parser.add_argument("--exceptions", default="exceptions.json",
-                        help="JSON file for allowlists")
     parser.add_argument(
         "--recheck", action="append", metavar="RULE",
         help="Recheck icons listed for this problem in low-quality-icons.json "
@@ -3730,17 +3714,6 @@ def main():
     if unknown:
         parser.error(f"unknown rule(s): {', '.join(unknown)}")
     only_rules = set(recheck_rules) or None
-
-    # Load Exceptions
-    exceptions = {}
-    exc_path = Path(args.exceptions)
-    if exc_path.exists():
-        try:
-            exceptions = json.loads(exc_path.read_text())
-            # Format: { "WGT-01": ["icon.svg", "icon2.svg"] }
-        except Exception as e:
-            print(f"Error loading exceptions: {e}")
-            sys.exit(1)
 
     speed_map = {
         "fast": Speed.FAST,
@@ -3849,7 +3822,7 @@ def main():
         # We use a partial or a list comprehension approach
         futures = executor.map(
             analyze_file,
-            files, [max_speed] * len(files), [exceptions] * len(files),
+            files, [max_speed] * len(files),
             [only_rules] * len(files), [cpu_load] * len(files),
             chunksize=chunk_size
         )
