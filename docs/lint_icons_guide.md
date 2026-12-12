@@ -11,7 +11,6 @@ For Mac/Linux users, you can simply type `./lint_icons.py` to run the program. O
                 [--output-file FILE]
                 [--speed {fast,medium,slow}]
                 [--workers N]
-                [--exceptions FILE]
                 [--recheck RULE]
                 [--all]
                 [--full]
@@ -65,7 +64,7 @@ for all 11 460 SVGs. Progress is printed every 100 icons, so large scans show
 steady output.
 
 ```console
-python3 ./lint_icons.py --recheck C10 --workers 1 --cpu-load 30
+python3 ./lint_icons.py --recheck C09 --workers 1 --cpu-load 30
 ```
 
 ## Rechecking icons from low-quality-icons.json
@@ -80,8 +79,8 @@ Other rules and their feedback are left untouched. The recheck always uses
 slow-speed analysis, because the selected rule may need full geometry.
 
 ```console
-python3 ./lint_icons.py --recheck C10
-python3 ./lint_icons.py --recheck C10,Q01
+python3 ./lint_icons.py --recheck C09
+python3 ./lint_icons.py --recheck C09,Q01
 ```
 
 `--all` does **not** mean “check all rules”. It only widens the *file* scope of
@@ -90,7 +89,7 @@ SVG under `svgs/` is checked. Only the rules passed to `--recheck` are updated;
 icons that newly fail those rules are added.
 
 ```console
-python3 ./lint_icons.py --recheck C10 --all
+python3 ./lint_icons.py --recheck C09 --all
 ```
 
 `--all` on its own is an error: there is no rule list whose scope it could
@@ -130,14 +129,3 @@ with the scan scope (`scanning all N SVG(s)`); without them it reports how many
 listed icons were found. The final line shows checked / still flagged / clean,
 then updated / removed / added. `--report` points at another problem list; SVG
 files are always resolved under `svgs/` in the repository root.
-
-## Managing Exceptions
-If an icon fails a rule but is intentionally designed that way, you can add it to an exceptions file (default is `exceptions.json`). Icons listed here for a specific rule will be marked as `EXEMPT` instead of `FAIL`.
-
-Example `exceptions.json`:
-```json
-{
-  "C06": ["icon_name.svg"],
-  "C10": ["another_icon.svg"]
-}
-```
