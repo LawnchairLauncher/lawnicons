@@ -88,6 +88,7 @@ class CheckContext:
     raw_content: str
     xml_tree: Optional[ET.Element] = None
     svg_doc: Optional[Any] = None
+    raster_mask: Optional[bytearray] = None
 
 
 RULES_REGISTRY: List[tuple[Callable, RuleDefinition]] = []
@@ -2126,7 +2127,10 @@ def _q02_disk_offsets(radius: float) -> list:
 
 def _q02_rasterize(svg) -> bytearray:
     """Rasterize strokes once with 2x supersampling."""
-    mask = bytearray(_Q02_W * _Q02_W)
+    width = _Q02_W
+    scale = _Q02_SCALE
+    step = _Q02_SAMPLE_STEP
+    mask = bytearray(width * width)
     for index, el in enumerate(svg.elements()):
         if isinstance(el, SVG):
             continue
@@ -2134,71 +2138,83 @@ def _q02_rasterize(svg) -> bytearray:
         for _sid, points, sw, _c_start, _c_end, _bbox, _length in segments:
             if sw <= 0:
                 continue
-            offsets = _q02_disk_offsets(sw / 2 * _Q02_SCALE)
+            offsets = _q02_disk_offsets(sw / 2 * scale)
             for p, q in zip(points, points[1:]):
                 ax, ay = p[0], p[1]
                 bx, by = q[0], q[1]
                 dist = math.hypot(bx - ax, by - ay)
-                n = max(1, math.ceil(dist / _Q02_SAMPLE_STEP))
+                n = max(1, math.ceil(dist / step))
                 for k in range(n + 1):
                     t = k / n
-                    x = int(round((ax + (bx - ax) * t) * _Q02_SCALE))
-                    y = int(round((ay + (by - ay) * t) * _Q02_SCALE))
+                    x = int(round((ax + (bx - ax) * t) * scale))
+                    y = int(round((ay + (by - ay) * t) * scale))
                     for dx, dy in offsets:
                         px, py = x + dx, y + dy
-                        if 0 <= px < _Q02_W and 0 <= py < _Q02_W:
-                            mask[py * _Q02_W + px] = 1
+                        if 0 <= px < width and 0 <= py < width:
+                            mask[py * width + px] = 1
     return mask
+
+
+def _get_raster(ctx: CheckContext) -> bytearray:
+    """Rasterize once per file; Q02, Q03 and Q04 share the same mask."""
+    if ctx.raster_mask is None:
+        ctx.raster_mask = _q02_rasterize(ctx.svg_doc)
+    return ctx.raster_mask
 
 
 def _q02_distance_to_white(mask: bytearray) -> list:
     """Chamfer distance in cells from each black pixel to nearest white pixel."""
-    dist = [0.0 if not mask[i] else _Q02_INF
-            for i in range(_Q02_W * _Q02_W)]
+    width = _Q02_W
+    ortho = _Q02_ORTHO
+    diag = _Q02_DIAG
+    inf = _Q02_INF
+    dist = [0.0 if not mask[i] else inf for i in range(width * width)]
 
-    for y in range(_Q02_W):
-        row = y * _Q02_W
-        for x in range(_Q02_W):
+    for y in range(width):
+        row = y * width
+        for x in range(width):
             i = row + x
             if not mask[i]:
                 continue
             best = dist[i]
-            if x and dist[i - 1] + _Q02_ORTHO < best:
-                best = dist[i - 1] + _Q02_ORTHO
+            if x and dist[i - 1] + ortho < best:
+                best = dist[i - 1] + ortho
             if y:
-                up = i - _Q02_W
-                if dist[up] + _Q02_ORTHO < best:
-                    best = dist[up] + _Q02_ORTHO
-                if x and dist[up - 1] + _Q02_DIAG < best:
-                    best = dist[up - 1] + _Q02_DIAG
-                if x < _Q02_W - 1 and dist[up + 1] + _Q02_DIAG < best:
-                    best = dist[up + 1] + _Q02_DIAG
+                up = i - width
+                if dist[up] + ortho < best:
+                    best = dist[up] + ortho
+                if x and dist[up - 1] + diag < best:
+                    best = dist[up - 1] + diag
+                if x < width - 1 and dist[up + 1] + diag < best:
+                    best = dist[up + 1] + diag
             dist[i] = best
 
-    for y in range(_Q02_W - 1, -1, -1):
-        row = y * _Q02_W
-        for x in range(_Q02_W - 1, -1, -1):
+    for y in range(width - 1, -1, -1):
+        row = y * width
+        for x in range(width - 1, -1, -1):
             i = row + x
             if not mask[i]:
                 continue
             best = dist[i]
-            if x < _Q02_W - 1 and dist[i + 1] + _Q02_ORTHO < best:
-                best = dist[i + 1] + _Q02_ORTHO
-            if y < _Q02_W - 1:
-                down = i + _Q02_W
-                if dist[down] + _Q02_ORTHO < best:
-                    best = dist[down] + _Q02_ORTHO
-                if x and dist[down - 1] + _Q02_DIAG < best:
-                    best = dist[down - 1] + _Q02_DIAG
-                if x < _Q02_W - 1 and dist[down + 1] + _Q02_DIAG < best:
-                    best = dist[down + 1] + _Q02_DIAG
+            if x < width - 1 and dist[i + 1] + ortho < best:
+                best = dist[i + 1] + ortho
+            if y < width - 1:
+                down = i + width
+                if dist[down] + ortho < best:
+                    best = dist[down] + ortho
+                if x and dist[down - 1] + diag < best:
+                    best = dist[down - 1] + diag
+                if x < width - 1 and dist[down + 1] + diag < best:
+                    best = dist[down + 1] + diag
             dist[i] = best
 
     return dist
 
 
-def _q02_max_inscribed_radius(svg) -> float:
-    return max(_q02_distance_to_white(_q02_rasterize(svg))) / _Q02_SCALE
+def _q02_max_inscribed_radius(svg, mask: Optional[bytearray] = None) -> float:
+    if mask is None:
+        mask = _q02_rasterize(svg)
+    return max(_q02_distance_to_white(mask)) / _Q02_SCALE
 
 
 class Q02Outcomes:
@@ -2212,7 +2228,7 @@ def rule_black_spots(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.SLOW or ctx.svg_doc is None:
         return []
 
-    radius = _q02_max_inscribed_radius(ctx.svg_doc)
+    radius = _q02_max_inscribed_radius(ctx.svg_doc, _get_raster(ctx))
     if radius >= _Q02_MIN_RADIUS:
         return [Finding(Q02Outcomes.BLACK_SPOT,
                         {"radius": _fmt_size(radius)}, Status.REVIEW)]
@@ -2281,43 +2297,43 @@ _Q03_FIT_EXACT, _Q03_FIT_FLOAT = _q03_build_fit_tables()
 
 def _q03_chebyshev_to_ink(mask: bytearray) -> list:
     """Distance in cells from each white cell to nearest ink cell (max norm)."""
-    dist = [0.0 if mask[i] else _Q03_INF for i in range(_Q03_W * _Q03_W)]
-    for y in range(_Q03_W):
-        row = y * _Q03_W
-        for x in range(_Q03_W):
+    width = _Q03_W
+    inf = _Q03_INF
+    dist = [0.0 if mask[i] else inf for i in range(width * width)]
+    for y in range(width):
+        row = y * width
+        for x in range(width):
             i = row + x
             best = dist[i]
-            if x and dist[i - 1] < _Q03_INF and dist[i - 1] + 1 < best:
+            if x and dist[i - 1] < inf and dist[i - 1] + 1 < best:
                 best = dist[i - 1] + 1
             if y:
-                up = i - _Q03_W
-                if dist[up] < _Q03_INF and dist[up] + 1 < best:
+                up = i - width
+                if dist[up] < inf and dist[up] + 1 < best:
                     best = dist[up] + 1
-                if x and dist[up - 1] < _Q03_INF and dist[up - 1] + 1 < best:
+                if x and dist[up - 1] < inf and dist[up - 1] + 1 < best:
                     best = dist[up - 1] + 1
-                if (x < _Q03_W - 1 and dist[up + 1] < _Q03_INF and
-                        dist[up + 1] + 1 < best):
+                if x < width - 1 and dist[up + 1] < inf and dist[up + 1] + 1 < best:
                     best = dist[up + 1] + 1
-            dist[i] = best if best < _Q03_INF else _Q03_INF
-    for y in range(_Q03_W - 1, -1, -1):
-        row = y * _Q03_W
-        for x in range(_Q03_W - 1, -1, -1):
+            dist[i] = best if best < inf else inf
+    for y in range(width - 1, -1, -1):
+        row = y * width
+        for x in range(width - 1, -1, -1):
             i = row + x
             if dist[i] == 0:
                 continue
             best = dist[i]
-            if x < _Q03_W - 1 and dist[i + 1] < _Q03_INF and dist[i + 1] + 1 < best:
+            if x < width - 1 and dist[i + 1] < inf and dist[i + 1] + 1 < best:
                 best = dist[i + 1] + 1
-            if y < _Q03_W - 1:
-                down = i + _Q03_W
-                if dist[down] < _Q03_INF and dist[down] + 1 < best:
+            if y < width - 1:
+                down = i + width
+                if dist[down] < inf and dist[down] + 1 < best:
                     best = dist[down] + 1
-                if x and dist[down - 1] < _Q03_INF and dist[down - 1] + 1 < best:
+                if x and dist[down - 1] < inf and dist[down - 1] + 1 < best:
                     best = dist[down - 1] + 1
-                if (x < _Q03_W - 1 and dist[down + 1] < _Q03_INF and
-                        dist[down + 1] + 1 < best):
+                if x < width - 1 and dist[down + 1] < inf and dist[down + 1] + 1 < best:
                     best = dist[down + 1] + 1
-            dist[i] = best if best < _Q03_INF else _Q03_INF
+            dist[i] = best if best < inf else inf
     return dist
 
 
@@ -2338,22 +2354,22 @@ def _q03_has_opposite_ink(mask: bytearray, x: int, y: int, d: float) -> bool:
 def _q03_local_maxima(mask: bytearray, dist: list) -> list:
     """Fast heuristic peaks; stage 0 confirms them with a guaranteed probe."""
     peaks = []
-    for y in range(1, _Q03_W - 1):
-        row = y * _Q03_W
-        for x in range(1, _Q03_W - 1):
+    width = _Q03_W
+    last = width - 1
+    min_radius = _Q03_MIN_RADIUS_CELLS
+    neighbors = ((-1, -1), (-1, 0), (-1, 1), (0, -1),
+                 (0, 1), (1, -1), (1, 0), (1, 1))
+    for y in range(1, last):
+        row = y * width
+        for x in range(1, last):
             i = row + x
             d = dist[i]
-            if not 2 <= d < _Q03_MIN_RADIUS_CELLS:
+            if not 2 <= d < min_radius:
                 continue
             is_peak = True
-            for dy in (-1, 0, 1):
-                for dx in (-1, 0, 1):
-                    if dx == 0 and dy == 0:
-                        continue
-                    if dist[i + dy * _Q03_W + dx] > d:
-                        is_peak = False
-                        break
-                if not is_peak:
+            for dy, dx in neighbors:
+                if dist[i + dy * width + dx] > d:
+                    is_peak = False
                     break
             if is_peak and _q03_has_opposite_ink(mask, x, y, d):
                 peaks.append((x, y, d))
@@ -2417,6 +2433,39 @@ def _q03_opposite_gap(mask: bytearray, x: int, y: int) -> int | None:
     return best
 
 
+def _q03_has_short_opposite_gap(mask: bytearray, x: int, y: int) -> bool:
+    """Fast boolean version of ``_q03_opposite_gap`` for the stage-0 filter.
+
+    Returns True iff some opposite ray pair reaches ink within
+    ``_Q03_OPPOSITE_SUM`` cells.  Rays are capped as soon as the remaining
+    budget cannot produce a qualifying pair, and the first qualifying axis
+    wins, so the returned boolean is identical to
+    ``gap is not None and gap <= _Q03_OPPOSITE_SUM``.
+    """
+    width = _Q03_W
+    limit = _Q03_OPPOSITE_SUM
+    for i in range(4):
+        dx, dy = _Q03_DIRS[i]
+        near = None
+        for radius in range(1, limit):
+            px, py = x + dx * radius, y + dy * radius
+            if not (0 <= px < width and 0 <= py < width):
+                break
+            if mask[py * width + px]:
+                near = radius
+                break
+        if near is None:
+            continue
+        ex, ey = _Q03_DIRS[i + 4]
+        for radius in range(1, limit - near + 1):
+            px, py = x + ex * radius, y + ey * radius
+            if not (0 <= px < width and 0 <= py < width):
+                break
+            if mask[py * width + px]:
+                return True
+    return False
+
+
 def _q03_cluster_candidates(cells: list) -> list:
     """Group candidate cells; keep the widest cell of each pocket as anchor."""
     clusters = []
@@ -2465,10 +2514,12 @@ def _q03_sliver_cells(mask: bytearray, dist: list, ids: list) -> list:
 def _q03_white_components(mask: bytearray, dist: list,
                           seeds=None) -> list:
     """Connected white regions with their max square radius and border flag."""
-    seen = bytearray(_Q03_W * _Q03_W)
+    width = _Q03_W
+    last = width - 1
+    seen = bytearray(width * width)
     comps = []
     if seeds is None:
-        seeds = range(_Q03_W * _Q03_W)
+        seeds = range(width * width)
     for start in seeds:
         if mask[start] or seen[start]:
             continue
@@ -2483,13 +2534,13 @@ def _q03_white_components(mask: bytearray, dist: list,
             d = dist[i]
             if d > max_d:
                 max_d = d
-            x, y = i % _Q03_W, i // _Q03_W
-            if x == 0 or x == _Q03_W - 1 or y == 0 or y == _Q03_W - 1:
+            x, y = i % width, i // width
+            if x == 0 or x == last or y == 0 or y == last:
                 touches_border = True
             for k in (i - 1 if x else -1,
-                      i + 1 if x < _Q03_W - 1 else -1,
-                      i - _Q03_W if y else -1,
-                      i + _Q03_W if y < _Q03_W - 1 else -1):
+                      i + 1 if x < last else -1,
+                      i - width if y else -1,
+                      i + width if y < last else -1):
                 if k >= 0 and not seen[k] and not mask[k]:
                     seen[k] = 1
                     stack.append(k)
@@ -2645,15 +2696,17 @@ def _q03_finding(c: dict) -> tuple:
 
 def _q03_guaranteed_cells(mask: bytearray, dist: list, stop_early: bool):
     """White cells that provably sit between ink less than 8 px apart."""
+    width = _Q03_W
+    min_radius = _Q03_MIN_RADIUS_CELLS
+    has_short_gap = _q03_has_short_opposite_gap
     cells = []
-    for y in range(_Q03_W):
-        row = y * _Q03_W
-        for x in range(_Q03_W):
+    for y in range(width):
+        row = y * width
+        for x in range(width):
             i = row + x
-            if mask[i] or dist[i] > _Q03_MIN_RADIUS_CELLS:
+            if mask[i] or dist[i] > min_radius:
                 continue
-            gap_across = _q03_opposite_gap(mask, x, y)
-            if gap_across is None or gap_across > _Q03_OPPOSITE_SUM:
+            if not has_short_gap(mask, x, y):
                 continue
             if stop_early:
                 return [(x, y, dist[i])]
@@ -2868,10 +2921,19 @@ def _q03_geom_clearance(svg, center, window=12.0):
 
 
 
-def _q03_analyze(svg) -> list:
+def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
     """Return Q03 pockets as (gap_px, (x_px, y_px)); all stages are active."""
-    mask = _q02_rasterize(svg)
+    if mask is None:
+        mask = _q02_rasterize(svg)
     dist = _q03_chebyshev_to_ink(mask)
+
+    ids_cache = None
+
+    def ink_ids():
+        nonlocal ids_cache
+        if ids_cache is None:
+            ids_cache = _q03_ink_components(mask)
+        return ids_cache
 
     clusters = [c for c in _q03_stage0_candidates(mask, dist)
                 if c['d'] < _Q03_MIN_RADIUS_CELLS]
@@ -2883,7 +2945,7 @@ def _q03_analyze(svg) -> list:
         def ink_info():
             nonlocal ink_cache
             if ink_cache is None:
-                ids, count = _q03_ink_components(mask)
+                ids, count = ink_ids()
                 sizes = [0] * count
                 for label in ids:
                     if label >= 0:
@@ -2909,7 +2971,7 @@ def _q03_analyze(svg) -> list:
                 return _q03_dedup([(_q03_finding(c), cid)])
 
     if 4 in _Q03_ENABLED_STAGES:
-        ids, _count = _q03_ink_components(mask)
+        ids, _count = ink_ids()
         sliver_cells = _q03_sliver_cells(mask, dist, ids)
         slivers = [c for c in _q03_cluster_candidates(sliver_cells)
                    if len(c['xs']) >= _Q03_SLIVER_MIN_CELLS]
@@ -2931,7 +2993,7 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
     if max_speed < Speed.SLOW or ctx.svg_doc is None:
         return []
 
-    pockets = _q03_analyze(ctx.svg_doc)
+    pockets = _q03_analyze(ctx.svg_doc, _get_raster(ctx))
     if not pockets:
         return []
 
@@ -3057,14 +3119,16 @@ def _q04_ink_center(mask: bytearray) -> Optional[tuple[float, float]]:
     return (sx / count / _Q02_SCALE, sy / count / _Q02_SCALE)
 
 
-def _q04_analyze(svg) -> Optional[tuple[int, float, float]]:
+def _q04_analyze(svg, mask: Optional[bytearray] = None) -> Optional[tuple[int, float, float]]:
     """Return (stage, dx, dy); stage 1 = hard error, stage 2 = needs a check."""
     whole = _q04_overall_bbox(svg)
     if whole is None:
         return None
     box = ((whole.min_x + whole.max_x) / 2 - _Q04_CENTER,
            (whole.min_y + whole.max_y) / 2 - _Q04_CENTER)
-    mass = _q04_ink_center(_q02_rasterize(svg))
+    if mask is None:
+        mask = _q02_rasterize(svg)
+    mass = _q04_ink_center(mask)
     if mass is None:
         return None
     bx, by = box
@@ -3122,7 +3186,7 @@ def rule_visual_alignment(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if max_speed < Speed.SLOW or ctx.svg_doc is None:
         return []
 
-    result = _q04_analyze(ctx.svg_doc)
+    result = _q04_analyze(ctx.svg_doc, _get_raster(ctx))
     if result is None:
         return []
 
