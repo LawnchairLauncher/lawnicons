@@ -45,20 +45,20 @@ SPEC_BY_RULE_OUTCOME = {
     ("C01", "MISSING"): "canvas: 192×192 px",
     ("C01", "MALFORMED"): "canvas: 192×192 px",
     ("C02", "WRONG_SIZE"): "icon size: 160 px (W or H, incl. stroke)",
-    ("C04", "SQUARE_TOO_BIG"): "square icon size: 154×154 px",
-    ("C05", "OPACITY"): "opacity: 100%",
-    ("C05", "FORBIDDEN_EFFECT"): "shadow or effect: none",
-    ("C06", "FORBIDDEN_WEIGHT"): "stroke: 12 px (core)",
-    ("C06", "NON_NUMERIC"): "stroke: 12 px (core)",
-    ("C06", "ONLY_THIN_STROKES"): "stroke: 12 px (core)",
-    ("C06", "MINIMAL_ICON"): "stroke: 12 px (core)",
-    ("C07", "NON_BLACK_STROKE"): "color: #000000",
-    ("C07", "IMPLICIT_FILL"): "fill: none",
-    ("C07", "UNAUTHORIZED_FILL"): "fill: none",
-    ("C07", "HAS_FILL"): "fill: none",
-    ("C08", "BAD_CAP"): "caps and joins: rounded",
-    ("C09", "BAD_JOIN"): "caps and joins: rounded",
-    ("C10", "UNROUNDED"): "90° corners: rounded (6+ px)",
+    ("C03", "SQUARE_TOO_BIG"): "square icon size: 154×154 px",
+    ("C04", "OPACITY"): "opacity: 100%",
+    ("C04", "FORBIDDEN_EFFECT"): "shadow or effect: none",
+    ("C05", "FORBIDDEN_WEIGHT"): "stroke: 12 px (core)",
+    ("C05", "NON_NUMERIC"): "stroke: 12 px (core)",
+    ("C05", "ONLY_THIN_STROKES"): "stroke: 12 px (core)",
+    ("C05", "MINIMAL_ICON"): "stroke: 12 px (core)",
+    ("C06", "NON_BLACK_STROKE"): "color: #000000",
+    ("C06", "IMPLICIT_FILL"): "fill: none",
+    ("C06", "UNAUTHORIZED_FILL"): "fill: none",
+    ("C06", "HAS_FILL"): "fill: none",
+    ("C07", "BAD_CAP"): "caps and joins: rounded",
+    ("C08", "BAD_JOIN"): "caps and joins: rounded",
+    ("C09", "UNROUNDED"): "90° corners: rounded (6+ px)",
     ("Q01", "STROKE_DIFF"): "adjacent strokes: avoid drastic changes",
     ("Q02", "BLACK_SPOT"): "black spots: minimal",
     ("Q03", "LINES_TOO_CLOSE"): "density: 8+ px between lines",
@@ -478,6 +478,7 @@ def build_comment_body(
                 continue
             msg_lines = msg.splitlines()
             lines.append("> [!WARNING]")
+            lines.append("> **PR limits** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)")
             lines.extend(f"> {line}" if line else ">" for line in msg_lines)
             lines.append("")
 
@@ -502,7 +503,7 @@ def build_comment_body(
 
     if relevant:
         lines.append("> [!TIP]")
-        lines.append("> **Spec** [Full list](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#review-bot-specs)")
+        lines.append("> **Spec** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#review-bot-specs)")
         lines.append("> " + " • ".join(spec for _, spec in relevant))
         lines.append("")
 
@@ -570,7 +571,7 @@ def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | 
     if not over_icon_limit and not over_link_limit:
         return None
 
-    lines = ["To keep reviews manageable:"]
+    lines = []
     # The icon-limit bullet is driven only by the actual SVG count in the PR.
     if over_icon_limit:
         lines.append(f"- Please keep no more than the {max_icons} icons you're most confident about in this PR.")

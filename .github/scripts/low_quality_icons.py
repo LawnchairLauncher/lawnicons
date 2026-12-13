@@ -56,13 +56,12 @@ PREFIX_ORDER = {"C": 0, "Q": 1, "O": 2, "ERROR": 3}
 PROBLEM_NAMES = {
     "C01": "Canvas size",
     "C02": "Icon size",
-    "C03": "Outside content",
-    "C04": "Square icon size",
-    "C05": "Effects",
-    "C06": "Stroke weight",
-    "C08": "Rounded caps",
-    "C09": "Rounded joints",
-    "C10": "Rounded 90° corners",
+    "C03": "Square icon size",
+    "C04": "Effects",
+    "C05": "Stroke weight",
+    "C07": "Rounded caps",
+    "C08": "Rounded joints",
+    "C09": "Rounded 90° corners",
     "Q01": "Stroke weight jumps",
     "Q02": "Black spots",
     "Q03": "Density",
@@ -74,26 +73,26 @@ PROBLEM_NAMES = {
     "ERROR": "Lint error",
 }
 
-# C07 has two spec rows (Color / Fill) under one rule ID.
-C07_COLOR_OUTCOMES = {"NON_BLACK_STROKE"}
-C07_FILL_OUTCOMES = {"IMPLICIT_FILL", "UNAUTHORIZED_FILL", "HAS_FILL"}
+# C06 has two spec rows (Color / Fill) under one rule ID.
+C06_COLOR_OUTCOMES = {"NON_BLACK_STROKE"}
+C06_FILL_OUTCOMES = {"IMPLICIT_FILL", "UNAUTHORIZED_FILL", "HAS_FILL"}
 
 
 def problem_names_for_report(rules: List[str], outcomes_by_rule: Dict[str, Set[str]]) -> List[str]:
     names: List[str] = []
     for rule in rules:
-        if rule == "C07":
-            outcomes = outcomes_by_rule.get("C07", set())
-            if outcomes & C07_COLOR_OUTCOMES:
+        if rule == "C06":
+            outcomes = outcomes_by_rule.get("C06", set())
+            if outcomes & C06_COLOR_OUTCOMES:
                 names.append("Color")
-            if outcomes & C07_FILL_OUTCOMES or not (outcomes & C07_COLOR_OUTCOMES):
-                # Default to Fill when C07 is present but outcome kind is unknown.
-                if not (outcomes & C07_FILL_OUTCOMES) and (outcomes & C07_COLOR_OUTCOMES):
+            if outcomes & C06_FILL_OUTCOMES or not (outcomes & C06_COLOR_OUTCOMES):
+                # Default to Fill when C06 is present but outcome kind is unknown.
+                if not (outcomes & C06_FILL_OUTCOMES) and (outcomes & C06_COLOR_OUTCOMES):
                     pass
                 elif "Fill" not in names:
                     names.append("Fill")
             # If only color was detected, don't add Fill.
-            if (outcomes & C07_COLOR_OUTCOMES) and not (outcomes & C07_FILL_OUTCOMES):
+            if (outcomes & C06_COLOR_OUTCOMES) and not (outcomes & C06_FILL_OUTCOMES):
                 names = [n for n in names if n != "Fill"]
             continue
         names.append(PROBLEM_NAMES.get(rule, rule))
@@ -111,7 +110,7 @@ def problem_names_for_report(rules: List[str], outcomes_by_rule: Dict[str, Set[s
 def problem_names_from_feedback(problems: List[str], feedback: List[str]) -> List[str]:
     names: List[str] = []
     for rule in problems:
-        if rule == "C07":
+        if rule == "C06":
             has_color = any(isinstance(f, str) and f.lower().startswith("color:") for f in feedback)
             has_fill = any(isinstance(f, str) and (f.lower().startswith("fill:") or "fill:" in f.lower()) for f in feedback)
             if has_color:
@@ -252,15 +251,6 @@ def icon_from_report(report: Any, source: Path) -> Optional[Dict[str, Any]]:
     }
 
 
-def load_exceptions(path: Path) -> Dict[str, List[str]]:
-    if not path.exists():
-        return {}
-    data = load_json(path, {})
-    if not isinstance(data, dict):
-        raise UserError(f"Exceptions file must contain a JSON object: {path}")
-    return data
-
-
 def apply_niceness(nice_value: int) -> None:
     if nice_value <= 0:
         return
@@ -288,7 +278,6 @@ def analyze_paths(
     nice: int,
     cpu_percent: float,
     progress_every: int,
-    exceptions: Dict[str, List[str]],
     on_icon: Optional[Callable[[int, Path, Any], None]] = None,
 ) -> List[Any]:
     if not paths:
@@ -322,7 +311,7 @@ def analyze_paths(
 
     for index, path in enumerate(paths, start=1):
         icon_started = time.monotonic()
-        report = lint_icons.analyze_file(str(path), speed, exceptions)
+        report = lint_icons.analyze_file(str(path), speed)
         reports.append(report)
         if icon_from_report(report, path) is not None:
             problem_count += 1
@@ -480,16 +469,15 @@ def summarize_icons(icons: Iterable[Dict[str, Any]]) -> str:
     return ", ".join(f"{group}: {count}" for group, count in sorted(groups.items()))
 
 
-def common_paths(args: argparse.Namespace) -> Tuple[Path, Path, Path]:
+def common_paths(args: argparse.Namespace) -> Tuple[Path, Path]:
     return (
         resolve_path(args.json),
         resolve_path(args.svgs_dir),
-        resolve_path(args.exceptions),
     )
 
 
 def cmd_update(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, exceptions_path = common_paths(args)
+    data_path, svgs_dir = common_paths(args)
     data = load_data(data_path)
 
     paths = list_svgs(svgs_dir)
@@ -543,7 +531,6 @@ def cmd_update(args: argparse.Namespace) -> int:
         nice=args.nice,
         cpu_percent=args.cpu_percent,
         progress_every=args.progress_every,
-        exceptions=load_exceptions(exceptions_path),
     )
 
     for name, report in zip(selected, reports):
@@ -600,7 +587,7 @@ def cmd_update(args: argparse.Namespace) -> int:
 
 
 def cmd_full(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, exceptions_path = common_paths(args)
+    data_path, svgs_dir = common_paths(args)
     data = load_data(data_path)
 
     paths = list_svgs(svgs_dir)
@@ -724,7 +711,6 @@ def cmd_full(args: argparse.Namespace) -> int:
             nice=args.nice,
             cpu_percent=args.cpu_percent,
             progress_every=args.progress_every,
-            exceptions=load_exceptions(exceptions_path),
             on_icon=record,
         )
     except KeyboardInterrupt:
@@ -763,7 +749,7 @@ def cmd_full(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, _ = common_paths(args)
+    data_path, svgs_dir = common_paths(args)
     data = load_data(data_path)
 
     paths = list_svgs(svgs_dir)
@@ -797,11 +783,6 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
         "--svgs-dir",
         default=str(REPO_ROOT / "svgs"),
         help="Directory with source SVG files (default: svgs).",
-    )
-    parser.add_argument(
-        "--exceptions",
-        default=str(REPO_ROOT / "exceptions.json"),
-        help="Exceptions file passed to lint_icons (default: exceptions.json).",
     )
     parser.add_argument(
         "--nice",
