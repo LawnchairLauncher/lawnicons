@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-12-12T16:55:54Z",
+  "updated_at": "2026-12-13T07:21:34Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
-    "problem_icons": 951,
+    "problem_icons": 947,
     "groups": {
       "C02": 77,
       "C02C05": 9,
@@ -20,7 +20,7 @@
       "C02Q01Q03": 2,
       "C02Q03": 6,
       "C02Q04": 1,
-      "C03": 29,
+      "C03": 25,
       "C03C09": 4,
       "C03Q03": 1,
       "C05": 3,
@@ -3159,19 +3159,6 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
-      ]
-    },
-    {
-      "file": "douban.svg",
-      "group": "C03",
-      "problems": [
-        "C03"
-      ],
-      "feedback": [
-        "square icon size: 160×160 px"
-      ],
-      "problem_names": [
-        "Square icon size"
       ]
     },
     {
@@ -7729,19 +7716,6 @@
       ]
     },
     {
-      "file": "nextcloud_calendar.svg",
-      "group": "C03",
-      "problems": [
-        "C03"
-      ],
-      "feedback": [
-        "square icon size: 160×160 px"
-      ],
-      "problem_names": [
-        "Square icon size"
-      ]
-    },
-    {
       "file": "nextcloud_pantry.svg",
       "group": "C09",
       "problems": [
@@ -7871,19 +7845,6 @@
       "problem_names": [
         "Stroke weight jumps",
         "Density"
-      ]
-    },
-    {
-      "file": "notification_log.svg",
-      "group": "C03",
-      "problems": [
-        "C03"
-      ],
-      "feedback": [
-        "square icon size: 160×160 px"
-      ],
-      "problem_names": [
-        "Square icon size"
       ]
     },
     {
@@ -10287,19 +10248,6 @@
         "Icon size",
         "Stroke weight",
         "Fill"
-      ]
-    },
-    {
-      "file": "sony_external_monitor.svg",
-      "group": "C03",
-      "problems": [
-        "C03"
-      ],
-      "feedback": [
-        "square icon size: 160×160 px"
-      ],
-      "problem_names": [
-        "Square icon size"
       ]
     },
     {
@@ -23850,7 +23798,6 @@
       "docx_reader.svg",
       "dogo.svg",
       "dont_touch_the_spikes.svg",
-      "douban.svg",
       "download_navi.svg",
       "download_progress_plus_plus.svg",
       "download_twitter_videos.svg",
@@ -24183,7 +24130,6 @@
       "neo_launcher.svg",
       "neo_store.svg",
       "netflix.svg",
-      "nextcloud_calendar.svg",
       "nextcloud_pantry.svg",
       "nextcloud_photos.svg",
       "nextgen_mparivahan.svg",
@@ -24193,7 +24139,6 @@
       "nobitex.svg",
       "nonograms_katana.svg",
       "notebloc.svg",
-      "notification_log.svg",
       "nova_google_companion.svg",
       "nps.svg",
       "nulls_brawl.svg",
@@ -24374,7 +24319,6 @@
       "snaptube.svg",
       "softlist.svg",
       "sonic.svg",
-      "sony_external_monitor.svg",
       "sony_game_enhancer.svg",
       "sony_videography_pro.svg",
       "sound_meter.svg",
