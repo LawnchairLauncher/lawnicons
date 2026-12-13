@@ -18,9 +18,12 @@ APP_ID_RE = re.compile(
 )
 NUMBER_RE = re.compile(r"\d+")
 AWARD_RE = re.compile(
-    r"\+(\d+)\s+points\s+for\s+pr\s+(\d+)\s+with\s+(\d+)\s+(icons?|updates?)"
+    r"\+(\d+)\s+points\s+for\s+pr\s+(\d+)\s+with\s+(\d+)\s+(icons?/updates?|icons?|updates?)"
 )
-PR_TITLE_RE = re.compile(r"\+\s*(\d+)\s+(icons?|updates?)\b", re.IGNORECASE)
+PR_TITLE_RE = re.compile(
+    r"(?:\+\s*)?(?:(?:added|add|new)\s+)?(\d+)\s+(?:new\s+)?(icons?|updates?|adds?)(?:\s+added)?\b",
+    re.IGNORECASE,
+)
 COMPONENT_RE = re.compile(r'component="ComponentInfo\{([^}]+)\}"')
 HEADER_KEYS = ("earned", "spent", "balance")
 SECTIONS = ("spends", "fulfilled", "awards")
@@ -28,13 +31,17 @@ POINTS_PER_ICON = 5
 DEFAULT_REPO = "LawnchairLauncher/lawnicons"
 TEMPLATE_COMMENTS = {
     "spends": [
-        "# To spend points, add one line: appID weight",
-        "# Weight: 1, 2, 3, 4, 5 or a multiple of 5 for higher priority.",
-        "# Example: app.lawnchair.lawnicons/app.lawnchair.lawnicons.MainActivity 3",
         "# Balance is recalculated automatically.",
+        "# Points: 1, 2, 3, 4, 5 or a multiple of 5 for higher priority.",
+        "# Example: app.lawnchair.lawnicons/app.lawnchair.lawnicons.MainActivity 3",
+        "# To spend points, add app IDs below: appID points",
     ],
-    "fulfilled": [],
-    "awards": [],
+    "fulfilled": [
+        "# Filled automatically when the request is added to appfilter.xml",
+    ],
+    "awards": [
+        "# Filled automatically from merged PR titles",
+    ],
 }
 
 
@@ -130,8 +137,11 @@ def parse_awards(lines: list[str], start_line: int, comments: list[str]) -> list
             )
         points, pr, count = int(match.group(1)), int(match.group(2)), int(match.group(3))
         word = match.group(4).lower()
-        singular = word[:-1] if word.endswith("s") else word
-        noun = singular if count == 1 else singular + "s"
+        if "/" in word:
+            noun = word if count > 1 else "icon/update"
+        else:
+            singular = word[:-1] if word.endswith("s") else word
+            noun = singular if count == 1 else singular + "s"
         if points <= 0 or count <= 0:
             raise FormatError("points and count must be positive", line_number)
         if points != count * POINTS_PER_ICON:
@@ -270,17 +280,45 @@ def write_summary(
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+COUNT_VERBS = ("added", "add", "new")
+SKIP_VERBS = (
+    "fix", "fixed", "link", "linked", "remove", "removed",
+    "delete", "deleted", "revert", "reverted", "replace", "replaced",
+)
+
+
+def parse_pr_title_matches(title: str) -> list[tuple[int, int, str]]:
+    results = []
+    for match in PR_TITLE_RE.finditer(title):
+        prefix = title[: match.start()].rsplit(",", 1)[-1].lower()
+        verbs = list(re.finditer(
+            r"\b(?:" + "|".join((*COUNT_VERBS, *SKIP_VERBS)) + r")\b", prefix
+        ))
+        if verbs and verbs[-1].group(0) in SKIP_VERBS:
+            continue
+        count = int(match.group(1))
+        if count <= 0:
+            continue
+        word = match.group(2).lower()
+        singular = "icon" if word.startswith("add") else word[:-1] if word.endswith("s") else word
+        noun = singular if count == 1 else singular + "s"
+        results.append((count * POINTS_PER_ICON, count, noun))
+    return results
+
+
 def parse_pr_title(title: str) -> tuple[int, int, str] | None:
-    match = PR_TITLE_RE.search(title)
-    if not match:
+    matches = parse_pr_title_matches(title)
+    if not matches:
         return None
-    count = int(match.group(1))
-    if count <= 0:
-        return None
-    word = match.group(2).lower()
-    singular = word[:-1] if word.endswith("s") else word
-    noun = singular if count == 1 else singular + "s"
-    return count * POINTS_PER_ICON, count, noun
+    points = sum(item[0] for item in matches)
+    count = sum(item[1] for item in matches)
+    singulars = {item[2].rstrip("s") for item in matches}
+    if len(singulars) == 1:
+        singular = next(iter(singulars))
+        noun = singular if count == 1 else singular + "s"
+    else:
+        noun = "icon/update" if count == 1 else "icons/updates"
+    return points, count, noun
 
 
 def github_get(repo: str, path: str, token: str | None):
@@ -334,7 +372,7 @@ def credit_pull(
     number = pull["number"]
     award_info = parse_pr_title(pull.get("title") or "")
     if award_info is None:
-        print(f"PR #{number}: no '+X icons/updates' in title, skipping award")
+        print(f"PR #{number}: no counted icons/updates in title, skipping award")
         return
     if number in all_prs:
         print(f"PR #{number}: already credited to {all_prs[number]}, skipping award")
@@ -358,6 +396,14 @@ def appfilter_app_ids(appfilter_path: Path) -> set[str]:
     return set(COMPONENT_RE.findall(appfilter_path.read_text(encoding="utf-8")))
 
 
+def resolve_points_dir(root: Path) -> Path:
+    """Prefer contributors/, fall back to the legacy flat layout."""
+    nested = root / "contribution-points" / "contributors"
+    if any(nested.glob("*.txt")):
+        return nested
+    return root / "contribution-points"
+
+
 def load_contributors(points_dir: Path, errors: list[str]) -> list[ContributorFile]:
     contributors = []
     for path in sorted(points_dir.glob("*.txt")):
@@ -373,8 +419,8 @@ def main() -> int:
     parser.add_argument(
         "--root",
         type=Path,
-        default=Path(__file__).resolve().parent.parent,
-        help="repository root (default: parent of the scripts directory)",
+        default=Path(__file__).resolve().parents[2],
+        help="repository root (default: parent of the .github directory)",
     )
     parser.add_argument(
         "--check",
@@ -405,7 +451,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    points_dir = args.root / "contribution-points"
+    points_dir = resolve_points_dir(args.root)
     errors = []
     contributors = load_contributors(points_dir, errors)
     before = {contributor.login: contributor.header for contributor in contributors}
