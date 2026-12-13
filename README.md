@@ -20,7 +20,7 @@ Lawnicons is a free, community-driven, open-source icon pack built by the Lawnch
 
 In Lawnchair, you can enable themed icons under `Home Settings` → `General` → `Icon Style`.
 
-[Try Lawnchair](https://github.com/LawnchairLauncher/lawnchair#download) • [Leave feedback](https://forms.gle/DLiBCVUtLz99GJzH9) • [Home screens featuring Lawnicons](https://lawnicons-requests.vercel.app/?tab=homescreens) 
+[Try Lawnchair](https://github.com/LawnchairLauncher/lawnchair#download) • [Home screens featuring Lawnicons](https://lawnicons-requests.vercel.app/?tab=homescreens) 
 
 ## Download
 

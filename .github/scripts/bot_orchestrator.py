@@ -32,9 +32,12 @@ COMPONENT_RE = re.compile(r'component="(?:ComponentInfo[({])?([^}")]+)(?:[})])?"
 DUPLICATES_HEADING = "## Duplicates"
 SVGS_PREFIX = "svgs/"
 
-# Icon limits per PR
-MAX_ICONS = 5
-TRUSTED_CONTRIBUTORS = {"Agroqirax", "airon-main", "asrieldashie", "Hamster45105", "x9136"}
+# Icon and link limits per PR
+MAX_ICONS_UNTRUSTED = 5
+MAX_ICONS_TRUSTED = 10
+MAX_LINKS_TRUSTED = 10
+COLLABORATORS = {"x9136"}
+TRUSTED_CONTRIBUTORS = {"Agroqirax", "airon-main", "asrieldashie", "Hamster45105"}
 
 # (rule_id, outcome_id) -> spec line
 SPEC_BY_RULE_OUTCOME = {
@@ -42,23 +45,23 @@ SPEC_BY_RULE_OUTCOME = {
     ("C01", "MISSING"): "canvas: 192×192 px",
     ("C01", "MALFORMED"): "canvas: 192×192 px",
     ("C02", "WRONG_SIZE"): "icon size: 160 px (W or H, incl. stroke)",
-    ("C04", "SQUARE_TOO_BIG"): "square icon size: 154×154 px",
-    ("C05", "OPACITY"): "opacity: 100%",
-    ("C05", "FORBIDDEN_EFFECT"): "shadow or effect: none",
-    ("C06", "FORBIDDEN_WEIGHT"): "stroke: 12 px (core)",
-    ("C06", "NON_NUMERIC"): "stroke: 12 px (core)",
-    ("C06", "ONLY_THIN_STROKES"): "stroke: 12 px (core)",
-    ("C06", "MINIMAL_ICON"): "stroke: 12 px (core)",
-    ("C07", "NON_BLACK_STROKE"): "color: #000000",
-    ("C07", "IMPLICIT_FILL"): "fill: none",
-    ("C07", "UNAUTHORIZED_FILL"): "fill: none",
-    ("C07", "HAS_FILL"): "fill: none",
-    ("C08", "BAD_CAP"): "caps and joins: rounded",
-    ("C09", "BAD_JOIN"): "caps and joins: rounded",
-    ("C10", "UNROUNDED"): "90° corners: rounded (6+ px)",
+    ("C03", "SQUARE_TOO_BIG"): "square icon size: 154×154 px",
+    ("C04", "OPACITY"): "opacity: 100%",
+    ("C04", "FORBIDDEN_EFFECT"): "shadow or effect: none",
+    ("C05", "FORBIDDEN_WEIGHT"): "stroke: 12 px (core)",
+    ("C05", "NON_NUMERIC"): "stroke: 12 px (core)",
+    ("C05", "ONLY_THIN_STROKES"): "stroke: 12 px (core)",
+    ("C05", "MINIMAL_ICON"): "stroke: 12 px (core)",
+    ("C06", "NON_BLACK_STROKE"): "color: #000000",
+    ("C06", "IMPLICIT_FILL"): "fill: none",
+    ("C06", "UNAUTHORIZED_FILL"): "fill: none",
+    ("C06", "HAS_FILL"): "fill: none",
+    ("C07", "BAD_CAP"): "caps and joins: rounded",
+    ("C08", "BAD_JOIN"): "caps and joins: rounded",
+    ("C09", "UNROUNDED"): "90° corners: rounded (6+ px)",
     ("Q01", "STROKE_DIFF"): "adjacent strokes: avoid drastic changes",
     ("Q02", "BLACK_SPOT"): "black spots: minimal",
-    ("Q03", "LINES_TOO_CLOSE"): "density: min 8 px between lines",
+    ("Q03", "LINES_TOO_CLOSE"): "density: 8+ px between lines",
     ("Q04", "GEOMETRIC_OFF"): "alignment: optical, shape-aware",
     ("Q04", "OPTICAL_OFF"): "alignment: optical, shape-aware",
     ("O01", "TOO_LARGE"): "size: max 3 KB",
@@ -126,6 +129,14 @@ def parse_appfilter_additions(lines: list[str] | tuple[str, ...]) -> tuple[list[
         if component_match:
             app_ids.append(component_match.group(1))
     return drawables, app_ids
+
+
+def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
+    """Return (icons, links, updates) counts parsed from a PR title."""
+    icons = sum(int(x) for x in re.findall(r"\+?(\d+)\s*icons?", title, re.IGNORECASE))
+    links = sum(int(x) for x in re.findall(r"\+?(\d+)\s*links?", title, re.IGNORECASE))
+    updates = sum(int(x) for x in re.findall(r"\+?(\d+)\s*updates?", title, re.IGNORECASE))
+    return icons, links, updates
 
 
 def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str]]:
@@ -441,14 +452,18 @@ def append_duplicates_section(lines: list[str], duplicate_lines: list[str] | Non
 def build_comment_body(
     file_messages: dict[str, list[dict[str, str]]],
     duplicate_lines: list[str] | None = None,
+    links_only: bool = False,
 ) -> str:
     lines = []
     lines.append("Thanks for your contribution!\n")
-    lines.append("Please fix all common issues and ensure Lawnicons builds correctly.\n")
+    if links_only and not file_messages and not duplicate_lines:
+        lines.append("Please ensure Lawnicons builds correctly.\n")
+        lines.append(BOT_SIGNATURE)
+        return "\n".join(lines)
+
+    lines.append("Please fix all issues and ensure Lawnicons builds correctly.\n")
 
     if not file_messages:
-        lines.append("## Make sure you don't have any of these issues\n")
-        lines.append("![](https://raw.githubusercontent.com/LawnchairLauncher/lawnicons/refs/heads/develop/docs/images/common-issues-to-fix.png)\n")
         append_duplicates_section(lines, duplicate_lines)
         lines.append(BOT_SIGNATURE)
         return "\n".join(lines)
@@ -458,7 +473,14 @@ def build_comment_body(
     limit_msgs = file_messages.get("_limit", [])
     if limit_msgs:
         for m in limit_msgs:
-            lines.append(f"> [!WARNING]\n> {m['message']}\n")
+            msg = m.get("message", "").strip()
+            if not msg:
+                continue
+            msg_lines = msg.splitlines()
+            lines.append("> [!WARNING]")
+            lines.append("> **PR limits** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)")
+            lines.extend(f"> {line}" if line else ">" for line in msg_lines)
+            lines.append("")
 
     # Collect relevant spec lines for the rules that actually fired.
     relevant = []
@@ -481,7 +503,7 @@ def build_comment_body(
 
     if relevant:
         lines.append("> [!TIP]")
-        lines.append("> **Spec** [Full list](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#review-bot-specs)")
+        lines.append("> **Spec** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#review-bot-specs)")
         lines.append("> " + " • ".join(spec for _, spec in relevant))
         lines.append("")
 
@@ -522,11 +544,40 @@ def build_comment_body(
 
         lines.append("")  # Empty line between files
 
-    lines.append("## Make sure you don't have any of these issues\n")
-    lines.append("![](https://raw.githubusercontent.com/LawnchairLauncher/lawnicons/refs/heads/develop/docs/images/common-issues-to-fix.png)\n")
-
     append_duplicates_section(lines, duplicate_lines)
     lines.append(BOT_SIGNATURE)
+    return "\n".join(lines)
+
+
+def is_links_only_pr(title: str, icon_count: int) -> bool:
+    """True when the PR appears to contain only appfilter link additions."""
+    icons, links, updates = parse_pr_title_stats(title or "")
+    return links > 0 and icons == 0 and updates == 0 and icon_count == 0
+
+
+def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | None:
+    """Build a PR-scope warning based on the SVGs in the PR and its title."""
+    max_icons = MAX_ICONS_TRUSTED if is_trusted else MAX_ICONS_UNTRUSTED
+    max_links = MAX_LINKS_TRUSTED if is_trusted else 0
+    _, links, _ = parse_pr_title_stats(title or "")
+    over_icon_limit = icon_count > max_icons
+    over_link_limit = links > max_links
+
+    # Links-only PRs get a dedicated short message without warning.
+    if is_links_only_pr(title, icon_count):
+        return None
+
+    # Warning triggers on over-limit SVGs or links in the PR.
+    if not over_icon_limit and not over_link_limit:
+        return None
+
+    lines = []
+    # The icon-limit bullet is driven only by the actual SVG count in the PR.
+    if over_icon_limit:
+        lines.append(f"- Please keep no more than the {max_icons} icons you're most confident about in this PR.")
+    # Trusted contributors may mix a limited number of links with icon work.
+    if over_link_limit:
+        lines.append("- Put new links for existing icons in a separate PR.")
     return "\n".join(lines)
 
 
@@ -547,18 +598,26 @@ def publish_to_github(
     repo = g.get_repo(REPO_NAME)
     pr = repo.get_pull(PR_NUMBER)
 
-    # Enforce icon limit for non-trusted contributors
-    is_trusted = pr.user.login in TRUSTED_CONTRIBUTORS
-    if not is_trusted and icon_count > MAX_ICONS:
-        file_messages["_limit"] = [{
-            "message": "To keep reviews manageable, please keep no more than the 5 icons you're most confident about.",
-            "category": "Core",
-        }]
+    # Enforce PR-scope rules (icon count + links separation).
+    author_login = pr.user.login
+    is_collaborator = author_login in COLLABORATORS
+    is_trusted = author_login in TRUSTED_CONTRIBUTORS
+    if not is_collaborator:
+        limit_warning = build_limit_warning(getattr(pr, "title", "") or "", is_trusted, icon_count)
+        if limit_warning:
+            file_messages["_limit"] = [{
+                "message": limit_warning,
+                "category": "Core",
+            }]
 
     duplicate_lines = collect_duplicate_lines(repo, pr, changed_svg_names, changed_app_ids)
 
     bot_comment = find_bot_comment(pr)
-    comment_body = build_comment_body(file_messages, duplicate_lines)
+    comment_body = build_comment_body(
+        file_messages,
+        duplicate_lines,
+        links_only=is_links_only_pr(getattr(pr, "title", "") or "", icon_count),
+    )
 
     # Duplicate reports are informational: they must not affect the review label.
     has_errors = has_hard_errors(file_messages) or "_limit" in file_messages
