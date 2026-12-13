@@ -56,13 +56,12 @@ PREFIX_ORDER = {"C": 0, "Q": 1, "O": 2, "ERROR": 3}
 PROBLEM_NAMES = {
     "C01": "Canvas size",
     "C02": "Icon size",
-    "C03": "Outside content",
-    "C04": "Square icon size",
-    "C05": "Effects",
-    "C06": "Stroke weight",
-    "C08": "Rounded caps",
-    "C09": "Rounded joints",
-    "C10": "Rounded 90° corners",
+    "C03": "Square icon size",
+    "C04": "Effects",
+    "C05": "Stroke weight",
+    "C07": "Rounded caps",
+    "C08": "Rounded joints",
+    "C09": "Rounded 90° corners",
     "Q01": "Stroke weight jumps",
     "Q02": "Black spots",
     "Q03": "Density",
@@ -74,26 +73,26 @@ PROBLEM_NAMES = {
     "ERROR": "Lint error",
 }
 
-# C07 has two spec rows (Color / Fill) under one rule ID.
-C07_COLOR_OUTCOMES = {"NON_BLACK_STROKE"}
-C07_FILL_OUTCOMES = {"IMPLICIT_FILL", "UNAUTHORIZED_FILL", "HAS_FILL"}
+# C06 has two spec rows (Color / Fill) under one rule ID.
+C06_COLOR_OUTCOMES = {"NON_BLACK_STROKE"}
+C06_FILL_OUTCOMES = {"IMPLICIT_FILL", "UNAUTHORIZED_FILL", "HAS_FILL"}
 
 
 def problem_names_for_report(rules: List[str], outcomes_by_rule: Dict[str, Set[str]]) -> List[str]:
     names: List[str] = []
     for rule in rules:
-        if rule == "C07":
-            outcomes = outcomes_by_rule.get("C07", set())
-            if outcomes & C07_COLOR_OUTCOMES:
+        if rule == "C06":
+            outcomes = outcomes_by_rule.get("C06", set())
+            if outcomes & C06_COLOR_OUTCOMES:
                 names.append("Color")
-            if outcomes & C07_FILL_OUTCOMES or not (outcomes & C07_COLOR_OUTCOMES):
-                # Default to Fill when C07 is present but outcome kind is unknown.
-                if not (outcomes & C07_FILL_OUTCOMES) and (outcomes & C07_COLOR_OUTCOMES):
+            if outcomes & C06_FILL_OUTCOMES or not (outcomes & C06_COLOR_OUTCOMES):
+                # Default to Fill when C06 is present but outcome kind is unknown.
+                if not (outcomes & C06_FILL_OUTCOMES) and (outcomes & C06_COLOR_OUTCOMES):
                     pass
                 elif "Fill" not in names:
                     names.append("Fill")
             # If only color was detected, don't add Fill.
-            if (outcomes & C07_COLOR_OUTCOMES) and not (outcomes & C07_FILL_OUTCOMES):
+            if (outcomes & C06_COLOR_OUTCOMES) and not (outcomes & C06_FILL_OUTCOMES):
                 names = [n for n in names if n != "Fill"]
             continue
         names.append(PROBLEM_NAMES.get(rule, rule))
@@ -111,7 +110,7 @@ def problem_names_for_report(rules: List[str], outcomes_by_rule: Dict[str, Set[s
 def problem_names_from_feedback(problems: List[str], feedback: List[str]) -> List[str]:
     names: List[str] = []
     for rule in problems:
-        if rule == "C07":
+        if rule == "C06":
             has_color = any(isinstance(f, str) and f.lower().startswith("color:") for f in feedback)
             has_fill = any(isinstance(f, str) and (f.lower().startswith("fill:") or "fill:" in f.lower()) for f in feedback)
             if has_color:
@@ -252,15 +251,6 @@ def icon_from_report(report: Any, source: Path) -> Optional[Dict[str, Any]]:
     }
 
 
-def load_exceptions(path: Path) -> Dict[str, List[str]]:
-    if not path.exists():
-        return {}
-    data = load_json(path, {})
-    if not isinstance(data, dict):
-        raise UserError(f"Exceptions file must contain a JSON object: {path}")
-    return data
-
-
 def apply_niceness(nice_value: int) -> None:
     if nice_value <= 0:
         return
@@ -288,7 +278,6 @@ def analyze_paths(
     nice: int,
     cpu_percent: float,
     progress_every: int,
-    exceptions: Dict[str, List[str]],
     on_icon: Optional[Callable[[int, Path, Any], None]] = None,
 ) -> List[Any]:
     if not paths:
@@ -322,7 +311,7 @@ def analyze_paths(
 
     for index, path in enumerate(paths, start=1):
         icon_started = time.monotonic()
-        report = lint_icons.analyze_file(str(path), speed, exceptions)
+        report = lint_icons.analyze_file(str(path), speed)
         reports.append(report)
         if icon_from_report(report, path) is not None:
             problem_count += 1
@@ -354,7 +343,6 @@ def new_data() -> Dict[str, Any]:
         "version": DATA_VERSION,
         "updated_at": utc_now(),
         "criteria": CRITERIA,
-        "linter_sha256": "",
         "summary": {},
         "icons": [],
         "checked": {},
@@ -382,6 +370,7 @@ def load_data(path: Path) -> Dict[str, Any]:
         for key in ("first_seen", "last_seen", "last_checked"):
             icon.pop(key, None)
     data.pop("history", None)
+    data.pop("linter_sha256", None)
 
     checked = data.get("checked", {})
     if not isinstance(checked, dict):
@@ -470,15 +459,6 @@ def current_hashes(paths: Sequence[Path]) -> Dict[str, str]:
     return hashes
 
 
-def ensure_linter_compatible(data: Dict[str, Any], linter_sha256: str) -> None:
-    previous = data.get("linter_sha256")
-    if previous and previous != linter_sha256:
-        raise UserError(
-            "lint_icons.py changed since the last run. "
-            f"Run `full` locally to rebuild {DATA_FILE_NAME}."
-        )
-
-
 def summarize_icons(icons: Iterable[Dict[str, Any]]) -> str:
     groups: Dict[str, int] = {}
     for icon in icons:
@@ -489,21 +469,16 @@ def summarize_icons(icons: Iterable[Dict[str, Any]]) -> str:
     return ", ".join(f"{group}: {count}" for group, count in sorted(groups.items()))
 
 
-def common_paths(args: argparse.Namespace) -> Tuple[Path, Path, Path, Path]:
+def common_paths(args: argparse.Namespace) -> Tuple[Path, Path]:
     return (
         resolve_path(args.json),
         resolve_path(args.svgs_dir),
-        resolve_path(args.lint_script),
-        resolve_path(args.exceptions),
     )
 
 
 def cmd_update(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, lint_script, exceptions_path = common_paths(args)
+    data_path, svgs_dir = common_paths(args)
     data = load_data(data_path)
-
-    linter_sha256 = file_sha256(lint_script)
-    ensure_linter_compatible(data, linter_sha256)
 
     paths = list_svgs(svgs_dir)
     if not paths:
@@ -556,7 +531,6 @@ def cmd_update(args: argparse.Namespace) -> int:
         nice=args.nice,
         cpu_percent=args.cpu_percent,
         progress_every=args.progress_every,
-        exceptions=load_exceptions(exceptions_path),
     )
 
     for name, report in zip(selected, reports):
@@ -593,7 +567,6 @@ def cmd_update(args: argparse.Namespace) -> int:
     data["icons"] = list(icons.values())
     data["checked"] = checked
     data["recheck"] = {"remaining": remaining}
-    data["linter_sha256"] = linter_sha256
     set_summary(data, len(paths))
     save_data(data_path, data)
 
@@ -614,7 +587,7 @@ def cmd_update(args: argparse.Namespace) -> int:
 
 
 def cmd_full(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, lint_script, exceptions_path = common_paths(args)
+    data_path, svgs_dir = common_paths(args)
     data = load_data(data_path)
 
     paths = list_svgs(svgs_dir)
@@ -623,7 +596,6 @@ def cmd_full(args: argparse.Namespace) -> int:
     if len({path.name for path in paths}) != len(paths):
         raise UserError(f"Duplicate SVG filenames found in {svgs_dir}")
 
-    linter_sha256 = file_sha256(lint_script)
     hashes = current_hashes(paths)
     names = [path.name for path in paths]
     by_name = {path.name: path for path in paths}
@@ -642,8 +614,7 @@ def cmd_full(args: argparse.Namespace) -> int:
 
     summary = data.get("summary", {})
     resumable = (
-        data.get("linter_sha256") == linter_sha256
-        and summary.get("complete") is False
+        summary.get("complete") is False
         and isinstance(summary.get("last_file"), str)
     )
     try:
@@ -709,7 +680,6 @@ def cmd_full(args: argparse.Namespace) -> int:
 
     def save_partial() -> None:
         data["icons"] = list(icons.values())
-        data["linter_sha256"] = linter_sha256
         set_summary(
             data,
             len(paths),
@@ -741,7 +711,6 @@ def cmd_full(args: argparse.Namespace) -> int:
             nice=args.nice,
             cpu_percent=args.cpu_percent,
             progress_every=args.progress_every,
-            exceptions=load_exceptions(exceptions_path),
             on_icon=record,
         )
     except KeyboardInterrupt:
@@ -752,7 +721,6 @@ def cmd_full(args: argparse.Namespace) -> int:
     complete = coverage_complete and checked_count >= len(paths)
 
     data["icons"] = list(icons.values())
-    data["linter_sha256"] = linter_sha256
     data["recheck"] = {"remaining": [] if complete else data["recheck"]["remaining"]}
     set_summary(
         data,
@@ -781,14 +749,13 @@ def cmd_full(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    data_path, svgs_dir, lint_script, _ = common_paths(args)
+    data_path, svgs_dir = common_paths(args)
     data = load_data(data_path)
 
     paths = list_svgs(svgs_dir)
     hashes = current_hashes(paths)
     icons = icons_by_file(data)
     checked = data["checked"]
-    linter_sha256 = file_sha256(lint_script)
 
     changed = sorted(
         name for name, digest in hashes.items() if checked.get(name) != digest
@@ -802,8 +769,6 @@ def cmd_status(args: argparse.Namespace) -> int:
     print(f"New or modified icons pending: {len(changed)}")
     print(f"Deleted icons pending removal: {len(removed)}")
     print(f"Recheck queue remaining: {len(remaining)}")
-    if data.get("linter_sha256") not in (None, "", linter_sha256):
-        print("WARNING: lint_icons.py changed; run `full` locally.")
     print(summarize_icons(icons.values()))
     return 0
 
@@ -818,16 +783,6 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
         "--svgs-dir",
         default=str(REPO_ROOT / "svgs"),
         help="Directory with source SVG files (default: svgs).",
-    )
-    parser.add_argument(
-        "--lint-script",
-        default=str(REPO_ROOT / "lint_icons.py"),
-        help="Path to lint_icons.py, used for its SHA-256 fingerprint.",
-    )
-    parser.add_argument(
-        "--exceptions",
-        default=str(REPO_ROOT / "exceptions.json"),
-        help="Exceptions file passed to lint_icons (default: exceptions.json).",
     )
     parser.add_argument(
         "--nice",
