@@ -681,7 +681,68 @@ def _c07_number(value: Any, default: float = 0.0) -> float:
         return default
 
 
+# Segment sampling is cached per file.  svgelements' ``point()`` imports numpy
+# on every call, so repeated sampling of the same segment is disproportionately
+# expensive (especially when numpy is not installed).
+_C07_SEG_POINTS_CACHE: dict = {}
+_C07_COLLECT_CACHE: dict = {}
+_C09_SAMPLES_CACHE: dict = {}
+
+
+def _reset_segment_caches() -> None:
+    _C07_SEG_POINTS_CACHE.clear()
+    _C07_COLLECT_CACHE.clear()
+    _C09_SAMPLES_CACHE.clear()
+
+
+def _point_xy(p) -> tuple[float, float]:
+    if isinstance(p, tuple):
+        return p
+    try:
+        return (float(p.x), float(p.y))
+    except AttributeError:
+        return (float(p[0]), float(p[1]))
+
+
+def _seg_points_at(seg: Any, ts: list) -> list[tuple[float, float]]:
+    """Sample one segment at all ``ts`` with a single ``npoint`` call."""
+    npoint = getattr(seg, 'npoint', None)
+    if npoint is not None:
+        try:
+            raw = npoint(ts)
+        except Exception:
+            raw = None
+        if raw is not None:
+            try:
+                return [_point_xy(p) for p in raw]
+            except Exception:
+                pass
+
+    points = []
+    for t in ts:
+        try:
+            points.append(_point_xy(seg.point(t)))
+        except Exception:
+            return []
+    return points
+
+
+def _seg_samples(seg: Any, count: int) -> list[tuple[float, float]]:
+    return _seg_points_at(seg, [i / count for i in range(count + 1)])
+
+
+def _svgelements_segment(seg: Any) -> bool:
+    """Only cache real svgelements segments, not tiny local shims."""
+    return type(seg).__module__.startswith('svgelements')
+
+
 def _c07_seg_points(seg: Any) -> list[tuple[float, float, float]]:
+    cacheable = _svgelements_segment(seg)
+    if cacheable:
+        cached = _C07_SEG_POINTS_CACHE.get(id(seg))
+        if cached is not None:
+            return cached[1]
+
     # CubicBezier.length() is very slow in svgelements; the bbox is enough here.
     try:
         bbox = seg.bbox()
@@ -694,13 +755,11 @@ def _c07_seg_points(seg: Any) -> list[tuple[float, float, float]]:
             span = 0.0
 
     count = max(2, min(200, int(span / _C07_SAMPLE_STEP) + 1))
-    points = []
-    for i in range(count + 1):
-        try:
-            p = seg.point(i / count)
-        except Exception:
-            return []
-        points.append((float(p.x), float(p.y), i / count))
+    xy = _seg_samples(seg, count)
+    points = [(x, y, i / count) for i, (x, y) in enumerate(xy)]
+
+    if cacheable:
+        _C07_SEG_POINTS_CACHE[id(seg)] = (seg, points)
     return points
 
 
@@ -716,6 +775,11 @@ def _c07_make_seg(sid: int, points: list, sw: float,
 
 def _c07_collect(el: Any, owner: int) -> tuple[list, list]:
     """Collect free ends and sampled strokes for one SVG element."""
+    cache_key = (id(el), owner)
+    cached = _C07_COLLECT_CACHE.get(cache_key)
+    if cached is not None:
+        return cached[1], cached[2]
+
     ends: list = []
     segments: list = []
     values = getattr(el, 'values', {}) or {}
@@ -784,6 +848,7 @@ def _c07_collect(el: Any, owner: int) -> tuple[list, list]:
             sid = owner * 1000000
             segments.append(_c07_make_seg(sid, points, sw, True, True))
 
+    _C07_COLLECT_CACHE[cache_key] = (el, ends, segments)
     return ends, segments
 
 
@@ -934,14 +999,8 @@ _C08_COVER_MARGIN = 0.0
 def _c08_dense_points(seg: Any) -> list[tuple[float, float, float]]:
     # Sample very close to both ends to get an accurate tangent at the join.
     ts = (0.0, 0.002, 0.02, 0.2, 0.5, 0.8, 0.98, 0.998, 1.0)
-    points = []
-    for t in ts:
-        try:
-            p = seg.point(t)
-        except Exception:
-            return []
-        points.append((float(p.x), float(p.y), t))
-    return points
+    xy = _seg_points_at(seg, list(ts))
+    return [(x, y, t) for (x, y), t in zip(xy, ts)]
 
 
 def _c08_tangent(points: list, at_start: bool) -> Optional[tuple[float, float]]:
@@ -1185,18 +1244,21 @@ class _C09LineSegment:
 
 
 def _c09_xy(p):
-    if isinstance(p, tuple):
-        return p
-    return (float(p.x), float(p.y))
+    return _point_xy(p)
 
 
 def _c09_samples(seg, count=48):
-    points = []
-    for i in range(count + 1):
-        try:
-            points.append(_c09_xy(seg.point(i / count)))
-        except Exception:
-            return []
+    cacheable = _svgelements_segment(seg)
+    cache_key = (id(seg), count)
+    if cacheable:
+        cached = _C09_SAMPLES_CACHE.get(cache_key)
+        if cached is not None:
+            return cached[1]
+
+    points = _seg_samples(seg, count)
+
+    if cacheable:
+        _C09_SAMPLES_CACHE[cache_key] = (seg, points)
     return points
 
 
@@ -2255,6 +2317,8 @@ _Q03_SLIVER_MIN_CELLS = 6  # cells: ignore single-cell raster notches
 _Q03_ENABLED_STAGES = {0, 1, 2, 3, 4}
 _Q03_DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1),
              (-1, 0), (-1, -1), (0, -1), (1, -1)]
+# Horizontal and vertical gaps are the most common; check them first.
+_Q03_AXIS_ORDER = (0, 2, 1, 3)
 _Q03_H = _Q03_MIN_RADIUS_CELLS
 _Q03_BASE = [-_Q03_H + 2 * _Q03_H * i / 8 for i in range(9)]
 
@@ -2262,7 +2326,6 @@ _Q03_BASE = [-_Q03_H + 2 * _Q03_H * i / 8 for i in range(9)]
 # Eight grid rays cover every direction up to 22.5 degrees; their crossing
 # distances are at most 1/cos(22.5 deg) times the perpendicular gap.
 _Q03_OPPOSITE_SUM = 2 * _Q03_MIN_RADIUS_CELLS + 2
-_Q03_OPPOSITE_LIMIT = _Q03_OPPOSITE_SUM + 4
 
 
 def _q03_build_fit_tables():
@@ -2304,36 +2367,52 @@ def _q03_chebyshev_to_ink(mask: bytearray) -> list:
         row = y * width
         for x in range(width):
             i = row + x
+            if mask[i]:
+                continue
             best = dist[i]
-            if x and dist[i - 1] < inf and dist[i - 1] + 1 < best:
-                best = dist[i - 1] + 1
+            if x:
+                v = dist[i - 1] + 1
+                if v < best:
+                    best = v
             if y:
                 up = i - width
-                if dist[up] < inf and dist[up] + 1 < best:
-                    best = dist[up] + 1
-                if x and dist[up - 1] < inf and dist[up - 1] + 1 < best:
-                    best = dist[up - 1] + 1
-                if x < width - 1 and dist[up + 1] < inf and dist[up + 1] + 1 < best:
-                    best = dist[up + 1] + 1
-            dist[i] = best if best < inf else inf
+                v = dist[up] + 1
+                if v < best:
+                    best = v
+                if x:
+                    v = dist[up - 1] + 1
+                    if v < best:
+                        best = v
+                if x < width - 1:
+                    v = dist[up + 1] + 1
+                    if v < best:
+                        best = v
+            dist[i] = best
     for y in range(width - 1, -1, -1):
         row = y * width
         for x in range(width - 1, -1, -1):
             i = row + x
-            if dist[i] == 0:
+            if mask[i]:
                 continue
             best = dist[i]
-            if x < width - 1 and dist[i + 1] < inf and dist[i + 1] + 1 < best:
-                best = dist[i + 1] + 1
+            if x < width - 1:
+                v = dist[i + 1] + 1
+                if v < best:
+                    best = v
             if y < width - 1:
                 down = i + width
-                if dist[down] < inf and dist[down] + 1 < best:
-                    best = dist[down] + 1
-                if x and dist[down - 1] < inf and dist[down - 1] + 1 < best:
-                    best = dist[down - 1] + 1
-                if x < width - 1 and dist[down + 1] < inf and dist[down + 1] + 1 < best:
-                    best = dist[down + 1] + 1
-            dist[i] = best if best < inf else inf
+                v = dist[down] + 1
+                if v < best:
+                    best = v
+                if x:
+                    v = dist[down - 1] + 1
+                    if v < best:
+                        best = v
+                if x < width - 1:
+                    v = dist[down + 1] + 1
+                    if v < best:
+                        best = v
+            dist[i] = best
     return dist
 
 
@@ -2394,18 +2473,6 @@ def _q03_cluster_peaks(peaks: list) -> list:
     return clusters
 
 
-def _q03_ray_ink(mask: bytearray, x: int, y: int,
-                 dx: int, dy: int, limit: int) -> int | None:
-    """Distance from (x,y) to the first ink cell along one grid ray."""
-    for radius in range(1, limit + 1):
-        px, py = x + dx * radius, y + dy * radius
-        if not (0 <= px < _Q03_W and 0 <= py < _Q03_W):
-            return None
-        if mask[py * _Q03_W + px]:
-            return radius
-    return None
-
-
 def _q03_ray_label(mask: bytearray, ids: list, x: int, y: int,
                    dx: int, dy: int, limit: int):
     """Nearest ink component and distance along one grid ray."""
@@ -2419,35 +2486,22 @@ def _q03_ray_label(mask: bytearray, ids: list, x: int, y: int,
     return None
 
 
-def _q03_opposite_gap(mask: bytearray, x: int, y: int) -> int | None:
-    """Smallest ink-to-ink distance across (x,y) along opposite grid rays."""
-    best = None
-    for i in range(4):
-        near = _q03_ray_ink(mask, x, y, *_Q03_DIRS[i], _Q03_OPPOSITE_LIMIT)
-        far = _q03_ray_ink(mask, x, y, *_Q03_DIRS[i + 4], _Q03_OPPOSITE_LIMIT)
-        if near is None or far is None:
-            continue
-        total = near + far
-        if best is None or total < best:
-            best = total
-    return best
+def _q03_has_short_opposite_gap(mask: bytearray, x: int, y: int,
+                                d: int = 1) -> bool:
+    """True when opposite rays hit ink within the minimum-clearance budget.
 
-
-def _q03_has_short_opposite_gap(mask: bytearray, x: int, y: int) -> bool:
-    """Fast boolean version of ``_q03_opposite_gap`` for the stage-0 filter.
-
-    Returns True iff some opposite ray pair reaches ink within
-    ``_Q03_OPPOSITE_SUM`` cells.  Rays are capped as soon as the remaining
-    budget cannot produce a qualifying pair, and the first qualifying axis
-    wins, so the returned boolean is identical to
-    ``gap is not None and gap <= _Q03_OPPOSITE_SUM``.
+    ``d`` is the Chebyshev distance to the nearest ink cell, so no ray can hit
+    ink earlier and the scan starts there.
     """
     width = _Q03_W
     limit = _Q03_OPPOSITE_SUM
-    for i in range(4):
+    start = max(1, int(d))
+    if start >= limit:
+        return False
+    for i in _Q03_AXIS_ORDER:
         dx, dy = _Q03_DIRS[i]
         near = None
-        for radius in range(1, limit):
+        for radius in range(start, limit):
             px, py = x + dx * radius, y + dy * radius
             if not (0 <= px < width and 0 <= py < width):
                 break
@@ -2457,13 +2511,79 @@ def _q03_has_short_opposite_gap(mask: bytearray, x: int, y: int) -> bool:
         if near is None:
             continue
         ex, ey = _Q03_DIRS[i + 4]
-        for radius in range(1, limit - near + 1):
+        for radius in range(start, limit - near + 1):
             px, py = x + ex * radius, y + ey * radius
             if not (0 <= px < width and 0 <= py < width):
                 break
             if mask[py * width + px]:
                 return True
     return False
+
+
+def _q03_short_gap_map(mask: bytearray) -> bytearray:
+    """Mark white cells that sit between ink less than a min-clearance apart.
+
+    Equivalent to probing every cell with opposite rays, but computed in linear
+    time: along each of the four grid axes the ink-to-ink distance is constant
+    between two consecutive ink cells, so the gaps only need to be walked once.
+    """
+    width = _Q03_W
+    limit = _Q03_OPPOSITE_SUM
+    short = bytearray(width * width)
+    one = b'\x01'
+
+    # Axis (1, 0): horizontal.
+    last = [-1] * width
+    for y in range(width):
+        row = y * width
+        for x in range(width):
+            if mask[row + x]:
+                px = last[y]
+                if px >= 0 and x - px <= limit:
+                    short[row + px + 1: row + x] = one * (x - px - 1)
+                last[y] = x
+
+    # Axis (0, 1): vertical.
+    last = [-1] * width
+    for x in range(width):
+        for y in range(width):
+            if mask[y * width + x]:
+                py = last[x]
+                if py >= 0 and y - py <= limit:
+                    for yy in range(py + 1, y):
+                        short[yy * width + x] = 1
+                last[x] = y
+
+    size = 2 * width - 1
+
+    # Axis (1, 1): main diagonal.
+    last = [-1] * size
+    for y in range(width):
+        row = y * width
+        for x in range(width):
+            if mask[row + x]:
+                key = y - x + (width - 1)
+                px = last[key]
+                if px >= 0 and x - px <= limit:
+                    dy = y - x
+                    for xx in range(px + 1, x):
+                        short[(xx + dy) * width + xx] = 1
+                last[key] = x
+
+    # Axis (-1, 1): anti-diagonal.
+    last = [-1] * size
+    for y in range(width):
+        row = y * width
+        for x in range(width - 1, -1, -1):
+            if mask[row + x]:
+                key = x + y
+                px = last[key]
+                if px >= 0 and px - x <= limit:
+                    for xx in range(x + 1, px):
+                        short[(key - xx) * width + xx] = 1
+                last[key] = x
+
+    return short
 
 
 def _q03_cluster_candidates(cells: list) -> list:
@@ -2698,18 +2818,28 @@ def _q03_guaranteed_cells(mask: bytearray, dist: list, stop_early: bool):
     """White cells that provably sit between ink less than 8 px apart."""
     width = _Q03_W
     min_radius = _Q03_MIN_RADIUS_CELLS
-    has_short_gap = _q03_has_short_opposite_gap
+
+    if stop_early:
+        # Usually the first few rows already contain a candidate, so probing
+        # cells directly is cheaper than building the full gap map.
+        for y in range(width):
+            row = y * width
+            for x in range(width):
+                i = row + x
+                if mask[i] or dist[i] > min_radius:
+                    continue
+                if _q03_has_short_opposite_gap(mask, x, y, dist[i]):
+                    return [(x, y, dist[i])]
+        return []
+
+    short = _q03_short_gap_map(mask)
     cells = []
     for y in range(width):
         row = y * width
         for x in range(width):
             i = row + x
-            if mask[i] or dist[i] > min_radius:
+            if mask[i] or dist[i] > min_radius or not short[i]:
                 continue
-            if not has_short_gap(mask, x, y):
-                continue
-            if stop_early:
-                return [(x, y, dist[i])]
             cells.append((x, y, dist[i]))
     return cells
 
@@ -3315,6 +3445,7 @@ def analyze_file(filepath_str: str, max_speed: Speed,
     report = FileReport(filepath_str)
     filename = path.name
     t_file_start = time.perf_counter()
+    _reset_segment_caches()
 
     # 1. Load context
     try:
