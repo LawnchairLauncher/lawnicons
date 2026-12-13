@@ -5,7 +5,9 @@
 
 Please read these guidelines carefully to avoid rework. The goal is to create high-quality icons that represent their apps, even if it means redesigning from scratch. Prioritize quality over exact reproduction, and make it pixel-perfect.
 
-The contributors who laid the foundations: [GrabsterTV](https://github.com/Grabstertv) and [Chefski](https://github.com/Chefski).
+To add icons, you should be able to create an SVG in a vector graphics editor, open a PR on GitHub, and follow this design guidelines.
+
+[Contributing icons](https://github.com/LawnchairLauncher/lawnicons/blob/develop/CONTRIBUTING.md#contributing-icons) • [Lawnicons dashboard](https://lawnicons-requests.vercel.app/) • [Icon reviews](#icon-reviews)
 
 ## Naming
 
@@ -30,10 +32,12 @@ Repeat the app name, using `a–z`, `0–9`, and `_` for spaces. Insert `_` befo
 
 ## Fundamentals
 
-The best way to learn the design guidelines is to read them through once, then refer back to each point as you work on each icon.
-
 > [!TIP]
 > [View on YouTube](https://youtu.be/XO-5IwowonQ)
+
+The best way to learn the design guidelines is to read them through once, then refer back to each point as you work on each icon.
+
+The contributors who laid the foundations: [GrabsterTV](https://github.com/Grabstertv) and [Chefski](https://github.com/Chefski).
 
 ### 1 Canvas
 
@@ -115,32 +119,75 @@ Tips: move lines further apart or combine into one, and enlarge original icons t
 
 Icons should be centered, but shape-aware. Align them to the optical center as much as possible within the icon content area. The optical aligment is where your icon looks and feels centered.
 
-### 5 Text icons
+## Special cases
 
-<img src="images/quality-5-text-icons.png" alt="5 Text icons" height="200" />
+### 1 Text icons
+
+<img src="images/special-cases-1-text-icons.png" alt="1 Text icons" height="200" />
 
 Text longer than `3` letters in `1` line usually doesn’t fit the Lawnicons style. Apps and games with text icons often need to be studied in order to create a recognizable Lawnicons-style icon.
 
 If you want to keep only a text, then it should be of high quality and occupy at least `¹⁄₃` of the icon content area.
 
-### 6 Complex icons
+### 2 Complex icons
 
-<img src="images/quality-6-complex-icons.png" alt="6 Complex icons" height="200" />
+<img src="images/special-cases-2-complex-icons.png" alt="2 Complex icons" height="200" />
 
 First, try to make a complex icon based on the original. When it’s clear that the original icon can’t be conveyed in the Lawnicons style, you need to study the visual part of an app or a game. Whatever you come to, the result should be at least logical and high-quality.
 
 Recognition sources: branding guidelines, UI or gameplay, website favicons, in-app icons, essence of an app or game, and a combination of recognizable features with your own ideas.
 
-### 7 Version badges
+### 3 Version badges
 
-<img src="images/quality-7-version-badges.png" alt="7 Version badges" height="200" />
+<img src="images/special-cases-3-version-badges.png" alt="3 Version badges" height="200" />
 
 Use one of our version badges to highlight a separate version of an app. For instance, it could be nightly builds or paid apps with a free one available. Keep in mind that cases such as Opera Mini or Firefox Klar are different.
 
 Tips: cut lines around the badge, place it in the lower right corner when possible, and don't shift icons for it.
 
-### 8 Minimal generic icons
+### 4 Minimal generic icons
 
-<img src="images/quality-8-minimal-generic-icons.png" alt="8 Minimal icons" height="200" />
+<img src="images/special-cases-4-minimal-generic-icons.png" alt="4 Minimal icons" height="200" />
 
 Minimal generic icons need distinctive features to aid recognition.
+
+## Icon reviews
+
+### Process
+
+1. The review bot gives feedback. Please fix all bot findings.
+2. Once the bot has nothing left to flag, a maintainer will review the icons for quality.
+3. Icons get added to Lawnicons when all issues are resolved. PRs with long-ignored issues are closed automatically.
+
+### Icon PR limits
+
+| Role | Icons per PR | Links per PR | Review priority |
+|---|---|---|---|
+| **Contributor** | 1–5 | In a separate PR | Medium |
+| **Trusted contributor** | 1–10 | 1–10 (11+ – all in a separate PR) | High |
+
+Follow the limits to keep reviews manageable. Contributors move up to trusted contributors when most icons in their PRs are flawless from the start.
+
+## Review bot specs
+
+| ID | Rule | Spec |
+|---|---|---|
+| C01 | Canvas size | canvas: 192×192 px |
+| C02 | Icon size | icon size: 160 px (W or H, incl. stroke) |
+| C03 | Square icon size | square icon size: 154×154 px |
+| C04 | Effects | opacity: 100% |
+| C04 | Effects | shadow or effect: none |
+| C05 | Stroke weight | stroke: 12 px (core) |
+| C06 | Color | color: #000000 |
+| C06 | Fill | fill: none |
+| C07 | Rounded caps | caps: rounded |
+| C08 | Rounded joints | joins: rounded |
+| C09 | Rounded 90° corners | 90° corners: rounded (6+ px) |
+| Q01 | Stroke weight jumps | stroke weight jumps: none |
+| Q02 | Black spots | black spots: minimal |
+| Q03 | Density | density: 8+ px between lines |
+| Q04 | Alignment | alignment: optical, shape-aware |
+| O01 | SVG size | size: max 3 KB |
+| NR01 | Orphaned file | naming: declared in appfilter.xml |
+| NR02 | Missing file | naming: file exists |
+| NR03 | Naming mismatch | naming: filename matches app |
