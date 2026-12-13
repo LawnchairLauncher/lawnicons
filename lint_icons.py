@@ -308,6 +308,13 @@ def rule_square_size(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
     if abs(total_w - total_h) > 3:
         return []
 
+    # A square icon is never wider than it is tall.  Landscape icons (e.g. a
+    # monitor or a wide speech bubble) are abstract icons whose 160 px max side
+    # is already validated by C02.  The 1 px tolerance absorbs floating-point
+    # noise in the visual dimensions.
+    if total_w - total_h > 1:
+        return []
+
     bbox = svg.bbox()
     if not bbox:
         return []
@@ -334,29 +341,34 @@ def rule_square_size(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
         if sw == 0:
             continue
 
-        for seg in el:
-            if seg.start is None or seg.end is None:
-                continue
+        for subpath, subpath_closed in _path_subpaths(el):
+            for seg in subpath:
+                if seg.start is None or seg.end is None:
+                    continue
 
-            x1, y1 = seg.start.x, seg.start.y
-            x2, y2 = seg.end.x, seg.end.y
-            seg_len = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5
+                x1, y1 = seg.start.x, seg.start.y
+                x2, y2 = seg.end.x, seg.end.y
+                seg_len = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5
 
-            if abs(y1 - y2) < 2:
-                if abs(y1 - bbox[1]) < 5 and 'top' not in sides_found:
-                    total_fill += (bw + sw) if seg_len >= 0.9 * bw else (seg_len + sw)
-                    sides_found.add('top')
-                elif abs(y1 - bbox[3]) < 5 and 'bottom' not in sides_found:
-                    total_fill += (bw + sw) if seg_len >= 0.9 * bw else (seg_len + sw)
-                    sides_found.add('bottom')
+                # Credit a near-full side as the whole side only for closed
+                # outlines: there, the missing part is covered by rounded
+                # corners.  A free-standing line (e.g. the top line of douban)
+                # has no corners to fill the gap.
+                if abs(y1 - y2) < 2:
+                    if abs(y1 - bbox[1]) < 5 and 'top' not in sides_found:
+                        total_fill += (bw + sw) if subpath_closed and seg_len >= 0.9 * bw else (seg_len + sw)
+                        sides_found.add('top')
+                    elif abs(y1 - bbox[3]) < 5 and 'bottom' not in sides_found:
+                        total_fill += (bw + sw) if subpath_closed and seg_len >= 0.9 * bw else (seg_len + sw)
+                        sides_found.add('bottom')
 
-            if abs(x1 - x2) < 2:
-                if abs(x1 - bbox[0]) < 5 and 'left' not in sides_found:
-                    total_fill += (bh + sw) if seg_len >= 0.9 * bh else (seg_len + sw)
-                    sides_found.add('left')
-                elif abs(x1 - bbox[2]) < 5 and 'right' not in sides_found:
-                    total_fill += (bh + sw) if seg_len >= 0.9 * bh else (seg_len + sw)
-                    sides_found.add('right')
+                if abs(x1 - x2) < 2:
+                    if abs(x1 - bbox[0]) < 5 and 'left' not in sides_found:
+                        total_fill += (bh + sw) if subpath_closed and seg_len >= 0.9 * bh else (seg_len + sw)
+                        sides_found.add('left')
+                    elif abs(x1 - bbox[2]) < 5 and 'right' not in sides_found:
+                        total_fill += (bh + sw) if subpath_closed and seg_len >= 0.9 * bh else (seg_len + sw)
+                        sides_found.add('right')
 
     pct = total_fill / perimeter * 100
     if pct >= 50:
