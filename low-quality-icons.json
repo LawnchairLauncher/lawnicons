@@ -1,43 +1,43 @@
 {
   "version": 1,
-  "updated_at": "2026-12-10T05:04:48Z",
+  "updated_at": "2026-12-13T07:21:34Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
-    "problem_icons": 958,
+    "problem_icons": 947,
     "groups": {
-      "C02": 81,
-      "C02C06": 5,
-      "C02C06C07": 3,
-      "C02C06C10Q03": 1,
-      "C02C06Q03": 4,
-      "C02C06Q03O01": 1,
-      "C02C07Q01": 1,
-      "C02C09": 1,
-      "C02C10": 9,
+      "C02": 77,
+      "C02C05": 9,
+      "C02C05C06": 3,
+      "C02C05C09Q03": 1,
+      "C02C05Q03": 4,
+      "C02C05Q03O01": 1,
+      "C02C06Q01": 1,
+      "C02C08": 1,
+      "C02C09": 9,
       "C02Q01": 2,
       "C02Q01Q03": 2,
       "C02Q03": 6,
       "C02Q04": 1,
-      "C04": 29,
-      "C04C10": 4,
-      "C04Q03": 1,
-      "C06": 10,
-      "C06C07C10O01": 1,
-      "C06C07Q03": 5,
-      "C06C10": 3,
-      "C06C10Q03": 3,
-      "C06Q03": 12,
-      "C06Q03O01": 2,
-      "C07": 1,
-      "C07C10": 1,
-      "C07Q03": 1,
-      "C10": 441,
-      "C10Q01": 5,
-      "C10Q01Q03": 2,
-      "C10Q03": 16,
-      "C10Q04": 7,
+      "C03": 25,
+      "C03C09": 4,
+      "C03Q03": 1,
+      "C05": 3,
+      "C05C06C09O01": 1,
+      "C05C06Q03": 5,
+      "C05C09": 3,
+      "C05C09Q03": 3,
+      "C05Q03": 12,
+      "C05Q03O01": 2,
+      "C06": 1,
+      "C06C09": 1,
+      "C06Q03": 1,
+      "C09": 441,
+      "C09Q01": 5,
+      "C09Q01Q03": 2,
+      "C09Q03": 16,
+      "C09Q04": 7,
       "O01": 2,
       "Q01": 75,
       "Q01Q02": 1,
@@ -53,9 +53,9 @@
   "icons": [
     {
       "file": "_10.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -66,9 +66,9 @@
     },
     {
       "file": "_17track.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -79,9 +79,9 @@
     },
     {
       "file": "_1dm.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -92,9 +92,9 @@
     },
     {
       "file": "_1dm_plus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -105,9 +105,9 @@
     },
     {
       "file": "_433.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -118,9 +118,9 @@
     },
     {
       "file": "_4k_wallpapers.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -131,9 +131,9 @@
     },
     {
       "file": "_4pda.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -147,9 +147,9 @@
     },
     {
       "file": "_5_minute_journal.svg",
-      "group": "C06",
+      "group": "C05",
       "problems": [
-        "C06"
+        "C05"
       ],
       "feedback": [
         "stroke: 6/8px only not allowed"
@@ -160,9 +160,9 @@
     },
     {
       "file": "_7plus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -212,9 +212,9 @@
     },
     {
       "file": "aarogya_setu.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -225,9 +225,9 @@
     },
     {
       "file": "abn_amro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -251,9 +251,9 @@
     },
     {
       "file": "accessibility_scanner.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -264,9 +264,9 @@
     },
     {
       "file": "acode.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -277,10 +277,10 @@
     },
     {
       "file": "action_blocks.svg",
-      "group": "C04C10",
+      "group": "C03C09",
       "problems": [
-        "C04",
-        "C10"
+        "C03",
+        "C09"
       ],
       "feedback": [
         "square icon size: 160×160 px",
@@ -293,9 +293,9 @@
     },
     {
       "file": "activity_manager.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -306,9 +306,9 @@
     },
     {
       "file": "adguard_home_manager.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -319,9 +319,9 @@
     },
     {
       "file": "adidas.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -332,10 +332,10 @@
     },
     {
       "file": "adidas_running.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 159.9×109 px",
@@ -390,9 +390,9 @@
     },
     {
       "file": "afwall_plus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -429,9 +429,9 @@
     },
     {
       "file": "airmessage.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -442,9 +442,9 @@
     },
     {
       "file": "akakce.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -507,9 +507,9 @@
     },
     {
       "file": "alertswiss.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -559,9 +559,9 @@
     },
     {
       "file": "all_video_downloader.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -585,10 +585,10 @@
     },
     {
       "file": "altos_odyssey.svg",
-      "group": "C06C07Q03",
+      "group": "C05C06Q03",
       "problems": [
+        "C05",
         "C06",
-        "C07",
         "Q03"
       ],
       "feedback": [
@@ -643,9 +643,9 @@
     },
     {
       "file": "android_code_studio.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -669,11 +669,11 @@
     },
     {
       "file": "androtainer.svg",
-      "group": "C06C07C10O01",
+      "group": "C05C06C09O01",
       "problems": [
+        "C05",
         "C06",
-        "C07",
-        "C10",
+        "C09",
         "O01"
       ],
       "feedback": [
@@ -691,9 +691,9 @@
     },
     {
       "file": "angry_birds_journey.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -707,9 +707,9 @@
     },
     {
       "file": "animiru.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -749,11 +749,11 @@
     },
     {
       "file": "antutu_benchmark.svg",
-      "group": "C02C06C07",
+      "group": "C02C05C06",
       "problems": [
         "C02",
-        "C06",
-        "C07"
+        "C05",
+        "C06"
       ],
       "feedback": [
         "icon size: 151.4×146.9 px",
@@ -768,9 +768,9 @@
     },
     {
       "file": "any_do.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -781,9 +781,9 @@
     },
     {
       "file": "anydesk.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -833,9 +833,9 @@
     },
     {
       "file": "apk_installer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -846,9 +846,9 @@
     },
     {
       "file": "apkmirror.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -872,9 +872,9 @@
     },
     {
       "file": "app_box.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -885,9 +885,9 @@
     },
     {
       "file": "app_ops.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -924,9 +924,9 @@
     },
     {
       "file": "appnotifier.svg",
-      "group": "C10Q04",
+      "group": "C09Q04",
       "problems": [
-        "C10",
+        "C09",
         "Q04"
       ],
       "feedback": [
@@ -940,9 +940,9 @@
     },
     {
       "file": "appshare.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -966,9 +966,9 @@
     },
     {
       "file": "appverifier.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -992,9 +992,9 @@
     },
     {
       "file": "aris_hacker_launcher.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1018,9 +1018,9 @@
     },
     {
       "file": "at_and_t_personal_cloud.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1044,9 +1044,9 @@
     },
     {
       "file": "au_boulot_a_velo.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1070,16 +1070,16 @@
     },
     {
       "file": "audubon_bird_guide.svg",
-      "group": "C02C06C07",
+      "group": "C02C05C06",
       "problems": [
         "C02",
-        "C06",
-        "C07"
+        "C05",
+        "C06"
       ],
       "feedback": [
         "icon size: 152.6×128.1 px",
-        "stroke: 1.587 px",
-        "fill: yes"
+        "fill: yes",
+        "stroke: 1.587, 2.11667, 3.175 px"
       ],
       "problem_names": [
         "Icon size",
@@ -1116,9 +1116,9 @@
     },
     {
       "file": "autobusu_bilietai.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1129,9 +1129,9 @@
     },
     {
       "file": "autoinput.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1142,9 +1142,9 @@
     },
     {
       "file": "automation.svg",
-      "group": "C06",
+      "group": "C05",
       "problems": [
-        "C06"
+        "C05"
       ],
       "feedback": [
         "stroke: 6/8px only not allowed"
@@ -1249,9 +1249,9 @@
     },
     {
       "file": "back_market.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1275,9 +1275,9 @@
     },
     {
       "file": "backgrounds.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -1288,9 +1288,9 @@
     },
     {
       "file": "badminton_league.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1301,9 +1301,9 @@
     },
     {
       "file": "bale.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1327,9 +1327,9 @@
     },
     {
       "file": "bank_asia.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1353,9 +1353,9 @@
     },
     {
       "file": "banking4.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1379,9 +1379,9 @@
     },
     {
       "file": "bbc_sounds.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -1434,9 +1434,9 @@
     },
     {
       "file": "be_u.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1460,9 +1460,9 @@
     },
     {
       "file": "been.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1473,9 +1473,9 @@
     },
     {
       "file": "beep_sade.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1512,9 +1512,9 @@
     },
     {
       "file": "better_open_with.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1551,9 +1551,9 @@
     },
     {
       "file": "binance.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1564,23 +1564,26 @@
     },
     {
       "file": "bingx.svg",
-      "group": "C02",
+      "group": "C02C05",
       "problems": [
-        "C02"
+        "C02",
+        "C05"
       ],
       "feedback": [
-        "icon size: 153.6×123 px"
+        "icon size: 153.6×123 px",
+        "stroke: 5.59484 px"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Stroke weight"
       ]
     },
     {
       "file": "bitget.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 161×160 px",
@@ -1593,9 +1596,9 @@
     },
     {
       "file": "blabber_im.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -1606,9 +1609,9 @@
     },
     {
       "file": "black_house.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1619,9 +1622,9 @@
     },
     {
       "file": "ble_scanner.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1645,9 +1648,9 @@
     },
     {
       "file": "blockman_go.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1658,9 +1661,9 @@
     },
     {
       "file": "bluemail.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -1671,9 +1674,9 @@
     },
     {
       "file": "bluetooth.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1684,9 +1687,9 @@
     },
     {
       "file": "bluetooth_le_spam.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1697,9 +1700,9 @@
     },
     {
       "file": "boat_crest.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1710,9 +1713,9 @@
     },
     {
       "file": "boat_hearables.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1762,9 +1765,9 @@
     },
     {
       "file": "boost.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1775,9 +1778,9 @@
     },
     {
       "file": "borno.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -1788,9 +1791,9 @@
     },
     {
       "file": "bowmasters.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1801,9 +1804,9 @@
     },
     {
       "file": "brain_test.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1827,9 +1830,9 @@
     },
     {
       "file": "bring.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1840,9 +1843,9 @@
     },
     {
       "file": "brotato.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -1856,9 +1859,9 @@
     },
     {
       "file": "bt_scanner.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1882,9 +1885,9 @@
     },
     {
       "file": "button_mapper.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -1898,9 +1901,9 @@
     },
     {
       "file": "bvnc.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1911,9 +1914,9 @@
     },
     {
       "file": "bz_reminder.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1924,9 +1927,9 @@
     },
     {
       "file": "bz_reminder_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1950,9 +1953,9 @@
     },
     {
       "file": "cake_wallet.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -1963,9 +1966,9 @@
     },
     {
       "file": "calculator_plus_plus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2028,9 +2031,9 @@
     },
     {
       "file": "car_parking_multiplayer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2041,9 +2044,9 @@
     },
     {
       "file": "carnet.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2054,9 +2057,9 @@
     },
     {
       "file": "carrot.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2067,9 +2070,9 @@
     },
     {
       "file": "cashbook.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -2080,9 +2083,9 @@
     },
     {
       "file": "cashify.svg",
-      "group": "C10Q04",
+      "group": "C09Q04",
       "problems": [
-        "C10",
+        "C09",
         "Q04"
       ],
       "feedback": [
@@ -2109,9 +2112,9 @@
     },
     {
       "file": "cast_for_chromecast_and_tv_cast.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2122,9 +2125,9 @@
     },
     {
       "file": "catho.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2135,9 +2138,9 @@
     },
     {
       "file": "catima.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2148,9 +2151,9 @@
     },
     {
       "file": "cats_are_liquid_a_better_place_abp.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2174,9 +2177,9 @@
     },
     {
       "file": "cfe.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2200,9 +2203,9 @@
     },
     {
       "file": "charging_fun.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2278,9 +2281,9 @@
     },
     {
       "file": "citymapper.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2291,9 +2294,9 @@
     },
     {
       "file": "classwiz_calc.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -2322,19 +2325,6 @@
       ]
     },
     {
-      "file": "clear.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "clip_studio_paint.svg",
       "group": "O01",
       "problems": [
@@ -2349,9 +2339,9 @@
     },
     {
       "file": "clone_app.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2362,10 +2352,10 @@
     },
     {
       "file": "clone_phone.svg",
-      "group": "C04C10",
+      "group": "C03C09",
       "problems": [
-        "C04",
-        "C10"
+        "C03",
+        "C09"
       ],
       "feedback": [
         "square icon size: 160×160 px",
@@ -2378,9 +2368,9 @@
     },
     {
       "file": "closer.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -2391,9 +2381,9 @@
     },
     {
       "file": "cloudflare_one_agent.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2404,9 +2394,9 @@
     },
     {
       "file": "coffee.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -2417,9 +2407,9 @@
     },
     {
       "file": "color_picker.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2456,9 +2446,9 @@
     },
     {
       "file": "command.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2482,9 +2472,9 @@
     },
     {
       "file": "complete_music_reading_trainer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2495,9 +2485,9 @@
     },
     {
       "file": "compressor.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2508,9 +2498,9 @@
     },
     {
       "file": "conduit.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2534,9 +2524,9 @@
     },
     {
       "file": "contacts_sync.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2560,9 +2550,9 @@
     },
     {
       "file": "copy_my_data.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2612,9 +2602,9 @@
     },
     {
       "file": "crosshair_hero.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2625,10 +2615,10 @@
     },
     {
       "file": "crossy_road.svg",
-      "group": "C06C10",
+      "group": "C05C09",
       "problems": [
-        "C06",
-        "C10"
+        "C05",
+        "C09"
       ],
       "feedback": [
         "stroke: 6/8px only not allowed",
@@ -2654,9 +2644,9 @@
     },
     {
       "file": "crystal.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2680,9 +2670,9 @@
     },
     {
       "file": "currencies.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2693,9 +2683,9 @@
     },
     {
       "file": "current_activity.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2719,22 +2709,25 @@
     },
     {
       "file": "daikin_mobile_controller.svg",
-      "group": "C02",
+      "group": "C02C05",
       "problems": [
-        "C02"
+        "C02",
+        "C05"
       ],
       "feedback": [
-        "icon size: 151.2×141.3 px"
+        "icon size: 151.2×141.3 px",
+        "stroke: 3.175 px"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Stroke weight"
       ]
     },
     {
       "file": "dailymotion.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2745,9 +2738,9 @@
     },
     {
       "file": "dankchat.svg",
-      "group": "C10Q01Q03",
+      "group": "C09Q01Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q01",
         "Q03"
       ],
@@ -2764,9 +2757,9 @@
     },
     {
       "file": "data_defense.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2777,9 +2770,9 @@
     },
     {
       "file": "databackup.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2790,9 +2783,9 @@
     },
     {
       "file": "dazn.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2803,9 +2796,9 @@
     },
     {
       "file": "dcoder.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2816,9 +2809,9 @@
     },
     {
       "file": "deadhash.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2842,9 +2835,9 @@
     },
     {
       "file": "deepsleep.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2855,9 +2848,9 @@
     },
     {
       "file": "defit.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2868,9 +2861,9 @@
     },
     {
       "file": "deliveroo.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2894,9 +2887,9 @@
     },
     {
       "file": "destiny_item_manager.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2907,9 +2900,9 @@
     },
     {
       "file": "detoxly.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2920,9 +2913,9 @@
     },
     {
       "file": "deutschlandticket_de.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2946,9 +2939,9 @@
     },
     {
       "file": "devolo_home_network.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2985,9 +2978,9 @@
     },
     {
       "file": "dice_fm.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -2998,10 +2991,10 @@
     },
     {
       "file": "digital_wellbeing.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 158×114.7 px",
@@ -3014,9 +3007,9 @@
     },
     {
       "file": "dinero_rapido.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3053,9 +3046,9 @@
     },
     {
       "file": "discreet_launcher.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3079,9 +3072,9 @@
     },
     {
       "file": "dnd_sync.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3105,9 +3098,9 @@
     },
     {
       "file": "doable.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3131,9 +3124,9 @@
     },
     {
       "file": "docx_reader.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3157,9 +3150,9 @@
     },
     {
       "file": "dont_touch_the_spikes.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3169,23 +3162,10 @@
       ]
     },
     {
-      "file": "douban.svg",
-      "group": "C04",
-      "problems": [
-        "C04"
-      ],
-      "feedback": [
-        "square icon size: 160×160 px"
-      ],
-      "problem_names": [
-        "Square icon size"
-      ]
-    },
-    {
       "file": "download_navi.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3196,9 +3176,9 @@
     },
     {
       "file": "download_progress_plus_plus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3209,9 +3189,9 @@
     },
     {
       "file": "download_twitter_videos.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3222,9 +3202,9 @@
     },
     {
       "file": "downloader.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3235,9 +3215,9 @@
     },
     {
       "file": "downloader_for_tiktok.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3261,9 +3241,9 @@
     },
     {
       "file": "drivedroid.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3274,9 +3254,9 @@
     },
     {
       "file": "droid_ify.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3326,10 +3306,10 @@
     },
     {
       "file": "duolingo.svg",
-      "group": "C02C09",
+      "group": "C02C08",
       "problems": [
         "C02",
-        "C09"
+        "C08"
       ],
       "feedback": [
         "icon size: 159.8×129.1 px",
@@ -3384,9 +3364,9 @@
     },
     {
       "file": "easy_repost.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3397,10 +3377,10 @@
     },
     {
       "file": "easy_wallet.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 159.1×159.1 px",
@@ -3413,9 +3393,9 @@
     },
     {
       "file": "easycut.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3439,9 +3419,9 @@
     },
     {
       "file": "ebook_converter.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3452,9 +3432,9 @@
     },
     {
       "file": "ecloud.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3491,9 +3471,9 @@
     },
     {
       "file": "elements.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3530,9 +3510,9 @@
     },
     {
       "file": "entri.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3543,9 +3523,9 @@
     },
     {
       "file": "eufy_clean.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -3556,9 +3536,9 @@
     },
     {
       "file": "eurosport.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3569,9 +3549,9 @@
     },
     {
       "file": "every_proxy.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3582,9 +3562,9 @@
     },
     {
       "file": "everycircuit.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -3611,9 +3591,9 @@
     },
     {
       "file": "exif_eraser.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3650,9 +3630,9 @@
     },
     {
       "file": "facer.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -3663,10 +3643,10 @@
     },
     {
       "file": "factory_escape.svg",
-      "group": "C06C10Q03",
+      "group": "C05C09Q03",
       "problems": [
-        "C06",
-        "C10",
+        "C05",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -3682,9 +3662,9 @@
     },
     {
       "file": "fairscan.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3708,9 +3688,9 @@
     },
     {
       "file": "fake_location.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3721,9 +3701,9 @@
     },
     {
       "file": "family_tracker.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3750,9 +3730,9 @@
     },
     {
       "file": "familysearch_tree.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3776,9 +3756,9 @@
     },
     {
       "file": "fancade.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -3792,9 +3772,9 @@
     },
     {
       "file": "fandom.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3805,9 +3785,9 @@
     },
     {
       "file": "fastfield.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3818,9 +3798,9 @@
     },
     {
       "file": "fasthub_re.svg",
-      "group": "C06Q03O01",
+      "group": "C05Q03O01",
       "problems": [
-        "C06",
+        "C05",
         "Q03",
         "O01"
       ],
@@ -3863,9 +3843,9 @@
     },
     {
       "file": "faturamatik_cuzdan.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3902,9 +3882,9 @@
     },
     {
       "file": "fiio_control.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3915,9 +3895,9 @@
     },
     {
       "file": "file_navigator.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3941,9 +3921,9 @@
     },
     {
       "file": "fire_tv.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3967,9 +3947,9 @@
     },
     {
       "file": "floccus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -3980,9 +3960,9 @@
     },
     {
       "file": "florisboard.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -3993,9 +3973,9 @@
     },
     {
       "file": "fluffychat.svg",
-      "group": "C06Q03O01",
+      "group": "C05Q03O01",
       "problems": [
-        "C06",
+        "C05",
         "Q03",
         "O01"
       ],
@@ -4012,9 +3992,9 @@
     },
     {
       "file": "flutter_gallery.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4025,9 +4005,9 @@
     },
     {
       "file": "focus_to_do.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4038,9 +4018,9 @@
     },
     {
       "file": "fonts_keyboard.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -4070,9 +4050,9 @@
     },
     {
       "file": "forest.svg",
-      "group": "C06",
+      "group": "C05",
       "problems": [
-        "C06"
+        "C05"
       ],
       "feedback": [
         "stroke: 6/8px only not allowed"
@@ -4083,9 +4063,9 @@
     },
     {
       "file": "forzatune.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4096,9 +4076,9 @@
     },
     {
       "file": "forzatune_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4109,9 +4089,9 @@
     },
     {
       "file": "fossify_gallery.svg",
-      "group": "C10Q04",
+      "group": "C09Q04",
       "problems": [
-        "C10",
+        "C09",
         "Q04"
       ],
       "feedback": [
@@ -4138,9 +4118,9 @@
     },
     {
       "file": "foxy_droid.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4151,9 +4131,9 @@
     },
     {
       "file": "freedictionaryapp.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4164,9 +4144,9 @@
     },
     {
       "file": "freshwalls.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4177,9 +4157,9 @@
     },
     {
       "file": "fronius_solar_web.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4206,9 +4186,9 @@
     },
     {
       "file": "fulguris.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4219,9 +4199,9 @@
     },
     {
       "file": "futo_voice_input.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4287,9 +4267,9 @@
     },
     {
       "file": "gboard.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -4326,9 +4306,9 @@
     },
     {
       "file": "generic_aid.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4352,9 +4332,9 @@
     },
     {
       "file": "generic_bluetooth.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4365,9 +4345,9 @@
     },
     {
       "file": "generic_download_arrow.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4378,9 +4358,9 @@
     },
     {
       "file": "generic_download_circle.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4404,9 +4384,9 @@
     },
     {
       "file": "gento_s_icons.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4417,9 +4397,9 @@
     },
     {
       "file": "geometry_dash.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4430,9 +4410,9 @@
     },
     {
       "file": "geometry_dash_meltdown.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4443,9 +4423,9 @@
     },
     {
       "file": "geometry_dash_subzero.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -4459,9 +4439,9 @@
     },
     {
       "file": "geometry_dash_world.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4472,9 +4452,9 @@
     },
     {
       "file": "get_it_right.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4485,9 +4465,9 @@
     },
     {
       "file": "getapps.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4498,9 +4478,9 @@
     },
     {
       "file": "giveblood.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4550,9 +4530,9 @@
     },
     {
       "file": "gnucash.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4576,10 +4556,10 @@
     },
     {
       "file": "goodline.svg",
-      "group": "C06C10",
+      "group": "C05C09",
       "problems": [
-        "C06",
-        "C10"
+        "C05",
+        "C09"
       ],
       "feedback": [
         "stroke: 6/8px only not allowed",
@@ -4592,9 +4572,9 @@
     },
     {
       "file": "goodrx.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4605,10 +4585,10 @@
     },
     {
       "file": "google_fit.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 156.4×132.3 px",
@@ -4621,10 +4601,10 @@
     },
     {
       "file": "google_home.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 158.1×152 px",
@@ -4637,9 +4617,9 @@
     },
     {
       "file": "google_news.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4650,9 +4630,9 @@
     },
     {
       "file": "google_play_console.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4663,9 +4643,9 @@
     },
     {
       "file": "gopeed.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4689,9 +4669,9 @@
     },
     {
       "file": "gpstest.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -4702,9 +4682,9 @@
     },
     {
       "file": "grab.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4741,9 +4721,9 @@
     },
     {
       "file": "great_alchemy.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4754,9 +4734,9 @@
     },
     {
       "file": "groovifi.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4767,9 +4747,9 @@
     },
     {
       "file": "guardian_tales.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4780,9 +4760,9 @@
     },
     {
       "file": "gymkeeper.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4793,9 +4773,9 @@
     },
     {
       "file": "gymroutines.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4822,9 +4802,9 @@
     },
     {
       "file": "habo.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4835,9 +4815,9 @@
     },
     {
       "file": "halifax.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4861,9 +4841,9 @@
     },
     {
       "file": "handyparken.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4874,9 +4854,9 @@
     },
     {
       "file": "hankou_bank.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4887,9 +4867,9 @@
     },
     {
       "file": "happymod.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4900,10 +4880,10 @@
     },
     {
       "file": "hay_day.svg",
-      "group": "C06C07Q03",
+      "group": "C05C06Q03",
       "problems": [
+        "C05",
         "C06",
-        "C07",
         "Q03"
       ],
       "feedback": [
@@ -4919,9 +4899,9 @@
     },
     {
       "file": "height_increase_workout.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4932,9 +4912,9 @@
     },
     {
       "file": "heliboard.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -4945,9 +4925,9 @@
     },
     {
       "file": "hereus.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -4961,9 +4941,9 @@
     },
     {
       "file": "hiwaifu.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -4987,9 +4967,9 @@
     },
     {
       "file": "home_centre.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5013,9 +4993,9 @@
     },
     {
       "file": "homework_help.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5039,9 +5019,9 @@
     },
     {
       "file": "honor_health.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5065,10 +5045,10 @@
     },
     {
       "file": "hotspot_shield.svg",
-      "group": "C07C10",
+      "group": "C06C09",
       "problems": [
-        "C07",
-        "C10"
+        "C06",
+        "C09"
       ],
       "feedback": [
         "fill: yes",
@@ -5081,9 +5061,9 @@
     },
     {
       "file": "how_we_feel.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5094,9 +5074,9 @@
     },
     {
       "file": "hsbc.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5133,9 +5113,9 @@
     },
     {
       "file": "huawei_software_update.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5146,9 +5126,9 @@
     },
     {
       "file": "huda.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5175,9 +5155,9 @@
     },
     {
       "file": "hyperos_security_manager.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5188,10 +5168,10 @@
     },
     {
       "file": "i2pd.svg",
-      "group": "C02C06Q03",
+      "group": "C02C05Q03",
       "problems": [
         "C02",
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -5207,9 +5187,9 @@
     },
     {
       "file": "i_am_sober.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5236,10 +5216,10 @@
     },
     {
       "file": "iceraven.svg",
-      "group": "C02C06",
+      "group": "C02C05",
       "problems": [
         "C02",
-        "C06"
+        "C05"
       ],
       "feedback": [
         "icon size: 151.2×145.2 px",
@@ -5252,9 +5232,9 @@
     },
     {
       "file": "ici_tou_tv.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -5267,24 +5247,11 @@
       ]
     },
     {
-      "file": "icon_packer.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "idle_fish.svg",
-      "group": "C02C06Q03",
+      "group": "C02C05Q03",
       "problems": [
         "C02",
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -5313,9 +5280,9 @@
     },
     {
       "file": "image_resizer_and_compressor.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5326,9 +5293,9 @@
     },
     {
       "file": "imgur.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5339,10 +5306,10 @@
     },
     {
       "file": "imobile_pay.svg",
-      "group": "C02C06",
+      "group": "C02C05",
       "problems": [
         "C02",
-        "C06"
+        "C05"
       ],
       "feedback": [
         "icon size: 151.1×140.2 px",
@@ -5368,9 +5335,9 @@
     },
     {
       "file": "income_tax.svg",
-      "group": "C10Q01",
+      "group": "C09Q01",
       "problems": [
-        "C10",
+        "C09",
         "Q01"
       ],
       "feedback": [
@@ -5396,23 +5363,10 @@
       ]
     },
     {
-      "file": "indigo.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "indmoney.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5423,9 +5377,9 @@
     },
     {
       "file": "indrive.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5462,9 +5416,9 @@
     },
     {
       "file": "insget.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5488,9 +5442,9 @@
     },
     {
       "file": "interval_timer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5527,10 +5481,10 @@
     },
     {
       "file": "irctc_rail_connect.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 158×155.8 px",
@@ -5543,9 +5497,9 @@
     },
     {
       "file": "ismaya_plus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5569,9 +5523,9 @@
     },
     {
       "file": "jbl_headphones.svg",
-      "group": "C10Q01Q03",
+      "group": "C09Q01Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q01",
         "Q03"
       ],
@@ -5588,9 +5542,9 @@
     },
     {
       "file": "jbl_partybox.svg",
-      "group": "C10Q01",
+      "group": "C09Q01",
       "problems": [
-        "C10",
+        "C09",
         "Q01"
       ],
       "feedback": [
@@ -5604,9 +5558,9 @@
     },
     {
       "file": "jbl_portable.svg",
-      "group": "C10Q01",
+      "group": "C09Q01",
       "problems": [
-        "C10",
+        "C09",
         "Q01"
       ],
       "feedback": [
@@ -5633,10 +5587,10 @@
     },
     {
       "file": "jerboa_for_lemmy.svg",
-      "group": "C06C07Q03",
+      "group": "C05C06Q03",
       "problems": [
+        "C05",
         "C06",
-        "C07",
         "Q03"
       ],
       "feedback": [
@@ -5665,9 +5619,9 @@
     },
     {
       "file": "jitsi_meet.svg",
-      "group": "C07",
+      "group": "C06",
       "problems": [
-        "C07"
+        "C06"
       ],
       "feedback": [
         "fill: yes"
@@ -5677,23 +5631,10 @@
       ]
     },
     {
-      "file": "jobstreet.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "join.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5717,9 +5658,9 @@
     },
     {
       "file": "jotter.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5756,9 +5697,9 @@
     },
     {
       "file": "jumptask.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5795,9 +5736,9 @@
     },
     {
       "file": "kagi_translate.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5821,9 +5762,9 @@
     },
     {
       "file": "kamus_besar_bahasa_indonesia_kbbi.svg",
-      "group": "C04Q03",
+      "group": "C03Q03",
       "problems": [
-        "C04",
+        "C03",
         "Q03"
       ],
       "feedback": [
@@ -5837,9 +5778,9 @@
     },
     {
       "file": "kanade.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5850,9 +5791,9 @@
     },
     {
       "file": "kartaview.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5903,9 +5844,9 @@
     },
     {
       "file": "key_attestation.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5929,9 +5870,9 @@
     },
     {
       "file": "kickstarter.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5942,9 +5883,9 @@
     },
     {
       "file": "kiedyprzyjedzie.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5955,9 +5896,9 @@
     },
     {
       "file": "kinestop.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5981,9 +5922,9 @@
     },
     {
       "file": "kiwi_com.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -5994,10 +5935,10 @@
     },
     {
       "file": "kizzy.svg",
-      "group": "C06C07Q03",
+      "group": "C05C06Q03",
       "problems": [
+        "C05",
         "C06",
-        "C07",
         "Q03"
       ],
       "feedback": [
@@ -6013,9 +5954,9 @@
     },
     {
       "file": "kliq.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6039,9 +5980,9 @@
     },
     {
       "file": "koleo.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6052,9 +5993,9 @@
     },
     {
       "file": "komoot.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6065,9 +6006,9 @@
     },
     {
       "file": "koronapay.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6078,9 +6019,9 @@
     },
     {
       "file": "kotatsu.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6091,9 +6032,9 @@
     },
     {
       "file": "kotatsu_nightly.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6104,9 +6045,9 @@
     },
     {
       "file": "kpass.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6117,9 +6058,9 @@
     },
     {
       "file": "kucoin.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6130,9 +6071,9 @@
     },
     {
       "file": "kustom_weather_plugin.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6143,9 +6084,9 @@
     },
     {
       "file": "kuukiyomi.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6208,9 +6149,9 @@
     },
     {
       "file": "leber.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6221,9 +6162,9 @@
     },
     {
       "file": "left_off.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6234,9 +6175,9 @@
     },
     {
       "file": "lemana_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6247,9 +6188,9 @@
     },
     {
       "file": "leroy_merlin.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6260,9 +6201,9 @@
     },
     {
       "file": "lg_smartworld.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6273,9 +6214,9 @@
     },
     {
       "file": "li_tiaotiao.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -6301,23 +6242,10 @@
       ]
     },
     {
-      "file": "lifepoints.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "likee.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6328,10 +6256,10 @@
     },
     {
       "file": "likewise.svg",
-      "group": "C06C10",
+      "group": "C05C09",
       "problems": [
-        "C06",
-        "C10"
+        "C05",
+        "C09"
       ],
       "feedback": [
         "stroke: 6/8px only not allowed",
@@ -6344,9 +6272,9 @@
     },
     {
       "file": "limbo_x86.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -6357,9 +6285,9 @@
     },
     {
       "file": "line_manga.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6370,9 +6298,9 @@
     },
     {
       "file": "lineageos_updater.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6431,9 +6359,9 @@
     },
     {
       "file": "liteapks.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6457,9 +6385,9 @@
     },
     {
       "file": "little_light_for_destiny.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6483,10 +6411,10 @@
     },
     {
       "file": "lnreader.svg",
-      "group": "C02C06Q03O01",
+      "group": "C02C05Q03O01",
       "problems": [
         "C02",
-        "C06",
+        "C05",
         "Q03",
         "O01"
       ],
@@ -6505,9 +6433,9 @@
     },
     {
       "file": "logo_maker.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6518,9 +6446,9 @@
     },
     {
       "file": "loterias_caixa.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6602,9 +6530,9 @@
     },
     {
       "file": "mactivepro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6654,9 +6582,9 @@
     },
     {
       "file": "mail_com.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -6667,9 +6595,9 @@
     },
     {
       "file": "mail_de.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6706,9 +6634,9 @@
     },
     {
       "file": "malayalam_keyboard.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -6719,9 +6647,9 @@
     },
     {
       "file": "malwarebytes.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6732,9 +6660,9 @@
     },
     {
       "file": "markdown_plus_mathjax_note.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6745,9 +6673,9 @@
     },
     {
       "file": "marktplaats.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6771,9 +6699,9 @@
     },
     {
       "file": "material_islands.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6784,9 +6712,9 @@
     },
     {
       "file": "material_square.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6810,9 +6738,9 @@
     },
     {
       "file": "max.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -6826,9 +6754,9 @@
     },
     {
       "file": "mdm.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6852,10 +6780,10 @@
     },
     {
       "file": "meetup.svg",
-      "group": "C02C07Q01",
+      "group": "C02C06Q01",
       "problems": [
         "C02",
-        "C07",
+        "C06",
         "Q01"
       ],
       "feedback": [
@@ -6871,9 +6799,9 @@
     },
     {
       "file": "mega.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6935,9 +6863,9 @@
     },
     {
       "file": "messenger.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6948,9 +6876,9 @@
     },
     {
       "file": "messenger_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6961,9 +6889,9 @@
     },
     {
       "file": "meta.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6974,9 +6902,9 @@
     },
     {
       "file": "meta_business_suite.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -6987,9 +6915,9 @@
     },
     {
       "file": "metamask.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7000,10 +6928,10 @@
     },
     {
       "file": "metro_flex.svg",
-      "group": "C06C10Q03",
+      "group": "C05C09Q03",
       "problems": [
-        "C06",
-        "C10",
+        "C05",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -7019,9 +6947,9 @@
     },
     {
       "file": "mgit.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7032,9 +6960,9 @@
     },
     {
       "file": "mi_aegon.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7045,9 +6973,9 @@
     },
     {
       "file": "mi_argentina.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7071,9 +6999,9 @@
     },
     {
       "file": "mi_health.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7084,10 +7012,10 @@
     },
     {
       "file": "microflux.svg",
-      "group": "C04C10",
+      "group": "C03C09",
       "problems": [
-        "C04",
-        "C10"
+        "C03",
+        "C09"
       ],
       "feedback": [
         "square icon size: 160×160 px",
@@ -7100,9 +7028,9 @@
     },
     {
       "file": "microsoft_365_copilot.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7113,9 +7041,9 @@
     },
     {
       "file": "microsoft_loop.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7126,9 +7054,9 @@
     },
     {
       "file": "microsoft_to_do.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7139,9 +7067,9 @@
     },
     {
       "file": "microsoft_translator.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -7155,9 +7083,9 @@
     },
     {
       "file": "miele.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -7168,9 +7096,9 @@
     },
     {
       "file": "mifare_classic_tool.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7181,9 +7109,9 @@
     },
     {
       "file": "mindwtr.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7220,9 +7148,9 @@
     },
     {
       "file": "mirror_lab.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7233,9 +7161,9 @@
     },
     {
       "file": "mitch.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7246,10 +7174,10 @@
     },
     {
       "file": "mixue_ice_city.svg",
-      "group": "C02C06Q03",
+      "group": "C02C05Q03",
       "problems": [
         "C02",
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -7265,9 +7193,9 @@
     },
     {
       "file": "mobile_legends_bang_bang.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7291,9 +7219,9 @@
     },
     {
       "file": "mobywatel.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7304,9 +7232,9 @@
     },
     {
       "file": "modern_warships.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7316,23 +7244,10 @@
       ]
     },
     {
-      "file": "moe_memos.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "moelist.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7382,9 +7297,9 @@
     },
     {
       "file": "moto_migrate.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7395,9 +7310,9 @@
     },
     {
       "file": "moviebox.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7408,15 +7323,18 @@
     },
     {
       "file": "mr_gun.svg",
-      "group": "C02",
+      "group": "C02C05",
       "problems": [
-        "C02"
+        "C02",
+        "C05"
       ],
       "feedback": [
-        "icon size: 152.7×149.9 px"
+        "icon size: 152.7×149.9 px",
+        "stroke: 0.98496, 2.08484, 3.17499 px"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Stroke weight"
       ]
     },
     {
@@ -7447,9 +7365,9 @@
     },
     {
       "file": "musclewiki.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7486,9 +7404,9 @@
     },
     {
       "file": "my_h_e_b.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7551,9 +7469,9 @@
     },
     {
       "file": "myasus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7564,9 +7482,9 @@
     },
     {
       "file": "mybook.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7577,10 +7495,10 @@
     },
     {
       "file": "mycamu.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 157×154 px",
@@ -7625,9 +7543,9 @@
     },
     {
       "file": "mygov.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7638,9 +7556,9 @@
     },
     {
       "file": "myne.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -7667,9 +7585,9 @@
     },
     {
       "file": "naver_clova.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7693,9 +7611,9 @@
     },
     {
       "file": "nearby_sharing.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7782,23 +7700,10 @@
       ]
     },
     {
-      "file": "neon_dots_icons.svg",
-      "group": "C06",
-      "problems": [
-        "C06"
-      ],
-      "feedback": [
-        "stroke: 6/8px only not allowed"
-      ],
-      "problem_names": [
-        "Stroke weight"
-      ]
-    },
-    {
       "file": "netflix.svg",
-      "group": "C10Q04",
+      "group": "C09Q04",
       "problems": [
-        "C10",
+        "C09",
         "Q04"
       ],
       "feedback": [
@@ -7811,23 +7716,10 @@
       ]
     },
     {
-      "file": "nextcloud_calendar.svg",
-      "group": "C04",
-      "problems": [
-        "C04"
-      ],
-      "feedback": [
-        "square icon size: 160×160 px"
-      ],
-      "problem_names": [
-        "Square icon size"
-      ]
-    },
-    {
       "file": "nextcloud_pantry.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7851,9 +7743,9 @@
     },
     {
       "file": "nextgen_mparivahan.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7864,9 +7756,9 @@
     },
     {
       "file": "nextpush.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -7877,9 +7769,9 @@
     },
     {
       "file": "ngl.svg",
-      "group": "C10Q01",
+      "group": "C09Q01",
       "problems": [
-        "C10",
+        "C09",
         "Q01"
       ],
       "feedback": [
@@ -7919,11 +7811,11 @@
     },
     {
       "file": "nonograms_katana.svg",
-      "group": "C02C06C10Q03",
+      "group": "C02C05C09Q03",
       "problems": [
         "C02",
-        "C06",
-        "C10",
+        "C05",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -7956,23 +7848,10 @@
       ]
     },
     {
-      "file": "notification_log.svg",
-      "group": "C04",
-      "problems": [
-        "C04"
-      ],
-      "feedback": [
-        "square icon size: 160×160 px"
-      ],
-      "problem_names": [
-        "Square icon size"
-      ]
-    },
-    {
       "file": "nova_google_companion.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8038,10 +7917,10 @@
     },
     {
       "file": "octodroid.svg",
-      "group": "C06C07Q03",
+      "group": "C05C06Q03",
       "problems": [
+        "C05",
         "C06",
-        "C07",
         "Q03"
       ],
       "feedback": [
@@ -8057,9 +7936,9 @@
     },
     {
       "file": "octopi_launcher.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8070,9 +7949,9 @@
     },
     {
       "file": "okta_verify.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8083,9 +7962,9 @@
     },
     {
       "file": "one4kwgt.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8096,9 +7975,9 @@
     },
     {
       "file": "oneplus_health.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8109,9 +7988,9 @@
     },
     {
       "file": "onx_hunt.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8122,9 +8001,9 @@
     },
     {
       "file": "open_note.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8135,9 +8014,9 @@
     },
     {
       "file": "openboard.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -8148,9 +8027,9 @@
     },
     {
       "file": "openhab.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8161,9 +8040,9 @@
     },
     {
       "file": "openlib.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8213,9 +8092,9 @@
     },
     {
       "file": "oscilloscope.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8226,9 +8105,9 @@
     },
     {
       "file": "osmand.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8239,9 +8118,9 @@
     },
     {
       "file": "osmand_online_gps_tracker.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8252,9 +8131,9 @@
     },
     {
       "file": "osmand_plus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8265,9 +8144,9 @@
     },
     {
       "file": "oujo.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8278,9 +8157,9 @@
     },
     {
       "file": "oxygen_updater.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8346,9 +8225,9 @@
     },
     {
       "file": "papers_please.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8359,9 +8238,9 @@
     },
     {
       "file": "parking_bahia.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -8385,9 +8264,9 @@
     },
     {
       "file": "passgenpro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8398,9 +8277,9 @@
     },
     {
       "file": "passport_parking_canada.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8424,9 +8303,9 @@
     },
     {
       "file": "paysafecard.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8437,9 +8316,9 @@
     },
     {
       "file": "paysphera.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8463,9 +8342,9 @@
     },
     {
       "file": "perekrestok.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8518,9 +8397,9 @@
     },
     {
       "file": "phigros.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -8534,9 +8413,9 @@
     },
     {
       "file": "phone_clone.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8547,9 +8426,9 @@
     },
     {
       "file": "phone_master.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8560,9 +8439,9 @@
     },
     {
       "file": "photolayers.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8573,9 +8452,9 @@
     },
     {
       "file": "photoroom.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8586,9 +8465,9 @@
     },
     {
       "file": "physics_toolbox_sensor_suite.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8599,9 +8478,9 @@
     },
     {
       "file": "picwish.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8638,9 +8517,9 @@
     },
     {
       "file": "ping.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8651,9 +8530,9 @@
     },
     {
       "file": "pinterest_video_downloader.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8664,9 +8543,9 @@
     },
     {
       "file": "pix_material_you_dark_and_light_icons.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8677,9 +8556,9 @@
     },
     {
       "file": "pixel_brush.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8703,9 +8582,9 @@
     },
     {
       "file": "pixelcut.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8729,9 +8608,9 @@
     },
     {
       "file": "play_suisse.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8755,9 +8634,9 @@
     },
     {
       "file": "pluxee.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8768,9 +8647,9 @@
     },
     {
       "file": "pocket.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8820,9 +8699,9 @@
     },
     {
       "file": "powertunnel.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8898,9 +8777,9 @@
     },
     {
       "file": "profi.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8911,9 +8790,9 @@
     },
     {
       "file": "proton_discreet_notes.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8924,9 +8803,9 @@
     },
     {
       "file": "proxmox.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8937,9 +8816,9 @@
     },
     {
       "file": "pulse_sms.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -8950,9 +8829,9 @@
     },
     {
       "file": "pur_video_downloader.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -8989,9 +8868,9 @@
     },
     {
       "file": "qingzhuo.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9002,9 +8881,9 @@
     },
     {
       "file": "qnb.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9015,9 +8894,9 @@
     },
     {
       "file": "question_ai.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9028,22 +8907,25 @@
     },
     {
       "file": "quick_cursor.svg",
-      "group": "C02",
+      "group": "C02C05",
       "problems": [
-        "C02"
+        "C02",
+        "C05"
       ],
       "feedback": [
-        "icon size: 151.4×100.3 px"
+        "icon size: 151.4×100.3 px",
+        "stroke: 2.64583, 3.175, 3.65966 px"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Stroke weight"
       ]
     },
     {
       "file": "quick_share_google_shortcuts_launcher.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9054,9 +8936,9 @@
     },
     {
       "file": "raiffeisen_bank.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9067,9 +8949,9 @@
     },
     {
       "file": "railbound.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -9109,9 +8991,9 @@
     },
     {
       "file": "rboard_patcher.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9174,9 +9056,9 @@
     },
     {
       "file": "renaissance_health.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9187,9 +9069,9 @@
     },
     {
       "file": "resicon_flat_icons.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9242,9 +9124,9 @@
     },
     {
       "file": "ringtone_randomizer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9255,9 +9137,9 @@
     },
     {
       "file": "roblox_classic_icon.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9284,9 +9166,9 @@
     },
     {
       "file": "rocket_league_sideswipe.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -9365,9 +9247,9 @@
     },
     {
       "file": "rosterhit.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9456,9 +9338,9 @@
     },
     {
       "file": "s_id_check.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9469,9 +9351,9 @@
     },
     {
       "file": "s_trust.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9482,9 +9364,9 @@
     },
     {
       "file": "safetynet.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9495,9 +9377,9 @@
     },
     {
       "file": "safetynet_test.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9508,9 +9390,9 @@
     },
     {
       "file": "sai.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9521,9 +9403,9 @@
     },
     {
       "file": "sai_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9534,9 +9416,9 @@
     },
     {
       "file": "sams_club.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9547,9 +9429,9 @@
     },
     {
       "file": "samsung_assistant.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9560,9 +9442,9 @@
     },
     {
       "file": "samsung_interpreter.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9573,9 +9455,9 @@
     },
     {
       "file": "samsung_link_sharing.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9586,9 +9468,9 @@
     },
     {
       "file": "samsung_modes_and_routines.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9625,9 +9507,9 @@
     },
     {
       "file": "samsung_quick_share.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9638,9 +9520,9 @@
     },
     {
       "file": "samsung_tv_plus.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9651,9 +9533,9 @@
     },
     {
       "file": "samsung_wonderland.svg",
-      "group": "C10Q01",
+      "group": "C09Q01",
       "problems": [
-        "C10",
+        "C09",
         "Q01"
       ],
       "feedback": [
@@ -9680,9 +9562,9 @@
     },
     {
       "file": "sao_paulo_metro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9706,9 +9588,9 @@
     },
     {
       "file": "satispay.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9719,9 +9601,9 @@
     },
     {
       "file": "savertuner.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9732,9 +9614,9 @@
     },
     {
       "file": "sbb.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9758,10 +9640,10 @@
     },
     {
       "file": "schildichat.svg",
-      "group": "C02C06",
+      "group": "C02C05",
       "problems": [
         "C02",
-        "C06"
+        "C05"
       ],
       "feedback": [
         "icon size: 151.6×148.8 px",
@@ -9774,9 +9656,9 @@
     },
     {
       "file": "scooterhacking_utility.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -9803,9 +9685,9 @@
     },
     {
       "file": "screen_dimmer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9816,9 +9698,9 @@
     },
     {
       "file": "screen_master.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9829,9 +9711,9 @@
     },
     {
       "file": "screen_master_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9868,9 +9750,9 @@
     },
     {
       "file": "seriesguide.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9894,9 +9776,9 @@
     },
     {
       "file": "setel.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9907,9 +9789,9 @@
     },
     {
       "file": "sfacg.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9920,9 +9802,9 @@
     },
     {
       "file": "shahid.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9949,9 +9831,9 @@
     },
     {
       "file": "shockwaves.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -9962,9 +9844,9 @@
     },
     {
       "file": "shopify.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10001,9 +9883,9 @@
     },
     {
       "file": "simple_gallery_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10014,9 +9896,9 @@
     },
     {
       "file": "simple_reboot.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10040,9 +9922,9 @@
     },
     {
       "file": "simple_time_tracker.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10108,9 +9990,9 @@
     },
     {
       "file": "siyuan.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10134,9 +10016,9 @@
     },
     {
       "file": "skin_tools.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10160,10 +10042,10 @@
     },
     {
       "file": "slay_the_spire.svg",
-      "group": "C02C06",
+      "group": "C02C05",
       "problems": [
         "C02",
-        "C06"
+        "C05"
       ],
       "feedback": [
         "icon size: 160.2×122.9 px",
@@ -10176,9 +10058,9 @@
     },
     {
       "file": "sleep_as_android.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10189,9 +10071,9 @@
     },
     {
       "file": "sleep_cycle.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10231,9 +10113,9 @@
     },
     {
       "file": "smart_connect.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10244,9 +10126,9 @@
     },
     {
       "file": "smart_dom_ru.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -10257,9 +10139,9 @@
     },
     {
       "file": "smart_home_manager.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10270,9 +10152,9 @@
     },
     {
       "file": "smart_timetable.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10312,9 +10194,9 @@
     },
     {
       "file": "sms_import_export.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10325,9 +10207,9 @@
     },
     {
       "file": "snaptube.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10338,9 +10220,9 @@
     },
     {
       "file": "softlist.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10351,11 +10233,11 @@
     },
     {
       "file": "sonic.svg",
-      "group": "C02C06C07",
+      "group": "C02C05C06",
       "problems": [
         "C02",
-        "C06",
-        "C07"
+        "C05",
+        "C06"
       ],
       "feedback": [
         "icon size: 151.2×136.4 px",
@@ -10369,23 +10251,10 @@
       ]
     },
     {
-      "file": "sony_external_monitor.svg",
-      "group": "C04",
-      "problems": [
-        "C04"
-      ],
-      "feedback": [
-        "square icon size: 160×160 px"
-      ],
-      "problem_names": [
-        "Square icon size"
-      ]
-    },
-    {
       "file": "sony_game_enhancer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10396,9 +10265,9 @@
     },
     {
       "file": "sony_videography_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10409,9 +10278,9 @@
     },
     {
       "file": "sound_meter.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -10451,9 +10320,9 @@
     },
     {
       "file": "speed_indicator.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10464,9 +10333,9 @@
     },
     {
       "file": "spic.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10490,9 +10359,9 @@
     },
     {
       "file": "stack_exchange.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10516,9 +10385,9 @@
     },
     {
       "file": "status_download.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10529,9 +10398,9 @@
     },
     {
       "file": "status_saver.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10633,9 +10502,9 @@
     },
     {
       "file": "stock_market_learning.svg",
-      "group": "C10Q04",
+      "group": "C09Q04",
       "problems": [
-        "C10",
+        "C09",
         "Q04"
       ],
       "feedback": [
@@ -10649,9 +10518,9 @@
     },
     {
       "file": "storage_saver.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10662,9 +10531,9 @@
     },
     {
       "file": "story_saver.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10675,9 +10544,9 @@
     },
     {
       "file": "streetcomplete.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10688,9 +10557,9 @@
     },
     {
       "file": "sube.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10701,9 +10570,9 @@
     },
     {
       "file": "sudoku_number_match_game.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10714,10 +10583,10 @@
     },
     {
       "file": "superbank.svg",
-      "group": "C02C10",
+      "group": "C02C09",
       "problems": [
         "C02",
-        "C10"
+        "C09"
       ],
       "feedback": [
         "icon size: 160.7×120 px",
@@ -10730,9 +10599,9 @@
     },
     {
       "file": "surveytime.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10743,9 +10612,9 @@
     },
     {
       "file": "survival_manual.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -10785,9 +10654,9 @@
     },
     {
       "file": "tabii.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10824,9 +10693,9 @@
     },
     {
       "file": "tap_scroll.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10837,9 +10706,9 @@
     },
     {
       "file": "tap_tap.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -10853,9 +10722,9 @@
     },
     {
       "file": "tapet.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10866,9 +10735,9 @@
     },
     {
       "file": "tasky.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10879,9 +10748,9 @@
     },
     {
       "file": "tata_play.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10892,9 +10761,9 @@
     },
     {
       "file": "tazz.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10918,9 +10787,9 @@
     },
     {
       "file": "telmex.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -10931,10 +10800,10 @@
     },
     {
       "file": "terraria.svg",
-      "group": "C02C06Q03",
+      "group": "C02C05Q03",
       "problems": [
         "C02",
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -10976,9 +10845,9 @@
     },
     {
       "file": "text_to_speech.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11002,9 +10871,9 @@
     },
     {
       "file": "thanox.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11015,9 +10884,9 @@
     },
     {
       "file": "thanox_pro.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11041,9 +10910,9 @@
     },
     {
       "file": "the_new_york_times.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -11086,9 +10955,9 @@
     },
     {
       "file": "thepay.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11099,9 +10968,9 @@
     },
     {
       "file": "ticktick.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11141,9 +11010,9 @@
     },
     {
       "file": "tiktokdownloader.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11180,9 +11049,9 @@
     },
     {
       "file": "tiny_decisions.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11193,9 +11062,9 @@
     },
     {
       "file": "tivimate.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11219,9 +11088,9 @@
     },
     {
       "file": "to_dont.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11245,9 +11114,9 @@
     },
     {
       "file": "tomb_of_the_mask.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11323,9 +11192,9 @@
     },
     {
       "file": "tp_link_tether.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11336,9 +11205,9 @@
     },
     {
       "file": "tranzy.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11349,9 +11218,9 @@
     },
     {
       "file": "trebedit.svg",
-      "group": "C10Q04",
+      "group": "C09Q04",
       "problems": [
-        "C10",
+        "C09",
         "Q04"
       ],
       "feedback": [
@@ -11365,9 +11234,9 @@
     },
     {
       "file": "trip_com.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11378,9 +11247,9 @@
     },
     {
       "file": "trivia_crack.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11391,9 +11260,9 @@
     },
     {
       "file": "tubi.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11430,9 +11299,9 @@
     },
     {
       "file": "tunnelbear.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -11459,9 +11328,9 @@
     },
     {
       "file": "tuta.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -11501,9 +11370,9 @@
     },
     {
       "file": "txd_tool.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11514,9 +11383,9 @@
     },
     {
       "file": "uber.svg",
-      "group": "C06Q03",
+      "group": "C05Q03",
       "problems": [
-        "C06",
+        "C05",
         "Q03"
       ],
       "feedback": [
@@ -11530,10 +11399,10 @@
     },
     {
       "file": "uber_eats.svg",
-      "group": "C06C10Q03",
+      "group": "C05C09Q03",
       "problems": [
-        "C06",
-        "C10",
+        "C05",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -11549,9 +11418,9 @@
     },
     {
       "file": "uber_eats_orders.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11575,9 +11444,9 @@
     },
     {
       "file": "unicorn_blocker.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11588,9 +11457,9 @@
     },
     {
       "file": "unicorn_https.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11614,9 +11483,9 @@
     },
     {
       "file": "unit_converter_ultimate.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11669,9 +11538,9 @@
     },
     {
       "file": "untrackme.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11682,9 +11551,9 @@
     },
     {
       "file": "update_me.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11695,9 +11564,9 @@
     },
     {
       "file": "upgrad.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11708,9 +11577,9 @@
     },
     {
       "file": "upgradeall.svg",
-      "group": "C10Q04",
+      "group": "C09Q04",
       "problems": [
-        "C10",
+        "C09",
         "Q04"
       ],
       "feedback": [
@@ -11724,9 +11593,9 @@
     },
     {
       "file": "usb_audio_player.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11737,9 +11606,9 @@
     },
     {
       "file": "usb_backup.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11750,9 +11619,9 @@
     },
     {
       "file": "uuid_0xfd6f_scanner.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -11766,9 +11635,9 @@
     },
     {
       "file": "v_point.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11831,9 +11700,9 @@
     },
     {
       "file": "vervedo.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11844,9 +11713,9 @@
     },
     {
       "file": "viddit.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11857,9 +11726,9 @@
     },
     {
       "file": "video_compressor.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11870,9 +11739,9 @@
     },
     {
       "file": "video_downloader_for_twitter_x.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11883,9 +11752,9 @@
     },
     {
       "file": "video_downloader_story_saver.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11896,9 +11765,9 @@
     },
     {
       "file": "video_downloader_story_video.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11909,9 +11778,9 @@
     },
     {
       "file": "video_editor.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -11948,9 +11817,9 @@
     },
     {
       "file": "video_summarizer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -11987,9 +11856,9 @@
     },
     {
       "file": "vivo_translator.svg",
-      "group": "C10Q03",
+      "group": "C09Q03",
       "problems": [
-        "C10",
+        "C09",
         "Q03"
       ],
       "feedback": [
@@ -12042,9 +11911,9 @@
     },
     {
       "file": "volume_booster_goodev.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12055,9 +11924,9 @@
     },
     {
       "file": "volume_control_panel.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12068,9 +11937,9 @@
     },
     {
       "file": "voov_meeting.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12113,9 +11982,9 @@
     },
     {
       "file": "vpnify.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12139,9 +12008,9 @@
     },
     {
       "file": "vsmart_calendar.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12165,9 +12034,9 @@
     },
     {
       "file": "wahl_o_mat.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12178,9 +12047,9 @@
     },
     {
       "file": "waifu2x_ncnn.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12191,9 +12060,9 @@
     },
     {
       "file": "wakeup_schedule.svg",
-      "group": "C07Q03",
+      "group": "C06Q03",
       "problems": [
-        "C07",
+        "C06",
         "Q03"
       ],
       "feedback": [
@@ -12207,9 +12076,9 @@
     },
     {
       "file": "wallme.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12220,9 +12089,9 @@
     },
     {
       "file": "wallpaper_changer.svg",
-      "group": "C04",
+      "group": "C03",
       "problems": [
-        "C04"
+        "C03"
       ],
       "feedback": [
         "square icon size: 160×160 px"
@@ -12233,9 +12102,9 @@
     },
     {
       "file": "wantedly.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12262,9 +12131,9 @@
     },
     {
       "file": "waste_works.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12275,9 +12144,9 @@
     },
     {
       "file": "wasted.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12301,9 +12170,9 @@
     },
     {
       "file": "watchmaker.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12314,9 +12183,9 @@
     },
     {
       "file": "wattz.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12353,9 +12222,9 @@
     },
     {
       "file": "wear_installer.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12366,9 +12235,9 @@
     },
     {
       "file": "wear_installer_2.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12379,9 +12248,9 @@
     },
     {
       "file": "werstreamt_es.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12392,9 +12261,9 @@
     },
     {
       "file": "weward.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12405,9 +12274,9 @@
     },
     {
       "file": "whatauto.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12418,9 +12287,9 @@
     },
     {
       "file": "whatsave.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12522,9 +12391,9 @@
     },
     {
       "file": "wohin_du_willst.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12535,9 +12404,9 @@
     },
     {
       "file": "wooden_letter.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12548,9 +12417,9 @@
     },
     {
       "file": "word_checker_for_scrabble.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12574,9 +12443,9 @@
     },
     {
       "file": "workzilla.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12587,9 +12456,9 @@
     },
     {
       "file": "world_of_tanks_blitz.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12600,9 +12469,9 @@
     },
     {
       "file": "worldbox.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12626,9 +12495,9 @@
     },
     {
       "file": "x_downloader.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12639,9 +12508,9 @@
     },
     {
       "file": "xdownloader.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12665,9 +12534,9 @@
     },
     {
       "file": "xoss.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12704,9 +12573,9 @@
     },
     {
       "file": "yahoo_news.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12717,9 +12586,9 @@
     },
     {
       "file": "yam_launcher.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12730,10 +12599,10 @@
     },
     {
       "file": "yandex_keyboard.svg",
-      "group": "C04C10",
+      "group": "C03C09",
       "problems": [
-        "C04",
-        "C10"
+        "C03",
+        "C09"
       ],
       "feedback": [
         "square icon size: 160×160 px",
@@ -12746,9 +12615,9 @@
     },
     {
       "file": "yandex_market.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12759,9 +12628,9 @@
     },
     {
       "file": "yandex_telemost.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12772,9 +12641,9 @@
     },
     {
       "file": "yappy.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12798,10 +12667,10 @@
     },
     {
       "file": "yazio.svg",
-      "group": "C02C06",
+      "group": "C02C05",
       "problems": [
         "C02",
-        "C06"
+        "C05"
       ],
       "feedback": [
         "icon size: 151.1×128.8 px",
@@ -12814,9 +12683,9 @@
     },
     {
       "file": "yoga_go.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12827,9 +12696,9 @@
     },
     {
       "file": "yoomoney.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12866,9 +12735,9 @@
     },
     {
       "file": "ytsocial.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12895,9 +12764,9 @@
     },
     {
       "file": "zerodha_kite.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12908,9 +12777,9 @@
     },
     {
       "file": "zigzag.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -12973,9 +12842,9 @@
     },
     {
       "file": "zzzfun.svg",
-      "group": "C10",
+      "group": "C09",
       "problems": [
-        "C10"
+        "C09"
       ],
       "feedback": [
         "unrounded 90° corners: yes"
@@ -23866,7 +23735,6 @@
       "citymapper.svg",
       "classwiz_calc.svg",
       "claude_by_anthropic.svg",
-      "clear.svg",
       "clip_studio_paint.svg",
       "clone_app.svg",
       "clone_phone.svg",
@@ -23930,7 +23798,6 @@
       "docx_reader.svg",
       "dogo.svg",
       "dont_touch_the_spikes.svg",
-      "douban.svg",
       "download_navi.svg",
       "download_progress_plus_plus.svg",
       "download_twitter_videos.svg",
@@ -24084,7 +23951,6 @@
       "i_love_hue_too.svg",
       "iceraven.svg",
       "ici_tou_tv.svg",
-      "icon_packer.svg",
       "idle_fish.svg",
       "ikea.svg",
       "image_resizer_and_compressor.svg",
@@ -24093,7 +23959,6 @@
       "impk.svg",
       "income_tax.svg",
       "indeed.svg",
-      "indigo.svg",
       "indmoney.svg",
       "indrive.svg",
       "infinitode_2.svg",
@@ -24113,7 +23978,6 @@
       "jerboa_for_lemmy.svg",
       "jins.svg",
       "jitsi_meet.svg",
-      "jobstreet.svg",
       "join.svg",
       "joplin.svg",
       "jotter.svg",
@@ -24160,7 +24024,6 @@
       "lg_smartworld.svg",
       "li_tiaotiao.svg",
       "libretube.svg",
-      "lifepoints.svg",
       "likee.svg",
       "likewise.svg",
       "limbo_x86.svg",
@@ -24233,7 +24096,6 @@
       "mobipdf.svg",
       "mobywatel.svg",
       "modern_warships.svg",
-      "moe_memos.svg",
       "moelist.svg",
       "monero_com_by_cake_wallet.svg",
       "moonly.svg",
@@ -24267,9 +24129,7 @@
       "neo_feed.svg",
       "neo_launcher.svg",
       "neo_store.svg",
-      "neon_dots_icons.svg",
       "netflix.svg",
-      "nextcloud_calendar.svg",
       "nextcloud_pantry.svg",
       "nextcloud_photos.svg",
       "nextgen_mparivahan.svg",
@@ -24279,7 +24139,6 @@
       "nobitex.svg",
       "nonograms_katana.svg",
       "notebloc.svg",
-      "notification_log.svg",
       "nova_google_companion.svg",
       "nps.svg",
       "nulls_brawl.svg",
@@ -24460,7 +24319,6 @@
       "snaptube.svg",
       "softlist.svg",
       "sonic.svg",
-      "sony_external_monitor.svg",
       "sony_game_enhancer.svg",
       "sony_videography_pro.svg",
       "sound_meter.svg",
