@@ -177,6 +177,8 @@ Follow the limits to keep reviews manageable. Contributors can become trusted co
 | **Pass** | Review bot: ≤2 icons with issues. Maintainer: at most 1 icon needs fixes. Lawnicons builds correctly. |
 | **Fail** | The PR is treated as a regular PR for your current role. You can retake the test once per quarter. |
 
+The collaborator role is focused on icon PRs. For development changes, you'll still need to go through review by the Lawnchair team.
+
 To become a collaborator, apply for the test via issues. The maintainer assigns you 20 icons. Create them following the Lawnicons design guidelines and open a PR titled `Collaborator test`.
 
 [Apply for the collaborator role](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=apply_for_the_collaborator_role.yml)
