@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T07:21:34Z",
+  "updated_at": "2026-12-14T04:29:24Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
-    "problem_icons": 947,
+    "problem_icons": 952,
     "groups": {
-      "C02": 77,
+      "C02": 76,
       "C02C05": 9,
       "C02C05C06": 3,
       "C02C05C09Q03": 1,
@@ -19,7 +19,7 @@
       "C02Q01": 2,
       "C02Q01Q03": 2,
       "C02Q03": 6,
-      "C02Q04": 1,
+      "C02Q04": 2,
       "C03": 25,
       "C03C09": 4,
       "C03Q03": 1,
@@ -47,7 +47,7 @@
       "Q02": 7,
       "Q03": 105,
       "Q03Q04": 1,
-      "Q04": 79
+      "Q04": 84
     }
   },
   "icons": [
@@ -719,6 +719,19 @@
       "problem_names": [
         "Stroke weight",
         "Density"
+      ]
+    },
+    {
+      "file": "ankidroid.svg",
+      "problems": [
+        "Q04"
+      ],
+      "group": "Q04",
+      "feedback": [
+        "alignment: off"
+      ],
+      "problem_names": [
+        "Alignment"
       ]
     },
     {
@@ -2507,6 +2520,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "connect_for_lemmy.svg",
+      "problems": [
+        "Q04"
+      ],
+      "group": "Q04",
+      "feedback": [
+        "alignment: off"
+      ],
+      "problem_names": [
+        "Alignment"
       ]
     },
     {
@@ -4759,6 +4785,19 @@
       ]
     },
     {
+      "file": "guide_du_tri.svg",
+      "problems": [
+        "Q04"
+      ],
+      "group": "Q04",
+      "feedback": [
+        "alignment: off"
+      ],
+      "problem_names": [
+        "Alignment"
+      ]
+    },
+    {
       "file": "gymkeeper.svg",
       "group": "C09",
       "problems": [
@@ -4895,6 +4934,19 @@
         "Stroke weight",
         "Fill",
         "Density"
+      ]
+    },
+    {
+      "file": "health_sync.svg",
+      "problems": [
+        "Q04"
+      ],
+      "group": "Q04",
+      "feedback": [
+        "alignment: off"
+      ],
+      "problem_names": [
+        "Alignment"
       ]
     },
     {
@@ -9042,6 +9094,19 @@
       ]
     },
     {
+      "file": "remote_desktop_manager.svg",
+      "problems": [
+        "Q04"
+      ],
+      "group": "Q04",
+      "feedback": [
+        "alignment: off"
+      ],
+      "problem_names": [
+        "Alignment"
+      ]
+    },
+    {
       "file": "remote_fingerprint_unlock.svg",
       "group": "Q03",
       "problems": [
@@ -12482,15 +12547,18 @@
     },
     {
       "file": "wynk_music.svg",
-      "group": "C02",
+      "group": "C02Q04",
       "problems": [
-        "C02"
+        "C02",
+        "Q04"
       ],
       "feedback": [
-        "icon size: 156×151.8 px"
+        "icon size: 156×151.8 px",
+        "alignment: off"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Alignment"
       ]
     },
     {
@@ -23615,6 +23683,7 @@
       "androtainer.svg",
       "angry_birds_journey.svg",
       "animiru.svg",
+      "ankidroid.svg",
       "anlinux.svg",
       "antennapod.svg",
       "antutu_benchmark.svg",
@@ -23749,6 +23818,7 @@
       "complete_music_reading_trainer.svg",
       "compressor.svg",
       "conduit.svg",
+      "connect_for_lemmy.svg",
       "consumidor_gov_br.svg",
       "contacts_sync.svg",
       "coolors.svg",
@@ -23916,6 +23986,7 @@
       "great_alchemy.svg",
       "groovifi.svg",
       "guardian_tales.svg",
+      "guide_du_tri.svg",
       "gymkeeper.svg",
       "gymroutines.svg",
       "h_and_m.svg",
@@ -23926,6 +23997,7 @@
       "hankou_bank.svg",
       "happymod.svg",
       "hay_day.svg",
+      "health_sync.svg",
       "height_increase_workout.svg",
       "heliboard.svg",
       "hereus.svg",
@@ -24229,6 +24301,7 @@
       "readwise.svg",
       "rebel_inc.svg",
       "recurrence.svg",
+      "remote_desktop_manager.svg",
       "remote_fingerprint_unlock.svg",
       "renaissance_health.svg",
       "resicon_flat_icons.svg",
