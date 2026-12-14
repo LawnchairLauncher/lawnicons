@@ -3167,6 +3167,9 @@ _Q04_SYMMETRY_NEAR = 0.3        # px: centroid~bbox; the mass justifies no shift
 _Q04_DRIFT_MIN = 0.75           # px: smaller drift is a rasterization artefact
 _Q04_DRIFT_MAX = 2.5            # px: larger drift is no longer a subtle case
 _Q04_TRACK_TOL = 2.1            # px: ink center still follows its own bbox
+_Q04_TRACK_TOL_LOOSE = 3.2      # px: wider tolerance, confirmed by a robust bbox
+_Q04_TRACK_ROBUST = 2.5         # px: robust bbox offset that supports the shift
+_Q04_TRACK_TRIM = 0.05          # share of ink trimmed on each side for the robust bbox
 _Q04_TRACK_OFFSET = 4.0         # px: bbox offset no longer excused when symmetric
 _Q04_TRACK_ASPECT = 0.85        # near-square silhouette (no wide/tall excuse)
 _Q04_FAR_OFFSET = 4.0           # px: bbox and ink both shifted the same way
@@ -3261,6 +3264,39 @@ def _q04_ink_center(mask: bytearray) -> Optional[tuple[float, float]]:
     return (sx / count / _Q02_SCALE, sy / count / _Q02_SCALE)
 
 
+def _q04_robust_center(mask: bytearray,
+                       trim: float = _Q04_TRACK_TRIM) -> Optional[tuple[float, float]]:
+    """Center of the bbox that keeps the middle (1 - 2 * trim) of the ink.
+
+    Thin appendages barely move it, so an offset of this bbox is a shift of the
+    icon body rather than of a protruding detail.
+    """
+    xs = [0] * _Q02_W
+    ys = [0] * _Q02_W
+    count = 0
+    for i, ink in enumerate(mask):
+        if not ink:
+            continue
+        xs[i % _Q02_W] += 1
+        ys[i // _Q02_W] += 1
+        count += 1
+    if not count:
+        return None
+    lo = int(count * trim)
+    hi = count - 1 - lo
+
+    def value_at(index: int, histogram: list) -> int:
+        seen = 0
+        for value, hits in enumerate(histogram):
+            seen += hits
+            if seen > index:
+                return value
+        return len(histogram) - 1
+
+    return ((value_at(lo, xs) + value_at(hi, xs)) / 2 / _Q02_SCALE - _Q04_CENTER,
+            (value_at(lo, ys) + value_at(hi, ys)) / 2 / _Q02_SCALE - _Q04_CENTER)
+
+
 def _q04_analyze(svg, mask: Optional[bytearray] = None) -> Optional[tuple[int, float, float]]:
     """Return (stage, dx, dy); stage 1 = hard error, stage 2 = needs a check."""
     whole = _q04_overall_bbox(svg)
@@ -3296,9 +3332,17 @@ def _q04_analyze(svg, mask: Optional[bytearray] = None) -> Optional[tuple[int, f
 
     # A near-square bbox whose ink stays centered inside it has no optical
     # reason to be shifted: the whole silhouette is simply off the center.
-    if (aspect >= _Q04_TRACK_ASPECT and offset >= _Q04_TRACK_OFFSET and
-            max(abs(rel_x), abs(rel_y)) <= _Q04_TRACK_TOL):
-        return 1, bx, by
+    if aspect >= _Q04_TRACK_ASPECT and offset >= _Q04_TRACK_OFFSET:
+        track = max(abs(rel_x), abs(rel_y))
+        if track <= _Q04_TRACK_TOL:
+            return 1, bx, by
+        # Slightly off-center ink can still be a real shift.  Accept it only
+        # when the robust bbox agrees: otherwise the offset comes from a small
+        # appendage (e.g. a badge on one side) while the body stays centered.
+        if track <= _Q04_TRACK_TOL_LOOSE:
+            robust = _q04_robust_center(mask)
+            if robust is not None and max(abs(robust[0]), abs(robust[1])) >= _Q04_TRACK_ROBUST:
+                return 1, bx, by
 
     # Both the bbox and the ink are far from the center in the same direction:
     # that is too much shift to pass as an optical correction.
