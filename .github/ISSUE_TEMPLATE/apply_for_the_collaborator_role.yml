@@ -12,7 +12,10 @@ body:
 
         [Docs](docs/design_guidelines.md#collaborator-test)
 
-  - type: markdown
+  - type: textarea
+    id: statement
     attributes:
-      value: |
-        I'm willing to create 20 flawless icons on the first try to get the Collaborator role.
+      label: Statement
+      value: "I'm willing to create 20 flawless icons on the first try to get the Collaborator role."
+    validations:
+      required: true
