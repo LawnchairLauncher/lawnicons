@@ -5,12 +5,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Before you apply:**
-        - You'll get **20 icon requests** assigned by the maintainer.
-        - The test is passed if the review bot finds **≤2 faulty icons**, the maintainer asks for fixes on **at most 1 icon**, and Lawnicons builds correctly.
-        - If you fail, you can retake the test **once per quarter**.
-
-        [Docs](docs/design_guidelines.md#collaborator-test)
+        > [!NOTE]
+        > - You'll get **20 icon requests** assigned by the maintainer.
+        > - You can retake the test once per quarter.
+        > 
+        > [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#collaborator-test)
 
   - type: textarea
     id: statement
