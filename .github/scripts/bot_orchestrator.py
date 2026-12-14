@@ -25,7 +25,8 @@ SVG_LINTER_PATH = SCRIPT_REPO_ROOT / "lint_icons.py"
 NAME_CHECKER_PATH = SCRIPT_REPO_ROOT / ".github/scripts/name_checker.py"
 
 BOT_SIGNATURE = "<!-- Linter bot report -->"
-NEEDS_REVIEW_LABEL = ":hourglass_flowing_sand:"
+# No blocking findings; maintainers can review the PR.
+BOT_OK_LABEL = "bot: ok"
 
 DRAWABLE_RE = re.compile(r'drawable="([^"]+)"')
 COMPONENT_RE = re.compile(r'component="(?:ComponentInfo[({])?([^}")]+)(?:[})])?"')
@@ -577,7 +578,7 @@ def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | 
         lines.append(f"- Please keep no more than the {max_icons} icons you're most confident about in this PR.")
     # Trusted contributors may mix a limited number of links with icon work.
     if over_link_limit:
-        lines.append("- Put new links for existing icons in a separate PR.")
+        lines.append("- Please put new links for existing icons in a separate PR.")
     return "\n".join(lines)
 
 
@@ -613,13 +614,17 @@ def publish_to_github(
     duplicate_lines = collect_duplicate_lines(repo, pr, changed_svg_names, changed_app_ids)
 
     bot_comment = find_bot_comment(pr)
+    # Trust the actual changes over the title: a links-only PR is one that
+    # touches no SVGs and only adds appfilter links.
+    links_only = (icon_count == 0 and bool(changed_app_ids)) or is_links_only_pr(
+        getattr(pr, "title", "") or "", icon_count)
     comment_body = build_comment_body(
         file_messages,
         duplicate_lines,
-        links_only=is_links_only_pr(getattr(pr, "title", "") or "", icon_count),
+        links_only=links_only,
     )
 
-    # Duplicate reports are informational: they must not affect the review label.
+    # Duplicate reports are informational: they must not affect the bot: ok label.
     has_errors = has_hard_errors(file_messages) or "_limit" in file_messages
 
     if file_messages or duplicate_lines:
@@ -639,14 +644,14 @@ def publish_to_github(
             pr.create_issue_comment(comment_body)
 
     current_labels = [label.name for label in pr.get_labels()]
-    has_needs_review = NEEDS_REVIEW_LABEL in current_labels
+    has_bot_ok = BOT_OK_LABEL in current_labels
 
     if has_errors:
-        if has_needs_review:
-            pr.remove_from_labels(NEEDS_REVIEW_LABEL)
+        if has_bot_ok:
+            pr.remove_from_labels(BOT_OK_LABEL)
     else:
-        if not has_needs_review:
-            pr.add_to_labels(NEEDS_REVIEW_LABEL)
+        if not has_bot_ok:
+            pr.add_to_labels(BOT_OK_LABEL)
 
     return 0
 
