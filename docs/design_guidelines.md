@@ -117,7 +117,7 @@ Tips: move lines further apart or combine into one, and enlarge original icons t
 
 <img src="images/quality-4-alignment.png" alt="4 Alignment" height="200" />
 
-Icons should be centered, but shape-aware. Align them to the optical center as much as possible within the icon content area. The optical aligment is where your icon looks and feels centered.
+Icons should be centered, but shape-aware. Align them to the optical center as much as possible within the icon content area. The optical alignment is where your icon looks and feels centered.
 
 ## Special cases
 
@@ -201,7 +201,7 @@ To become a collaborator, apply for the test via issues. The maintainer assigns 
 | Q01 | Stroke weight jumps | stroke weight jumps: none |
 | Q02 | Black spots | black spots: minimal |
 | Q03 | Density | density: 8+ px between lines |
-| Q04 | Alignment | alignment: optical, shape-aware |
+| Q04 | Alignment | alignment: optical (shape-aware), within icon size bounds |
 | O01 | SVG size | size: max 3 KB |
 | NR01 | Orphaned file | naming: declared in appfilter.xml |
 | NR02 | Missing file | naming: file exists |
