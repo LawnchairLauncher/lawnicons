@@ -3164,40 +3164,88 @@ def _q03_stage5_geom(svg, mask, clusters):
             # (1) Crossing/overlap: geometric gap is strongly negative.
             if geom_gap < -2.0:
                 continue
-            # (2) Same-subpath self-chord: points are close across the interior
-            # of one outline bend/corner, not across a gap between two facing
-            # walls. Real same-outline narrow channels fold back far along the
-            # path and have opposite-facing tangents with the chord aligned to
-            # local stroke normals; corner/bend chords do not.
+            # For a same-subpath group, require the evidence to be sustained
+            # (a real narrow channel) rather than a few incidental corner hits.
+            best_h = g['best']
+            if best_h[3] == best_h[4] and g['n'] < 40:
+                continue
             h = g['best']
             pi, pj, i, j, arc_dist = h[3], h[4], h[5], h[6], h[7]
+            _, _, pa, _, _ = next(x for x in near if x[0] == pi)
+            _, _, pb, _, _ = next(x for x in near if x[0] == pj)
+
+            def _tan(pts, idx):
+                i0 = max(0, idx - 1)
+                i1 = min(len(pts) - 1, idx + 1)
+                dx = pts[i1][0] - pts[i0][0]
+                dy = pts[i1][1] - pts[i0][1]
+                l = math.hypot(dx, dy) or 1.0
+                return dx / l, dy / l
+
+            ta = _tan(pa, i)
+            tb = _tan(pb, j)
+            ax, ay = pa[i]
+            bx, by = pb[j]
+            abx, aby = bx - ax, by - ay
+            abl = math.hypot(abx, aby) or 1.0
+            abx, aby = abx / abl, aby / abl
+            # normal ( -ty, tx ); positive dot means chord goes along normal
+            da = abx * (-ta[1]) + aby * ta[0]
+            db = -abx * (-tb[1]) - aby * tb[0]
+
+            # (2) Not facing walls: a real narrow gap has roughly opposite
+            # tangents and the chord aligned with local stroke normals on both
+            # sides. This rejects corner/crossing chords (same or different
+            # subpaths) where the white corridor is incidental.
+            if ta[0] * tb[0] + ta[1] * tb[1] > -0.55 or da < 0.5 or db < 0.5:
+                continue
+
+            # (3) Same-subpath corner chord: close along the path (a concave
+            # corner/pocket), not a long fold-back channel. Also treat as a
+            # corner when the two points are near the opposite ends of the same
+            # closed contour (a seam/chord across the join), not a mid-contour
+            # fold-back.
             if pi == pj:
-                _, _, pa, _, _ = next(x for x in near if x[0] == pi)
-                _, _, pb, _, _ = next(x for x in near if x[0] == pj)
-                def _tan(pts, idx):
-                    i0 = max(0, idx - 1)
-                    i1 = min(len(pts) - 1, idx + 1)
-                    dx = pts[i1][0] - pts[i0][0]
-                    dy = pts[i1][1] - pts[i0][1]
-                    l = math.hypot(dx, dy) or 1.0
-                    return dx / l, dy / l
-                ta = _tan(pa, i)
-                tb = _tan(pb, j)
-                ax, ay = pa[i]
-                bx, by = pb[j]
-                abx, aby = bx - ax, by - ay
-                abl = math.hypot(abx, aby) or 1.0
-                abx, aby = abx / abl, aby / abl
-                # normal ( -ty, tx ); positive dot means chord goes along normal
-                da = abx * (-ta[1]) + aby * ta[0]
-                db = -abx * (-tb[1]) - aby * tb[0]
-                # facing walls => tangents roughly opposite and chord near-normal
-                if ta[0] * tb[0] + ta[1] * tb[1] > -0.55 or da < 0.5 or db < 0.5:
+                # need total arc length for the part
+                total_arc = None
+                for pidx, _swp, _pp, sp, _idxs in near:
+                    if pidx == pi:
+                        total_arc = sp[-1]
+                        break
+                if total_arc is None:
+                    total_arc = arc_dist + 1.0
+                seam_dist = total_arc - arc_dist
+                if arc_dist < 200.0 or seam_dist < 40.0:
                     continue
-                # corner chord: close along the path (a concave corner/pocket),
-                # not a long fold-back channel.
-                if arc_dist < 80.0:
+
+            # (4) Corridor must be centered between walls, not hugging one side.
+            # A real gap has white space on both sides of the chord midpoint;
+            # a wall-hugging false positive has one side almost immediately ink.
+            # Same-subpath fold-backs can still be asymmetric at a wide end, so
+            # use a softer threshold there.
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            pxp, pyp = -aby, abx  # perpendicular to chord (unit)
+
+            def _march(sx, sy, dx, dy):
+                for step in range(1, 120):
+                    x = int(round((sx + dx * step * 0.5) * _Q03_SCALE))
+                    y = int(round((sy + dy * step * 0.5) * _Q03_SCALE))
+                    if not (0 <= x < _Q03_W and 0 <= y < _Q03_W):
+                        return step * 0.5
+                    if mask[y * _Q03_W + x]:
+                        return step * 0.5
+                return 60.0
+
+            side_a = _march(mx, my, pxp, pyp)
+            side_b = _march(mx, my, -pxp, -pyp)
+            min_side = min(side_a, side_b)
+            if pi == pj:
+                if min_side <= 4.0:
                     continue
+            else:
+                if min_side <= 2.0:
+                    continue
+
             found.append((round(g['d'], 1),
                           (round(g['x'], 1), round(g['y'], 1))))
     out = []
@@ -3287,7 +3335,57 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                     continue
                 if _q03_best_fit_clearance(mask, dist, c, 8.0) > 0:
                     continue
-                out.append((_q03_finding(c), cid))
+                # Geometric sanity check: avoid raster-only artifacts where
+                # there is no real tight gap between two distinct stroke parts
+                # (single-part self-pocket/corner) or where geometry shows an
+                # overlap/crossing rather than a narrow channel.
+                finding = _q03_finding(c)
+                gap, center = finding
+                geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, center)
+                if part_count < 2 or geom_gap < -2.0:
+                    continue
+                # Also require facing-wall evidence: the closest cross-part pair
+                # near the pocket should have roughly opposite tangents and the
+                # chord aligned with local stroke normals (not same-direction or
+                # incidental corner proximity).
+                cx, cy = center
+                parts = []
+                for el in svg.elements():
+                    for sw, pts in _q03_sample_subpaths(el, 0.75):
+                        near = [(i, p) for i, p in enumerate(pts)
+                                if abs(p[0] - cx) < 12.0 and abs(p[1] - cy) < 12.0]
+                        if len(near) >= 2:
+                            parts.append((sw, pts, near))
+                best_pair = None
+                for a_i, (swa, pa, na) in enumerate(parts):
+                    for b_i in range(a_i + 1, len(parts)):
+                        swb, pb, nb = parts[b_i]
+                        for ia, (ax, ay) in na:
+                            for ib, (bx, by) in nb:
+                                d = math.hypot(ax - bx, ay - by) - swa / 2 - swb / 2
+                                if best_pair is None or d < best_pair[0]:
+                                    best_pair = (d, pa, ia, pb, ib)
+                if best_pair is not None:
+                    _d, pa, ia, pb, ib = best_pair
+                    def _tan2(pts, idx):
+                        i0 = max(0, idx - 1)
+                        i1 = min(len(pts) - 1, idx + 1)
+                        dx = pts[i1][0] - pts[i0][0]
+                        dy = pts[i1][1] - pts[i0][1]
+                        l = math.hypot(dx, dy) or 1.0
+                        return dx / l, dy / l
+                    ta = _tan2(pa, ia)
+                    tb = _tan2(pb, ib)
+                    ax, ay = pa[ia]
+                    bx, by = pb[ib]
+                    abx, aby = bx - ax, by - ay
+                    abl = math.hypot(abx, aby) or 1.0
+                    abx, aby = abx / abl, aby / abl
+                    da = abx * (-ta[1]) + aby * ta[0]
+                    db = -abx * (-tb[1]) - aby * tb[0]
+                    if ta[0] * tb[0] + ta[1] * tb[1] > -0.55 or da < 0.5 or db < 0.5:
+                        continue
+                out.append((finding, cid))
             if out:
                 return _q03_dedup(out)
 
