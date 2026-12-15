@@ -3135,7 +3135,8 @@ def _q03_stage5_geom(svg, mask, clusters):
                             continue
                         if not white_between((ax, ay), (bx, by), swa, swb):
                             continue
-                        hits.append((d, (ax + bx) / 2, (ay + by) / 2))
+                        hits.append((d, (ax + bx) / 2, (ay + by) / 2,
+                                     pi, pj, i, j))
         if len(hits) < 8:
             continue
         groups = []
@@ -3148,22 +3149,49 @@ def _q03_stage5_geom(svg, mask, clusters):
                         g['d'] = h[0]
                         g['x'] = h[1]
                         g['y'] = h[2]
+                        g['best'] = h
                     break
             else:
                 groups.append({'x': h[1], 'y': h[2], 'd': h[0], 'n': 1,
-                               'hits': [h]})
+                               'hits': [h], 'best': h})
         for g in groups:
             if g['n'] < 8:
                 continue
-            # Reject false positives: a real "two lines too close" gap needs
-            # two distinct stroke parts near the point. A single-part result is
-            # a self-interior chord through one outline (not a density issue).
-            # A strongly negative geometric gap means the strokes cross/overlap
-            # nearby (the white corridor was a pinch at a crossing, not a
-            # sustained gap between parallel lines).
+            # Reject false positives. A real "two lines too close" gap is a
+            # white corridor between two stroke walls facing each other.
             geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, (g['x'], g['y']))
-            if part_count < 2 or geom_gap < -2.0:
+            # (1) Crossing/overlap: geometric gap is strongly negative.
+            if geom_gap < -2.0:
                 continue
+            # (2) Same-subpath self-chord: points are close across the interior
+            # of one outline bend, not across a gap between two facing walls.
+            # Real same-outline narrow channels have opposite-facing tangents and
+            # the chord aligned with local stroke normals; bend chords do not.
+            h = g['best']
+            pi, pj, i, j = h[3], h[4], h[5], h[6]
+            if pi == pj:
+                _, _, pa, _, _ = next(x for x in near if x[0] == pi)
+                _, _, pb, _, _ = next(x for x in near if x[0] == pj)
+                def _tan(pts, idx):
+                    i0 = max(0, idx - 1)
+                    i1 = min(len(pts) - 1, idx + 1)
+                    dx = pts[i1][0] - pts[i0][0]
+                    dy = pts[i1][1] - pts[i0][1]
+                    l = math.hypot(dx, dy) or 1.0
+                    return dx / l, dy / l
+                ta = _tan(pa, i)
+                tb = _tan(pb, j)
+                ax, ay = pa[i]
+                bx, by = pb[j]
+                abx, aby = bx - ax, by - ay
+                abl = math.hypot(abx, aby) or 1.0
+                abx, aby = abx / abl, aby / abl
+                # normal ( -ty, tx ); positive dot means chord goes along normal
+                da = abx * (-ta[1]) + aby * ta[0]
+                db = -abx * (-tb[1]) - aby * tb[0]
+                # facing walls => tangents roughly opposite
+                if ta[0] * tb[0] + ta[1] * tb[1] > -0.55 or da < 0.5 or db < 0.5:
+                    continue
             found.append((round(g['d'], 1),
                           (round(g['x'], 1), round(g['y'], 1))))
     out = []
