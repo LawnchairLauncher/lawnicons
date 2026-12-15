@@ -3167,7 +3167,7 @@ def _q03_stage5_geom(svg, mask, clusters):
             # For a same-subpath group, require the evidence to be sustained
             # (a real narrow channel) rather than a few incidental corner hits.
             best_h = g['best']
-            if best_h[3] == best_h[4] and g['n'] < 40:
+            if best_h[3] == best_h[4] and g['n'] < 30:
                 continue
             h = g['best']
             pi, pj, i, j, arc_dist = h[3], h[4], h[5], h[6], h[7]
@@ -3193,12 +3193,27 @@ def _q03_stage5_geom(svg, mask, clusters):
             da = abx * (-ta[1]) + aby * ta[0]
             db = -abx * (-tb[1]) - aby * tb[0]
 
-            # (2) Not facing walls: a real narrow gap has roughly opposite
-            # tangents and the chord aligned with local stroke normals on both
-            # sides. This rejects corner/crossing chords (same or different
-            # subpaths) where the white corridor is incidental.
-            if ta[0] * tb[0] + ta[1] * tb[1] > -0.55 or da < 0.5 or db < 0.5:
+            # (2) Not facing walls: a real narrow gap has the chord aligned
+            # with local stroke normals on both sides. Reject incidental
+            # corner/crossing chords.
+            dot = ta[0] * tb[0] + ta[1] * tb[1]
+            if abs(da) < 0.5 or abs(db) < 0.5:
                 continue
+            facing = (da >= 0.5 and db >= 0.5)
+            if dot > -0.55:
+                # Same-direction / non-opposing walls.
+                # Allow only clear cross-subpath parallel-stroke evidence.
+                if pi == pj:
+                    continue
+                if dot < 0.75 or g['n'] < 30:
+                    continue
+                # Need a clear geometric gap; reject overlaps/incidental proximity.
+                if geom_gap < 5.0 or geom_gap >= _Q03_MIN_CLEAR - 0.02:
+                    continue
+            else:
+                # Opposing tangents but chord not on the facing-wall side => corner.
+                if not facing:
+                    continue
 
             # (3) Same-subpath corner chord: close along the path (a concave
             # corner/pocket), not a long fold-back channel. Also treat as a
@@ -3215,7 +3230,11 @@ def _q03_stage5_geom(svg, mask, clusters):
                 if total_arc is None:
                     total_arc = arc_dist + 1.0
                 seam_dist = total_arc - arc_dist
-                if arc_dist < 200.0 or seam_dist < 40.0:
+                # Real fold-back channel: both ways around the contour are long
+                # enough (not a local corner and not a seam across the join).
+                if arc_dist < 120.0 or seam_dist < 40.0:
+                    continue
+                if min(arc_dist, seam_dist) < 130.0 and g['n'] < 40:
                     continue
 
             # (4) Corridor must be centered between walls, not hugging one side.
@@ -3240,7 +3259,7 @@ def _q03_stage5_geom(svg, mask, clusters):
             side_b = _march(mx, my, -pxp, -pyp)
             min_side = min(side_a, side_b)
             if pi == pj:
-                if min_side <= 4.0:
+                if min_side <= 6.0:
                     continue
             else:
                 if min_side <= 2.0:
