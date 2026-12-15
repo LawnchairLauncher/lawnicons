@@ -3153,9 +3153,19 @@ def _q03_stage5_geom(svg, mask, clusters):
                 groups.append({'x': h[1], 'y': h[2], 'd': h[0], 'n': 1,
                                'hits': [h]})
         for g in groups:
-            if g['n'] >= 8:
-                found.append((round(g['d'], 1),
-                              (round(g['x'], 1), round(g['y'], 1))))
+            if g['n'] < 8:
+                continue
+            # Reject false positives: a real "two lines too close" gap needs
+            # two distinct stroke parts near the point. A single-part result is
+            # a self-interior chord through one outline (not a density issue).
+            # A strongly negative geometric gap means the strokes cross/overlap
+            # nearby (the white corridor was a pinch at a crossing, not a
+            # sustained gap between parallel lines).
+            geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, (g['x'], g['y']))
+            if part_count < 2 or geom_gap < -2.0:
+                continue
+            found.append((round(g['d'], 1),
+                          (round(g['x'], 1), round(g['y'], 1))))
     out = []
     for gap, center in sorted(found):
         if any(math.hypot(center[0] - oc[0], center[1] - oc[1]) <= _Q03_DEDUP_DIST
