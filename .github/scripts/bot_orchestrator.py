@@ -63,8 +63,8 @@ SPEC_BY_RULE_OUTCOME = {
     ("Q01", "STROKE_DIFF"): "adjacent strokes: avoid drastic changes",
     ("Q02", "BLACK_SPOT"): "black spots: minimal",
     ("Q03", "LINES_TOO_CLOSE"): "density: 8+ px between lines",
-    ("Q04", "GEOMETRIC_OFF"): "alignment: optical, shape-aware",
-    ("Q04", "OPTICAL_OFF"): "alignment: optical, shape-aware",
+    ("Q04", "GEOMETRIC_OFF"): "alignment: optical (shape-aware), within icon size bounds",
+    ("Q04", "OPTICAL_OFF"): "alignment: optical (shape-aware), within icon size bounds",
     ("O01", "TOO_LARGE"): "size: max 3 KB",
 }
 
@@ -457,7 +457,7 @@ def build_comment_body(
 ) -> str:
     lines = []
     lines.append("Thanks for your contribution!\n")
-    if links_only and not file_messages and not duplicate_lines:
+    if not file_messages and not duplicate_lines:
         lines.append("Please ensure Lawnicons builds correctly.\n")
         lines.append(BOT_SIGNATURE)
         return "\n".join(lines)
@@ -556,12 +556,18 @@ def is_links_only_pr(title: str, icon_count: int) -> bool:
     return links > 0 and icons == 0 and updates == 0 and icon_count == 0
 
 
+def is_collaborator_test_pr(title: str) -> bool:
+    """True when the PR title indicates a collaborator test."""
+    return "collaborator test" in (title or "").casefold()
+
+
 def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | None:
     """Build a PR-scope warning based on the SVGs in the PR and its title."""
     max_icons = MAX_ICONS_TRUSTED if is_trusted else MAX_ICONS_UNTRUSTED
     max_links = MAX_LINKS_TRUSTED if is_trusted else 0
     _, links, _ = parse_pr_title_stats(title or "")
-    over_icon_limit = icon_count > max_icons
+    collaborator_test = is_collaborator_test_pr(title)
+    over_icon_limit = icon_count > max_icons and not collaborator_test
     over_link_limit = links > max_links
 
     # Links-only PRs get a dedicated short message without warning.
@@ -578,7 +584,7 @@ def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | 
         lines.append(f"- Please keep no more than the {max_icons} icons you're most confident about in this PR.")
     # Trusted contributors may mix a limited number of links with icon work.
     if over_link_limit:
-        lines.append("- Please put new links for existing icons in a separate PR.")
+        lines.append("- Please put new links for existing icons in a separate PR, and fix the PR title if needed.")
     return "\n".join(lines)
 
 
