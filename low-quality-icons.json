@@ -1,53 +1,55 @@
 {
   "version": 1,
-  "updated_at": "2026-12-14T04:29:24Z",
+  "updated_at": "2026-12-15T10:53:50Z",
   "criteria": "Same as the review bot: every FAIL finding, plus REVIEW findings for Q02 and Q04. Naming issues are excluded.",
   "summary": {
     "total_icons": 11460,
     "checked_icons": 10708,
-    "problem_icons": 952,
+    "problem_icons": 1330,
     "groups": {
-      "C02": 76,
-      "C02C05": 9,
+      "C02": 74,
+      "C02C05": 6,
       "C02C05C06": 3,
       "C02C05C09Q03": 1,
-      "C02C05Q03": 4,
+      "C02C05Q03": 7,
       "C02C05Q03O01": 1,
-      "C02C06Q01": 1,
-      "C02C08": 1,
+      "C02C06Q01Q03": 1,
+      "C02C08Q03": 1,
       "C02C09": 9,
-      "C02Q01": 2,
-      "C02Q01Q03": 2,
-      "C02Q03": 6,
+      "C02Q01": 1,
+      "C02Q01Q03": 3,
+      "C02Q03": 8,
       "C02Q04": 2,
-      "C03": 25,
+      "C03": 23,
       "C03C09": 4,
-      "C03Q03": 1,
-      "C05": 3,
+      "C03Q03": 3,
+      "C05": 2,
       "C05C06C09O01": 1,
       "C05C06Q03": 5,
-      "C05C09": 3,
-      "C05C09Q03": 3,
-      "C05Q03": 12,
+      "C05C09": 1,
+      "C05C09Q03": 5,
+      "C05Q03": 13,
       "C05Q03O01": 2,
       "C06": 1,
       "C06C09": 1,
       "C06Q03": 1,
-      "C09": 441,
-      "C09Q01": 5,
-      "C09Q01Q03": 2,
-      "C09Q03": 16,
-      "C09Q04": 7,
+      "C09": 425,
+      "C09Q01": 2,
+      "C09Q01Q03": 5,
+      "C09Q03": 32,
+      "C09Q03Q04": 1,
+      "C09Q04": 6,
       "O01": 2,
-      "Q01": 75,
-      "Q01Q02": 1,
-      "Q01Q03": 24,
+      "Q01": 64,
+      "Q01Q02Q03": 1,
+      "Q01Q03": 35,
       "Q01Q03O01": 1,
       "Q01Q03Q04": 2,
-      "Q02": 7,
-      "Q03": 105,
-      "Q03Q04": 1,
-      "Q04": 84
+      "Q02": 6,
+      "Q02Q03": 1,
+      "Q03": 483,
+      "Q03Q04": 4,
+      "Q04": 81
     }
   },
   "icons": [
@@ -101,6 +103,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "_360_reality_audio_live.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "_3dmark.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -305,6 +333,19 @@
       ]
     },
     {
+      "file": "adaway.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "adguard_home_manager.svg",
       "group": "C09",
       "problems": [
@@ -357,6 +398,32 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "ado.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "affine.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -428,16 +495,45 @@
       ]
     },
     {
-      "file": "airmessage.svg",
-      "group": "C09",
+      "file": "airdroid.svg",
       "problems": [
-        "C09"
+        "Q03"
       ],
+      "group": "Q03",
       "feedback": [
-        "unrounded 90° corners: yes"
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Density"
+      ]
+    },
+    {
+      "file": "airmessage.svg",
+      "group": "C09Q03",
+      "problems": [
+        "C09",
+        "Q03"
+      ],
+      "feedback": [
+        "unrounded 90° corners: yes",
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "airvisual.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -451,6 +547,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "akulaku.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -494,15 +603,57 @@
     },
     {
       "file": "alaska.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
-        "stroke weight jump: 6 / 12 px"
+        "stroke weight jump: 6 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
+      ]
+    },
+    {
+      "file": "albert_heijn.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "alchemicon_icons.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "alerta_sismica_mexico.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -532,6 +683,19 @@
       ]
     },
     {
+      "file": "alien_invasion.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "alif_mobi.svg",
       "group": "Q04",
       "problems": [
@@ -555,6 +719,19 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "all_in_one_calculator.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -603,11 +780,50 @@
       ]
     },
     {
+      "file": "amap.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "amazfaces.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "amazon_kindle.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "amneziawg.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -630,15 +846,31 @@
     },
     {
       "file": "andbible.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
+      ]
+    },
+    {
+      "file": "andftp.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -690,6 +922,19 @@
       ]
     },
     {
+      "file": "angry_birds_2.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "angry_birds_journey.svg",
       "group": "C05Q03",
       "problems": [
@@ -736,15 +981,18 @@
     },
     {
       "file": "anlinux.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -897,6 +1145,19 @@
       ]
     },
     {
+      "file": "app_locker_master.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "app_ops.svg",
       "group": "C09",
       "problems": [
@@ -933,6 +1194,45 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "applock.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "applock_spirit_level_icon.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "appmgr_iii.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -991,6 +1291,19 @@
       ]
     },
     {
+      "file": "aqua_mail.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "arc.svg",
       "group": "C02",
       "problems": [
@@ -1001,6 +1314,19 @@
       ],
       "problem_names": [
         "Icon size"
+      ]
+    },
+    {
+      "file": "argovpn.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -1017,16 +1343,45 @@
       ]
     },
     {
-      "file": "at_and_t.svg",
-      "group": "Q01",
+      "file": "asana_rebel.svg",
       "problems": [
-        "Q01"
+        "Q03"
       ],
+      "group": "Q03",
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Density"
+      ]
+    },
+    {
+      "file": "at_and_t.svg",
+      "group": "Q01Q03",
+      "problems": [
+        "Q01",
+        "Q03"
+      ],
+      "feedback": [
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Stroke weight jumps",
+        "Density"
+      ]
+    },
+    {
+      "file": "at_and_t_activearmor.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -1079,6 +1434,32 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "audio_spectrum_analyzer.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "audiomack.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -1155,15 +1536,18 @@
     },
     {
       "file": "automation.svg",
-      "group": "C05",
+      "group": "C05Q03",
       "problems": [
-        "C05"
+        "C05",
+        "Q03"
       ],
       "feedback": [
-        "stroke: 6/8px only not allowed"
+        "stroke: 6/8px only not allowed",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight"
+        "Stroke weight",
+        "Density"
       ]
     },
     {
@@ -1222,6 +1606,19 @@
       ]
     },
     {
+      "file": "aves.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "aware.svg",
       "group": "C02",
       "problems": [
@@ -1240,6 +1637,19 @@
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "b612.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -1339,6 +1749,45 @@
       ]
     },
     {
+      "file": "bamboohr.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "banco_guayaquil.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "banco_pan.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "bank_asia.svg",
       "group": "C09",
       "problems": [
@@ -1375,6 +1824,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "baridimob.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "base44.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -1498,6 +1973,32 @@
       ]
     },
     {
+      "file": "berichtenbox.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "bestbrokers.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "betaseries.svg",
       "group": "Q04",
       "problems": [
@@ -1550,6 +2051,32 @@
       ]
     },
     {
+      "file": "biblioteket_goteborg.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "biedronka.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "bill_payment_organizer.svg",
       "group": "C02",
       "problems": [
@@ -1573,6 +2100,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "binary_eye.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -1608,6 +2148,32 @@
       ]
     },
     {
+      "file": "bitrix24.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "bittorrent.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "blabber_im.svg",
       "group": "C03",
       "problems": [
@@ -1631,6 +2197,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "blackhole.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -1673,16 +2252,32 @@
       ]
     },
     {
-      "file": "bluemail.svg",
-      "group": "C03",
+      "file": "blorp.svg",
       "problems": [
-        "C03"
+        "Q03"
       ],
+      "group": "Q03",
       "feedback": [
-        "square icon size: 160×160 px"
+        "density: lines too close"
       ],
       "problem_names": [
-        "Square icon size"
+        "Density"
+      ]
+    },
+    {
+      "file": "bluemail.svg",
+      "group": "C03Q03",
+      "problems": [
+        "C03",
+        "Q03"
+      ],
+      "feedback": [
+        "square icon size: 160×160 px",
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Square icon size",
+        "Density"
       ]
     },
     {
@@ -1712,6 +2307,19 @@
       ]
     },
     {
+      "file": "bmi_calculator.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "boat_crest.svg",
       "group": "C09",
       "problems": [
@@ -1735,6 +2343,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "boat_progear.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -1855,6 +2476,19 @@
       ]
     },
     {
+      "file": "british_airways.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "brotato.svg",
       "group": "C05Q03",
       "problems": [
@@ -1867,6 +2501,19 @@
       ],
       "problem_names": [
         "Stroke weight",
+        "Density"
+      ]
+    },
+    {
+      "file": "browsehere.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -1923,6 +2570,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "by_u.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2004,6 +2664,19 @@
       ]
     },
     {
+      "file": "campy.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "camsam_plus.svg",
       "group": "C02",
       "problems": [
@@ -2043,6 +2716,32 @@
       ]
     },
     {
+      "file": "canpr.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "canva.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "car_parking_multiplayer.svg",
       "group": "C09",
       "problems": [
@@ -2053,6 +2752,45 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "car_report.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "carbon.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "cargus.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2079,6 +2817,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "carwale.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2176,6 +2927,19 @@
       ]
     },
     {
+      "file": "cbq.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "ccleaner.svg",
       "group": "Q04",
       "problems": [
@@ -2241,6 +3005,19 @@
       ]
     },
     {
+      "file": "china_eastern_airlines_cea.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "china_mobile.svg",
       "group": "Q03",
       "problems": [
@@ -2281,28 +3058,47 @@
     },
     {
       "file": "citra.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
       "file": "citymapper.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "clash_for_android.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2322,19 +3118,35 @@
       ]
     },
     {
+      "file": "classyshark3xodus.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "claude_by_anthropic.svg",
-      "group": "Q01Q02",
+      "group": "Q01Q02Q03",
       "problems": [
         "Q01",
-        "Q02"
+        "Q02",
+        "Q03"
       ],
       "feedback": [
         "stroke weight jump: 8 / 12 px",
-        "black spots: reduce (review)"
+        "black spots: reduce (review)",
+        "density: lines too close"
       ],
       "problem_names": [
         "Stroke weight jumps",
-        "Black spots"
+        "Black spots",
+        "Density"
       ]
     },
     {
@@ -2406,6 +3218,32 @@
       ]
     },
     {
+      "file": "clovia.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "codolio.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "coffee.svg",
       "group": "C03",
       "problems": [
@@ -2416,6 +3254,32 @@
       ],
       "problem_names": [
         "Square icon size"
+      ]
+    },
+    {
+      "file": "coinjar.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "coke_on.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2458,6 +3322,19 @@
       ]
     },
     {
+      "file": "comicscreen.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "command.svg",
       "group": "C09",
       "problems": [
@@ -2468,6 +3345,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "commbank.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "commsec.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2523,6 +3426,19 @@
       ]
     },
     {
+      "file": "confirmtkt.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "connect_for_lemmy.svg",
       "problems": [
         "Q04"
@@ -2533,6 +3449,19 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "conota_camera.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2562,6 +3491,32 @@
       ]
     },
     {
+      "file": "continente_siga.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "coolapk.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "coolors.svg",
       "group": "Q04",
       "problems": [
@@ -2572,6 +3527,19 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "copilote.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2614,6 +3582,19 @@
       ]
     },
     {
+      "file": "crazy_taxi_classic.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "credit_suisse_twint.svg",
       "group": "Q03",
       "problems": [
@@ -2641,18 +3622,21 @@
     },
     {
       "file": "crossy_road.svg",
-      "group": "C05C09",
+      "group": "C05C09Q03",
       "problems": [
         "C05",
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
         "stroke: 6/8px only not allowed",
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
         "Stroke weight",
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -2721,6 +3705,19 @@
       ]
     },
     {
+      "file": "custom_uploader.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "cx_file_explorer.svg",
       "group": "C02",
       "problems": [
@@ -2747,6 +3744,19 @@
       "problem_names": [
         "Icon size",
         "Stroke weight"
+      ]
+    },
+    {
+      "file": "daily_diary.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2782,6 +3792,32 @@
       ]
     },
     {
+      "file": "dantotsu.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "darkrise.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "data_defense.svg",
       "group": "C09",
       "problems": [
@@ -2805,6 +3841,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "dawn_for_reddit.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2899,6 +3948,19 @@
       ]
     },
     {
+      "file": "der_standard.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "desk_clock.svg",
       "group": "Q01",
       "problems": [
@@ -2909,6 +3971,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "destinationbook.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -2977,6 +4052,32 @@
       ]
     },
     {
+      "file": "dfndr_enterprise.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "dfndr_vault.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "dgo.svg",
       "group": "Q04",
       "problems": [
@@ -3016,6 +4117,32 @@
       ]
     },
     {
+      "file": "didi_food.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "digid.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "digital_wellbeing.svg",
       "group": "C02C09",
       "problems": [
@@ -3029,6 +4156,19 @@
       "problem_names": [
         "Icon size",
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "diksha.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -3123,6 +4263,19 @@
       ]
     },
     {
+      "file": "dns_hero.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "doable.svg",
       "group": "C09",
       "problems": [
@@ -3167,6 +4320,19 @@
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "dola.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -3306,15 +4472,18 @@
     },
     {
       "file": "drops_learn_british_english.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -3331,19 +4500,87 @@
       ]
     },
     {
+      "file": "duelyst.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "dumb_ways_to_die.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "dunk_shot.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "duokan.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "duolingo.svg",
-      "group": "C02C08",
+      "group": "C02C08Q03",
       "problems": [
         "C02",
-        "C08"
+        "C08",
+        "Q03"
       ],
       "feedback": [
         "icon size: 159.8×129.1 px",
-        "rounded joins: no"
+        "rounded joins: no",
+        "density: lines too close"
       ],
       "problem_names": [
         "Icon size",
-        "Rounded joints"
+        "Rounded joints",
+        "Density"
+      ]
+    },
+    {
+      "file": "durak_online.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -3359,6 +4596,32 @@
       ],
       "problem_names": [
         "Stroke weight jumps",
+        "Density"
+      ]
+    },
+    {
+      "file": "e_segurnet.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "earthquake_network.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -3445,15 +4708,18 @@
     },
     {
       "file": "ebook_converter.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -3467,6 +4733,45 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "ecoplatform.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "eden.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "edponline.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -3509,6 +4814,19 @@
       ]
     },
     {
+      "file": "elevate_pay.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "emirates.svg",
       "group": "Q03",
       "problems": [
@@ -3548,6 +4866,45 @@
       ]
     },
     {
+      "file": "episteme.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "eromodo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "espncricinfo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "eufy_clean.svg",
       "group": "C03",
       "problems": [
@@ -3574,16 +4931,45 @@
       ]
     },
     {
-      "file": "every_proxy.svg",
-      "group": "C09",
+      "file": "everlance.svg",
       "problems": [
-        "C09"
+        "Q03"
       ],
+      "group": "Q03",
       "feedback": [
-        "unrounded 90° corners: yes"
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Density"
+      ]
+    },
+    {
+      "file": "every.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "every_proxy.svg",
+      "group": "C09Q03",
+      "problems": [
+        "C09",
+        "Q03"
+      ],
+      "feedback": [
+        "unrounded 90° corners: yes",
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -3701,15 +5087,18 @@
     },
     {
       "file": "fake_gps_location.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -3723,6 +5112,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "famapp.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -3756,15 +5158,18 @@
     },
     {
       "file": "familysearch_tree.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -3807,6 +5212,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "farmacias_del_ahorro.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -3855,6 +5273,19 @@
       ]
     },
     {
+      "file": "fastvid.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "fate_grand_order.svg",
       "group": "C02",
       "problems": [
@@ -3894,6 +5325,19 @@
       ]
     },
     {
+      "file": "feeder.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "fenbi.svg",
       "group": "C02",
       "problems": [
@@ -3904,6 +5348,32 @@
       ],
       "problem_names": [
         "Icon size"
+      ]
+    },
+    {
+      "file": "fennec.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "fifth_edition_character_sheet.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -3933,6 +5403,19 @@
       ]
     },
     {
+      "file": "filen.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "finch.svg",
       "group": "Q01",
       "problems": [
@@ -3959,6 +5442,32 @@
       ]
     },
     {
+      "file": "firefox.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "fizzo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "fliggy.svg",
       "group": "C02",
       "problems": [
@@ -3969,6 +5478,19 @@
       ],
       "problem_names": [
         "Icon size"
+      ]
+    },
+    {
+      "file": "flixplayer.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4030,6 +5552,32 @@
       ]
     },
     {
+      "file": "fly_delta.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "foca.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "focus_to_do.svg",
       "group": "C09",
       "problems": [
@@ -4055,6 +5603,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "fonts_keyboard_themes.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "fontweight_adjustment.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -4085,6 +5659,19 @@
       ],
       "problem_names": [
         "Stroke weight"
+      ]
+    },
+    {
+      "file": "formacar.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4143,6 +5730,45 @@
       ]
     },
     {
+      "file": "foudre.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "foursquare_swarm.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "foxcloud.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "foxy_droid.svg",
       "group": "C09",
       "problems": [
@@ -4166,6 +5792,45 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "freedom.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "freelancer.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "freereels.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4276,6 +5941,58 @@
       ]
     },
     {
+      "file": "galactic_merge_idle.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "game_center.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "game_informer.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "game_maps_irl.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "garanti_bbva.svg",
       "group": "Q01Q03",
       "problems": [
@@ -4288,6 +6005,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps",
+        "Density"
+      ]
+    },
+    {
+      "file": "gasbuddy.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -4306,14 +6036,17 @@
     },
     {
       "file": "gearup.svg",
-      "group": "Q04",
+      "group": "Q03Q04",
       "problems": [
+        "Q03",
         "Q04"
       ],
       "feedback": [
-        "alignment: off"
+        "alignment: off",
+        "density: lines too close"
       ],
       "problem_names": [
+        "Density",
         "Alignment"
       ]
     },
@@ -4328,6 +6061,32 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "gemini_wallpaper.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "geminiman.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4354,6 +6113,32 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "generic_alphabet_m.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "generic_alphabet_w.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4477,6 +6262,19 @@
       ]
     },
     {
+      "file": "gesetze_io.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "get_it_right.svg",
       "group": "C09",
       "problems": [
@@ -4500,6 +6298,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "ghost_commander.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4568,6 +6379,19 @@
       ]
     },
     {
+      "file": "goddess_of_victory_nikke.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "godot.svg",
       "group": "C02",
       "problems": [
@@ -4582,18 +6406,21 @@
     },
     {
       "file": "goodline.svg",
-      "group": "C05C09",
+      "group": "C05C09Q03",
       "problems": [
         "C05",
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
         "stroke: 6/8px only not allowed",
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
         "Stroke weight",
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -4607,6 +6434,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "google_assistant_go.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "google_earth.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4626,6 +6479,32 @@
       ]
     },
     {
+      "file": "google_flow.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "google_gfiber.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "google_home.svg",
       "group": "C02C09",
       "problems": [
@@ -4639,6 +6518,19 @@
       "problem_names": [
         "Icon size",
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "google_journal.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4668,6 +6560,32 @@
       ]
     },
     {
+      "file": "google_tasks.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "google_wallet.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "gopeed.svg",
       "group": "C09",
       "problems": [
@@ -4678,6 +6596,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "gov_br.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "government_24.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -4905,6 +6849,19 @@
       ]
     },
     {
+      "file": "happ.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "happymod.svg",
       "group": "C09",
       "problems": [
@@ -4933,6 +6890,19 @@
       "problem_names": [
         "Stroke weight",
         "Fill",
+        "Density"
+      ]
+    },
+    {
+      "file": "hdfc_sky.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -5057,6 +7027,19 @@
       ]
     },
     {
+      "file": "honkai_impact_3.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "honkai_star_rail_cloud.svg",
       "group": "C02",
       "problems": [
@@ -5093,6 +7076,19 @@
       ],
       "problem_names": [
         "Icon size"
+      ]
+    },
+    {
+      "file": "hotlink.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -5143,6 +7139,19 @@
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "huawei_browser.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -5202,6 +7211,19 @@
       ],
       "problem_names": [
         "Icon size",
+        "Density"
+      ]
+    },
+    {
+      "file": "hype.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -5267,6 +7289,19 @@
       ]
     },
     {
+      "file": "ibkr.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "iceraven.svg",
       "group": "C02C05",
       "problems": [
@@ -5318,6 +7353,45 @@
       ]
     },
     {
+      "file": "ifood.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "iitc.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "iitc_beta.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "ikea.svg",
       "group": "Q03",
       "problems": [
@@ -5344,6 +7418,19 @@
       ]
     },
     {
+      "file": "imdb.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "imgur.svg",
       "group": "C09",
       "problems": [
@@ -5358,18 +7445,21 @@
     },
     {
       "file": "imobile_pay.svg",
-      "group": "C02C05",
+      "group": "C02C05Q03",
       "problems": [
         "C02",
-        "C05"
+        "C05",
+        "Q03"
       ],
       "feedback": [
         "icon size: 151.1×140.2 px",
-        "stroke: 3.567 px"
+        "stroke: 3.567 px",
+        "density: lines too close"
       ],
       "problem_names": [
         "Icon size",
-        "Stroke weight"
+        "Stroke weight",
+        "Density"
       ]
     },
     {
@@ -5386,19 +7476,35 @@
       ]
     },
     {
+      "file": "impostor.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "income_tax.svg",
-      "group": "C09Q01",
+      "group": "C09Q01Q03",
       "problems": [
         "C09",
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
         "unrounded 90° corners: yes",
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
         "Rounded 90° corners",
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -5467,16 +7573,71 @@
       ]
     },
     {
-      "file": "insget.svg",
-      "group": "C09",
+      "file": "inps.svg",
       "problems": [
-        "C09"
+        "Q03"
       ],
+      "group": "Q03",
       "feedback": [
-        "unrounded 90° corners: yes"
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Density"
+      ]
+    },
+    {
+      "file": "insget.svg",
+      "group": "C09Q03",
+      "problems": [
+        "C09",
+        "Q03"
+      ],
+      "feedback": [
+        "unrounded 90° corners: yes",
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "insight_timer.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "inter.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "internet_speed_meter.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -5506,11 +7667,50 @@
       ]
     },
     {
+      "file": "intune_company_portal.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "ioma.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "ippb.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "iptv_extreme.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -5561,6 +7761,19 @@
       ]
     },
     {
+      "file": "ivy_wallet.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "japan_post.svg",
       "group": "Q04",
       "problems": [
@@ -5571,6 +7784,19 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "jawaker.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -5594,34 +7820,40 @@
     },
     {
       "file": "jbl_partybox.svg",
-      "group": "C09Q01",
+      "group": "C09Q01Q03",
       "problems": [
         "C09",
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
         "unrounded 90° corners: yes",
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
         "Rounded 90° corners",
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
       "file": "jbl_portable.svg",
-      "group": "C09Q01",
+      "group": "C09Q01Q03",
       "problems": [
         "C09",
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
         "unrounded 90° corners: yes",
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
         "Rounded 90° corners",
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -5662,6 +7894,32 @@
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "jiocinema.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "jiohotstar.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -5813,6 +8071,19 @@
       ]
     },
     {
+      "file": "kakao_webtoon.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "kamus_besar_bahasa_indonesia_kbbi.svg",
       "group": "C03Q03",
       "problems": [
@@ -5842,6 +8113,45 @@
       ]
     },
     {
+      "file": "kanji_dojo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "kantar_scope.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "kapitalbank.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "kartaview.svg",
       "group": "C09",
       "problems": [
@@ -5856,16 +8166,19 @@
     },
     {
       "file": "katwarn.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
         "stroke weight jump: 6 / 12 px",
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -5882,11 +8195,37 @@
       ]
     },
     {
+      "file": "kbank.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "keepass2android.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "kernelsu_next.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -5960,6 +8299,32 @@
       ]
     },
     {
+      "file": "kinopoisk.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "kito.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "kivra.svg",
       "group": "Q04",
       "problems": [
@@ -6015,6 +8380,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "klocki.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -6110,15 +8488,18 @@
     },
     {
       "file": "kucoin.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -6161,11 +8542,76 @@
       ]
     },
     {
+      "file": "kvb.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "kyiv_digital.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "lagrange.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "landbank.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "langeasy.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "lark.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -6391,6 +8837,19 @@
       ]
     },
     {
+      "file": "linktree.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "liquipedia.svg",
       "group": "Q01Q03O01",
       "problems": [
@@ -6433,6 +8892,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "litmatch.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -6484,6 +8956,19 @@
       ]
     },
     {
+      "file": "locus.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "logo_maker.svg",
       "group": "C09",
       "problems": [
@@ -6494,6 +8979,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "look4sat.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -6523,6 +9021,32 @@
       "problem_names": [
         "Density",
         "Alignment"
+      ]
+    },
+    {
+      "file": "lovebox.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "lpu_touch.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -6565,6 +9089,32 @@
       ],
       "problem_names": [
         "Black spots"
+      ]
+    },
+    {
+      "file": "lunasea.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "luno.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -6698,6 +9248,45 @@
       ]
     },
     {
+      "file": "maldives.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "malody.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "malodyv.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "malwarebytes.svg",
       "group": "C09",
       "problems": [
@@ -6708,6 +9297,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "manga_slayer.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "maps_me.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -6734,6 +9349,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "marshall_multi_room.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -6805,6 +9433,45 @@
       ]
     },
     {
+      "file": "mbl_jp.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "mclaren_racing.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "mcon.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "mdm.svg",
       "group": "C09",
       "problems": [
@@ -6831,22 +9498,38 @@
       ]
     },
     {
+      "file": "medibang_paint.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "meetup.svg",
-      "group": "C02C06Q01",
+      "group": "C02C06Q01Q03",
       "problems": [
         "C02",
         "C06",
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
         "icon size: 158.6×156 px",
         "fill: yes",
-        "stroke weight jump: 6 / 12 px"
+        "stroke weight jump: 6 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
         "Icon size",
         "Fill",
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -6863,11 +9546,63 @@
       ]
     },
     {
+      "file": "mega_pass.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "megacable.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "mekorama.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "melon_vpn.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "mercado_bitcoin.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -6911,6 +9646,19 @@
         "Stroke weight jumps",
         "Density",
         "Alignment"
+      ]
+    },
+    {
+      "file": "merlin_bird_id.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -6967,15 +9715,18 @@
     },
     {
       "file": "metamask.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -7080,15 +9831,83 @@
     },
     {
       "file": "microsoft_365_copilot.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "microsoft_authenticator.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "microsoft_bing.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "microsoft_edge_beta.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "microsoft_edge_canary.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "microsoft_edge_dev.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7160,6 +9979,19 @@
       ]
     },
     {
+      "file": "migros.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "mindwtr.svg",
       "group": "C09",
       "problems": [
@@ -7173,11 +10005,37 @@
       ]
     },
     {
+      "file": "mini_mini_farm.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "minion_rush.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "mint_browser.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -7225,6 +10083,19 @@
       ]
     },
     {
+      "file": "mivo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "mixue_ice_city.svg",
       "group": "C02C05Q03",
       "problems": [
@@ -7244,16 +10115,45 @@
       ]
     },
     {
-      "file": "mobile_legends_bang_bang.svg",
-      "group": "C09",
+      "file": "mobile_klinik_device_checkup.svg",
       "problems": [
-        "C09"
+        "Q03"
       ],
+      "group": "Q03",
       "feedback": [
-        "unrounded 90° corners: yes"
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Density"
+      ]
+    },
+    {
+      "file": "mobile_legends_bang_bang.svg",
+      "group": "C09Q03",
+      "problems": [
+        "C09",
+        "Q03"
+      ],
+      "feedback": [
+        "unrounded 90° corners: yes",
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "mobily_pay.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7271,15 +10171,31 @@
     },
     {
       "file": "mobywatel.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "modern_strike_online.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7309,6 +10225,45 @@
       ]
     },
     {
+      "file": "mojolauncher.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "mojolauncher_debug.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "mondstern_acrylic_icons.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "monero_com_by_cake_wallet.svg",
       "group": "Q04",
       "problems": [
@@ -7319,6 +10274,45 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "monochrome_kwgt.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "moon_plus_reader.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "moon_plus_reader_pro.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7361,6 +10355,19 @@
       ]
     },
     {
+      "file": "moveinsync.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "moviebox.svg",
       "group": "C09",
       "problems": [
@@ -7375,18 +10382,34 @@
     },
     {
       "file": "mr_gun.svg",
-      "group": "C02C05",
+      "group": "C02C05Q03",
       "problems": [
         "C02",
-        "C05"
+        "C05",
+        "Q03"
       ],
       "feedback": [
         "icon size: 152.7×149.9 px",
-        "stroke: 0.98496, 2.08484, 3.17499 px"
+        "stroke: 0.98496, 2.08484, 3.17499 px",
+        "density: lines too close"
       ],
       "problem_names": [
         "Icon size",
-        "Stroke weight"
+        "Stroke weight",
+        "Density"
+      ]
+    },
+    {
+      "file": "mts.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7520,6 +10543,19 @@
       ]
     },
     {
+      "file": "my_vodafone.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "myasus.svg",
       "group": "C09",
       "problems": [
@@ -7623,11 +10659,102 @@
       ]
     },
     {
+      "file": "myradar.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "myrogers.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "myshake.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "mystory_today.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "najm.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "national_lottery_belgium.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "national_rail.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "naver.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -7646,6 +10773,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "naver_whale_browser.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7675,11 +10815,37 @@
       ]
     },
     {
+      "file": "nebo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "need_for_speed_no_limits.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "neko_atsume_2.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -7753,18 +10919,47 @@
     },
     {
       "file": "netflix.svg",
-      "group": "C09Q04",
+      "group": "C09Q03Q04",
       "problems": [
         "C09",
+        "Q03",
         "Q04"
       ],
       "feedback": [
         "unrounded 90° corners: yes",
-        "alignment: needs check"
+        "alignment: needs check",
+        "density: lines too close"
       ],
       "problem_names": [
         "Rounded 90° corners",
+        "Density",
         "Alignment"
+      ]
+    },
+    {
+      "file": "netspeed_indicator.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "nexo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7836,6 +11031,45 @@
       ]
     },
     {
+      "file": "nike.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "nike_run_club.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "nike_training_club.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "nina.svg",
       "group": "Q03",
       "problems": [
@@ -7850,15 +11084,31 @@
     },
     {
       "file": "nobitex.svg",
-      "group": "C02",
+      "group": "C02Q03",
       "problems": [
-        "C02"
+        "C02",
+        "Q03"
       ],
       "feedback": [
-        "icon size: 160.1×156.4 px"
+        "icon size: 160.1×156.4 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Icon size"
+        "Icon size",
+        "Density"
+      ]
+    },
+    {
+      "file": "node_video.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7900,6 +11150,19 @@
       ]
     },
     {
+      "file": "notepad.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "nova_google_companion.svg",
       "group": "C09",
       "problems": [
@@ -7923,6 +11186,19 @@
       ],
       "problem_names": [
         "Icon size"
+      ]
+    },
+    {
+      "file": "nsp_otr.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -7952,6 +11228,45 @@
       ]
     },
     {
+      "file": "nutstore.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "nvidia_shield_tv.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "nymvpn.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "nyx_music_player.svg",
       "group": "Q01Q03",
       "problems": [
@@ -7964,6 +11279,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps",
+        "Density"
+      ]
+    },
+    {
+      "file": "obb_tickets.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -7997,6 +11325,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "okok.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8049,6 +11390,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "ooni_probe.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8117,6 +11471,19 @@
       ]
     },
     {
+      "file": "oppo_community.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "orange_flex.svg",
       "group": "Q03",
       "problems": [
@@ -8153,6 +11520,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "osm_dashboard.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "osm_dashboard_nightly.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8221,6 +11614,19 @@
       ]
     },
     {
+      "file": "pagbank.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "paisa.svg",
       "group": "C02",
       "problems": [
@@ -8276,6 +11682,32 @@
       ]
     },
     {
+      "file": "paper_io_2.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "paperize.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "papers_please.svg",
       "group": "C09",
       "problems": [
@@ -8299,6 +11731,19 @@
       ],
       "problem_names": [
         "Square icon size"
+      ]
+    },
+    {
+      "file": "pass_culture.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8341,6 +11786,19 @@
       ]
     },
     {
+      "file": "patelco.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "paybyphone.svg",
       "group": "Q04",
       "problems": [
@@ -8380,11 +11838,63 @@
       ]
     },
     {
+      "file": "pazarama.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "pdf_converter.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "pdfgear.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "peek_and_cloppenburg.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "pepper.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -8448,6 +11958,19 @@
       ]
     },
     {
+      "file": "petkit.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "phigros.svg",
       "group": "C09Q03",
       "problems": [
@@ -8490,6 +12013,32 @@
       ]
     },
     {
+      "file": "photo_editor_ai.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "photodirector.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "photolayers.svg",
       "group": "C09",
       "problems": [
@@ -8529,6 +12078,19 @@
       ]
     },
     {
+      "file": "physics_wallah_pw.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "picwish.svg",
       "group": "C09",
       "problems": [
@@ -8555,6 +12117,19 @@
       ]
     },
     {
+      "file": "piecons_icons.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "pikashow.svg",
       "group": "Q01",
       "problems": [
@@ -8565,6 +12140,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "pikpak.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8620,6 +12208,19 @@
       ]
     },
     {
+      "file": "pixel_ring_icons.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "pixel_walls.svg",
       "group": "C02",
       "problems": [
@@ -8633,6 +12234,19 @@
       ]
     },
     {
+      "file": "pixel_wheels.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "pixelcut.svg",
       "group": "C09",
       "problems": [
@@ -8643,6 +12257,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "pixelify_gphotos.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "plants_vs_zombies.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8669,6 +12309,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "plexus.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8724,16 +12377,32 @@
       ]
     },
     {
-      "file": "pollen_club.svg",
-      "group": "C02",
+      "file": "poco_launcher.svg",
       "problems": [
-        "C02"
+        "Q03"
       ],
+      "group": "Q03",
       "feedback": [
-        "icon size: 158.5×119.1 px"
+        "density: lines too close"
       ],
       "problem_names": [
-        "Icon size"
+        "Density"
+      ]
+    },
+    {
+      "file": "pollen_club.svg",
+      "group": "C02Q03",
+      "problems": [
+        "C02",
+        "Q03"
+      ],
+      "feedback": [
+        "icon size: 158.5×119.1 px",
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Icon size",
+        "Density"
       ]
     },
     {
@@ -8760,6 +12429,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "pray_as_you_go.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "prevent_senior.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8812,6 +12507,19 @@
       ],
       "problem_names": [
         "Icon size"
+      ]
+    },
+    {
+      "file": "probikegarage.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -8919,6 +12627,19 @@
       ]
     },
     {
+      "file": "qatar_airways.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "qingzhuo.svg",
       "group": "C09",
       "problems": [
@@ -8987,6 +12708,19 @@
       ]
     },
     {
+      "file": "quranapp.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "raiffeisen_bank.svg",
       "group": "C09",
       "problems": [
@@ -8997,6 +12731,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "raiffeisen_e_banking.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -9012,6 +12759,32 @@
       ],
       "problem_names": [
         "Stroke weight",
+        "Density"
+      ]
+    },
+    {
+      "file": "rakuten.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "rakuten_pay.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -9039,6 +12812,19 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "rays.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -9215,18 +13001,21 @@
     },
     {
       "file": "rock_am_ring.svg",
-      "group": "C02Q01",
+      "group": "C02Q01Q03",
       "problems": [
         "C02",
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
         "icon size: 160.5×109.7 px",
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
         "Icon size",
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -9338,14 +13127,17 @@
     },
     {
       "file": "rte_player.svg",
-      "group": "Q04",
+      "group": "Q03Q04",
       "problems": [
+        "Q03",
         "Q04"
       ],
       "feedback": [
-        "alignment: off"
+        "alignment: off",
+        "density: lines too close"
       ],
       "problem_names": [
+        "Density",
         "Alignment"
       ]
     },
@@ -9454,6 +13246,19 @@
       ]
     },
     {
+      "file": "sage_hr.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "sai.svg",
       "group": "C09",
       "problems": [
@@ -9532,6 +13337,19 @@
       ]
     },
     {
+      "file": "samsung_max.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "samsung_modes_and_routines.svg",
       "group": "C09",
       "problems": [
@@ -9572,15 +13390,18 @@
     },
     {
       "file": "samsung_quick_share.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -9640,14 +13461,17 @@
     },
     {
       "file": "sars_efiling.svg",
-      "group": "Q04",
+      "group": "Q03Q04",
       "problems": [
+        "Q03",
         "Q04"
       ],
       "feedback": [
-        "alignment: off"
+        "alignment: off",
+        "density: lines too close"
       ],
       "problem_names": [
+        "Density",
         "Alignment"
       ]
     },
@@ -9692,15 +13516,31 @@
     },
     {
       "file": "sbi_rewardz.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
+      ]
+    },
+    {
+      "file": "sbs_news.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -9801,6 +13641,32 @@
       ]
     },
     {
+      "file": "sd_maid.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "sd_maid_1_pro.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "send_anywhere.svg",
       "group": "Q04",
       "problems": [
@@ -9811,6 +13677,45 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "send_files_to_tv.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "sendit.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "sennheiser_smart_control.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -9863,6 +13768,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "sgk.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -9947,6 +13865,45 @@
       ]
     },
     {
+      "file": "silos_airsoft_royale.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "silpo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "simpl.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "simple_gallery_pro.svg",
       "group": "C09",
       "problems": [
@@ -9961,28 +13918,47 @@
     },
     {
       "file": "simple_reboot.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
       "file": "simple_scan.svg",
-      "group": "Q01",
+      "group": "Q01Q03",
       "problems": [
-        "Q01"
+        "Q01",
+        "Q03"
       ],
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Stroke weight jumps",
+        "Density"
+      ]
+    },
+    {
+      "file": "simple_solitaire_collection.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -9996,6 +13972,45 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "simplelogin.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "simply_adaptive_icons.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "simply_minimal_icons.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -10041,6 +14056,19 @@
       ]
     },
     {
+      "file": "singapore_power_sp.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "siriusxm.svg",
       "group": "C02",
       "problems": [
@@ -10051,6 +14079,19 @@
       ],
       "problem_names": [
         "Icon size"
+      ]
+    },
+    {
+      "file": "sits_intelligent_transport.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -10077,6 +14118,19 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "skiley.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -10107,18 +14161,21 @@
     },
     {
       "file": "slay_the_spire.svg",
-      "group": "C02C05",
+      "group": "C02C05Q03",
       "problems": [
         "C02",
-        "C05"
+        "C05",
+        "Q03"
       ],
       "feedback": [
         "icon size: 160.2×122.9 px",
-        "stroke: 6/8px only not allowed"
+        "stroke: 6/8px only not allowed",
+        "density: lines too close"
       ],
       "problem_names": [
         "Icon size",
-        "Stroke weight"
+        "Stroke weight",
+        "Density"
       ]
     },
     {
@@ -10158,6 +14215,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "slideshow_wallpaper.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -10284,6 +14354,19 @@
       ]
     },
     {
+      "file": "sns_24.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "softlist.svg",
       "group": "C09",
       "problems": [
@@ -10326,6 +14409,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "sony_music_center.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "sony_sketch.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -10384,6 +14493,19 @@
       ]
     },
     {
+      "file": "spark_mail.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "speed_indicator.svg",
       "group": "C09",
       "problems": [
@@ -10407,6 +14529,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "spmp.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "sportmaster.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -10436,16 +14584,32 @@
       ]
     },
     {
-      "file": "starhub.svg",
-      "group": "Q01",
+      "file": "standard_life.svg",
       "problems": [
-        "Q01"
+        "Q03"
       ],
+      "group": "Q03",
       "feedback": [
-        "stroke weight jump: 8 / 12 px"
+        "density: lines too close"
       ],
       "problem_names": [
-        "Stroke weight jumps"
+        "Density"
+      ]
+    },
+    {
+      "file": "starhub.svg",
+      "group": "Q01Q03",
+      "problems": [
+        "Q01",
+        "Q03"
+      ],
+      "feedback": [
+        "stroke weight jump: 8 / 12 px",
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Stroke weight jumps",
+        "Density"
       ]
     },
     {
@@ -10647,6 +14811,32 @@
       ]
     },
     {
+      "file": "super_mario_run.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "super_productivity.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "superbank.svg",
       "group": "C02C09",
       "problems": [
@@ -10660,6 +14850,45 @@
       "problem_names": [
         "Icon size",
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "superlist.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "superx.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "sure_petcare.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -10688,6 +14917,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "svplayer.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -10736,6 +14978,32 @@
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "taichi.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "talon.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -10851,6 +15119,45 @@
       ]
     },
     {
+      "file": "telegram_beta.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "telenor.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "telia.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "telmex.svg",
       "group": "C09",
       "problems": [
@@ -10861,6 +15168,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "terminal_emulator.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -10962,15 +15282,18 @@
     },
     {
       "file": "the_idolmaster_million_live_theater_days.svg",
-      "group": "Q02",
+      "group": "Q02Q03",
       "problems": [
-        "Q02"
+        "Q02",
+        "Q03"
       ],
       "feedback": [
-        "black spots: reduce (review)"
+        "black spots: reduce (review)",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Black spots"
+        "Black spots",
+        "Density"
       ]
     },
     {
@@ -11029,6 +15352,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "thunderbird.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "thunderbird_beta.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11123,6 +15472,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "tipster.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11269,6 +15631,45 @@
       ]
     },
     {
+      "file": "transistor_radio.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "transitdb.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "transperth.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "tranzy.svg",
       "group": "C09",
       "problems": [
@@ -11279,6 +15680,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "traveloka.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11311,6 +15725,32 @@
       ]
     },
     {
+      "file": "triple_j.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "tripshot.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "trivia_crack.svg",
       "group": "C09",
       "problems": [
@@ -11321,6 +15761,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "tronlink_pro.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "tubemate.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11405,6 +15871,19 @@
       ]
     },
     {
+      "file": "tutorials_point.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "tuya_smart.svg",
       "group": "C02Q04",
       "problems": [
@@ -11431,6 +15910,19 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "tx.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11508,6 +16000,19 @@
       ]
     },
     {
+      "file": "ultrasurf.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "unicorn_blocker.svg",
       "group": "C09",
       "problems": [
@@ -11534,6 +16039,19 @@
       ]
     },
     {
+      "file": "unified_remote.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "unionpay.svg",
       "group": "C02",
       "problems": [
@@ -11544,6 +16062,19 @@
       ],
       "problem_names": [
         "Icon size"
+      ]
+    },
+    {
+      "file": "unipatcher.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11565,6 +16096,32 @@
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "unitto.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "uniwhere.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -11657,6 +16214,19 @@
       ]
     },
     {
+      "file": "uptcl.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "usb_audio_player.svg",
       "group": "C09",
       "problems": [
@@ -11683,6 +16253,19 @@
       ]
     },
     {
+      "file": "userland.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "uuid_0xfd6f_scanner.svg",
       "group": "C09Q03",
       "problems": [
@@ -11695,6 +16278,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "uworld_medical.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "v_line.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -11712,6 +16321,19 @@
       ]
     },
     {
+      "file": "valkyrie.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "varsity.svg",
       "group": "Q01",
       "problems": [
@@ -11722,6 +16344,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "vaulty.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11751,6 +16386,19 @@
       ]
     },
     {
+      "file": "vela_maps.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "velobank.svg",
       "group": "Q01",
       "problems": [
@@ -11774,6 +16422,45 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "vespucci.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "via_browser.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "vicemergency.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11843,15 +16530,18 @@
     },
     {
       "file": "video_editor.svg",
-      "group": "C03",
+      "group": "C03Q03",
       "problems": [
-        "C03"
+        "C03",
+        "Q03"
       ],
       "feedback": [
-        "square icon size: 160×160 px"
+        "square icon size: 160×160 px",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Square icon size"
+        "Square icon size",
+        "Density"
       ]
     },
     {
@@ -11891,6 +16581,32 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "vietcombank_vcb.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "viki.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -11941,6 +16657,19 @@
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "voice.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -12059,6 +16788,19 @@
       ]
     },
     {
+      "file": "vridge.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "vrt_nws.svg",
       "group": "Q03",
       "problems": [
@@ -12112,15 +16854,18 @@
     },
     {
       "file": "waifu2x_ncnn.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -12136,6 +16881,32 @@
       ],
       "problem_names": [
         "Fill",
+        "Density"
+      ]
+    },
+    {
+      "file": "wallflow.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "wallflow_plus.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
         "Density"
       ]
     },
@@ -12167,15 +16938,18 @@
     },
     {
       "file": "wantedly.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
       ]
     },
     {
@@ -12273,11 +17047,37 @@
       ]
     },
     {
+      "file": "wavy_wallpapers.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "waze.svg",
       "group": "Q03",
       "problems": [
         "Q03"
       ],
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "wazirx.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
       "feedback": [
         "density: lines too close"
       ],
@@ -12338,6 +17138,19 @@
       ]
     },
     {
+      "file": "what_is_my_ip_address.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "whatauto.svg",
       "group": "C09",
       "problems": [
@@ -12374,6 +17187,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "whish.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -12416,6 +17242,19 @@
       ]
     },
     {
+      "file": "wikiloc.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "willhaben.svg",
       "group": "Q03",
       "problems": [
@@ -12455,6 +17294,19 @@
       ]
     },
     {
+      "file": "wizz_air.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "wohin_du_willst.svg",
       "group": "C09",
       "problems": [
@@ -12465,6 +17317,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "wooask.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -12491,6 +17356,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "wordpress.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -12534,15 +17412,44 @@
     },
     {
       "file": "worldbox.svg",
-      "group": "C09",
+      "group": "C09Q03",
       "problems": [
-        "C09"
+        "C09",
+        "Q03"
       ],
       "feedback": [
-        "unrounded 90° corners: yes"
+        "unrounded 90° corners: yes",
+        "density: lines too close"
       ],
       "problem_names": [
-        "Rounded 90° corners"
+        "Rounded 90° corners",
+        "Density"
+      ]
+    },
+    {
+      "file": "worldcoin_wallet.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "wsj.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -12575,6 +17482,19 @@
       ]
     },
     {
+      "file": "xciptv.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "xdownloader.svg",
       "group": "C09",
       "problems": [
@@ -12585,6 +17505,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "xeonjia.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -12666,6 +17599,19 @@
       ]
     },
     {
+      "file": "yandex_disk.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "yandex_keyboard.svg",
       "group": "C03C09",
       "problems": [
@@ -12692,6 +17638,19 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "yandex_navigator.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -12776,6 +17735,32 @@
       ]
     },
     {
+      "file": "youcut.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "yourprint.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "yousee_play.svg",
       "group": "Q04",
       "problems": [
@@ -12786,6 +17771,19 @@
       ],
       "problem_names": [
         "Alignment"
+      ]
+    },
+    {
+      "file": "yousician.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -12815,6 +17813,19 @@
       ]
     },
     {
+      "file": "zdrowe_zakupy.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
       "file": "zen_flip_clock.svg",
       "group": "C02Q03",
       "problems": [
@@ -12841,6 +17852,45 @@
       ],
       "problem_names": [
         "Rounded 90° corners"
+      ]
+    },
+    {
+      "file": "zeteo.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "zeus.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
+      ]
+    },
+    {
+      "file": "zhipu_qingyan.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -12880,6 +17930,19 @@
       ],
       "problem_names": [
         "Stroke weight jumps"
+      ]
+    },
+    {
+      "file": "zoom_earth.svg",
+      "problems": [
+        "Q03"
+      ],
+      "group": "Q03",
+      "feedback": [
+        "density: lines too close"
+      ],
+      "problem_names": [
+        "Density"
       ]
     },
     {
@@ -23638,6 +28701,8 @@
       "_17track.svg",
       "_1dm.svg",
       "_1dm_plus.svg",
+      "_360_reality_audio_live.svg",
+      "_3dmark.svg",
       "_433.svg",
       "_4k_wallpapers.svg",
       "_4pda.svg",
@@ -23653,34 +28718,50 @@
       "acode.svg",
       "action_blocks.svg",
       "activity_manager.svg",
+      "adaway.svg",
       "adguard_home_manager.svg",
       "adidas.svg",
       "adidas_running.svg",
       "admobile.svg",
+      "ado.svg",
+      "affine.svg",
       "afk_arena.svg",
       "after_inc.svg",
       "afwall_plus.svg",
       "agc_toolkit_pro.svg",
       "ai_chat_ask_assistant.svg",
+      "airdroid.svg",
       "airmessage.svg",
+      "airvisual.svg",
       "akakce.svg",
+      "akulaku.svg",
       "al_dawaa.svg",
       "alarm_clock_for_heavy_sleepers.svg",
       "alarmy.svg",
       "alaska.svg",
+      "albert_heijn.svg",
+      "alchemicon_icons.svg",
+      "alerta_sismica_mexico.svg",
       "alertswiss.svg",
       "alibaba_com.svg",
+      "alien_invasion.svg",
       "alif_mobi.svg",
       "alight_motion.svg",
+      "all_in_one_calculator.svg",
       "all_video_downloader.svg",
       "allocine.svg",
       "altos_odyssey.svg",
+      "amap.svg",
+      "amazfaces.svg",
       "amazon_kindle.svg",
+      "amneziawg.svg",
       "amons_icons.svg",
       "andbible.svg",
+      "andftp.svg",
       "android_code_studio.svg",
       "andronix.svg",
       "androtainer.svg",
+      "angry_birds_2.svg",
       "angry_birds_journey.svg",
       "animiru.svg",
       "ankidroid.svg",
@@ -23696,20 +28777,30 @@
       "apkmirror.svg",
       "apollo_247.svg",
       "app_box.svg",
+      "app_locker_master.svg",
       "app_ops.svg",
       "appkb_twint.svg",
       "apple_flinger.svg",
+      "applock.svg",
+      "applock_spirit_level_icon.svg",
+      "appmgr_iii.svg",
       "appnotifier.svg",
       "appshare.svg",
       "appuly.svg",
       "appverifier.svg",
+      "aqua_mail.svg",
       "arc.svg",
+      "argovpn.svg",
       "aris_hacker_launcher.svg",
+      "asana_rebel.svg",
       "at_and_t.svg",
+      "at_and_t_activearmor.svg",
       "at_and_t_personal_cloud.svg",
       "athena_dev.svg",
       "au_boulot_a_velo.svg",
       "au_short.svg",
+      "audio_spectrum_analyzer.svg",
+      "audiomack.svg",
       "audubon_bird_guide.svg",
       "australian_taxation_office_ato.svg",
       "auto_clicker_click_assistant.svg",
@@ -23720,8 +28811,10 @@
       "autovoice.svg",
       "autoweb.svg",
       "avast_antivirus.svg",
+      "aves.svg",
       "aware.svg",
       "azar.svg",
+      "b612.svg",
       "b90_die_grunen.svg",
       "back_market.svg",
       "backdrops.svg",
@@ -23729,9 +28822,14 @@
       "badminton_league.svg",
       "bale.svg",
       "ballpark.svg",
+      "bamboohr.svg",
+      "banco_guayaquil.svg",
+      "banco_pan.svg",
       "bank_asia.svg",
       "bankid_security.svg",
       "banking4.svg",
+      "baridimob.svg",
+      "base44.svg",
       "battery_notification.svg",
       "bbc_sounds.svg",
       "bbdaily.svg",
@@ -23741,24 +28839,35 @@
       "beeline_icons.svg",
       "been.svg",
       "beep_sade.svg",
+      "berichtenbox.svg",
+      "bestbrokers.svg",
       "betaseries.svg",
       "better.svg",
       "better_open_with.svg",
       "bflix.svg",
+      "biblioteket_goteborg.svg",
+      "biedronka.svg",
       "bill_payment_organizer.svg",
       "binance.svg",
+      "binary_eye.svg",
       "bingx.svg",
       "bitget.svg",
+      "bitrix24.svg",
+      "bittorrent.svg",
       "blabber_im.svg",
       "black_house.svg",
+      "blackhole.svg",
       "ble_scanner.svg",
       "blitzer_de_pro.svg",
       "blockman_go.svg",
+      "blorp.svg",
       "bluemail.svg",
       "bluetooth.svg",
       "bluetooth_le_spam.svg",
+      "bmi_calculator.svg",
       "boat_crest.svg",
       "boat_hearables.svg",
+      "boat_progear.svg",
       "bob_world.svg",
       "bolt_merchant.svg",
       "booming_music.svg",
@@ -23768,23 +28877,33 @@
       "brain_test.svg",
       "brainly.svg",
       "bring.svg",
+      "british_airways.svg",
       "brotato.svg",
+      "browsehere.svg",
       "bt_scanner.svg",
       "buffywalls_pro.svg",
       "button_mapper.svg",
       "bvnc.svg",
+      "by_u.svg",
       "bz_reminder.svg",
       "bz_reminder_pro.svg",
       "c6_bank.svg",
       "cake_wallet.svg",
       "calculator_plus_plus.svg",
       "calm.svg",
+      "campy.svg",
       "camsam_plus.svg",
       "canada_post.svg",
       "cannondale.svg",
+      "canpr.svg",
+      "canva.svg",
       "car_parking_multiplayer.svg",
+      "car_report.svg",
+      "carbon.svg",
+      "cargus.svg",
       "carnet.svg",
       "carrot.svg",
+      "carwale.svg",
       "cashbook.svg",
       "cashify.svg",
       "cashify_ph.svg",
@@ -23792,39 +28911,56 @@
       "catho.svg",
       "catima.svg",
       "cats_are_liquid_a_better_place_abp.svg",
+      "cbq.svg",
       "ccleaner.svg",
       "cfe.svg",
       "chameleon_ultra_gui.svg",
       "charging_fun.svg",
       "chegg_study.svg",
+      "china_eastern_airlines_cea.svg",
       "china_mobile.svg",
       "chrono.svg",
       "citacka.svg",
       "citra.svg",
       "citymapper.svg",
+      "clash_for_android.svg",
       "classwiz_calc.svg",
+      "classyshark3xodus.svg",
       "claude_by_anthropic.svg",
       "clip_studio_paint.svg",
       "clone_app.svg",
       "clone_phone.svg",
       "closer.svg",
       "cloudflare_one_agent.svg",
+      "clovia.svg",
+      "codolio.svg",
       "coffee.svg",
+      "coinjar.svg",
+      "coke_on.svg",
       "color_picker.svg",
       "coloros_videos.svg",
       "comdirect.svg",
+      "comicscreen.svg",
       "command.svg",
+      "commbank.svg",
+      "commsec.svg",
       "compendium.svg",
       "complete_music_reading_trainer.svg",
       "compressor.svg",
       "conduit.svg",
+      "confirmtkt.svg",
       "connect_for_lemmy.svg",
+      "conota_camera.svg",
       "consumidor_gov_br.svg",
       "contacts_sync.svg",
+      "continente_siga.svg",
+      "coolapk.svg",
       "coolors.svg",
+      "copilote.svg",
       "copy_my_data.svg",
       "copymanga.svg",
       "coursera.svg",
+      "crazy_taxi_classic.svg",
       "credit_suisse_twint.svg",
       "crosshair_hero.svg",
       "crossy_road.svg",
@@ -23833,12 +28969,17 @@
       "ctrip.svg",
       "currencies.svg",
       "current_activity.svg",
+      "custom_uploader.svg",
       "cx_file_explorer.svg",
       "daikin_mobile_controller.svg",
+      "daily_diary.svg",
       "dailymotion.svg",
       "dankchat.svg",
+      "dantotsu.svg",
+      "darkrise.svg",
       "data_defense.svg",
       "databackup.svg",
+      "dawn_for_reddit.svg",
       "dazn.svg",
       "dcoder.svg",
       "deadhash.svg",
@@ -23846,16 +28987,23 @@
       "deepsleep.svg",
       "defit.svg",
       "deliveroo.svg",
+      "der_standard.svg",
       "desk_clock.svg",
+      "destinationbook.svg",
       "destiny_item_manager.svg",
       "detoxly.svg",
       "deutschlandticket_de.svg",
       "device_info.svg",
       "devolo_home_network.svg",
+      "dfndr_enterprise.svg",
+      "dfndr_vault.svg",
       "dgo.svg",
       "dianping.svg",
       "dice_fm.svg",
+      "didi_food.svg",
+      "digid.svg",
       "digital_wellbeing.svg",
+      "diksha.svg",
       "dinero_rapido.svg",
       "disco_zoo.svg",
       "discover_killer.svg",
@@ -23863,10 +29011,12 @@
       "dnb.svg",
       "dnd_sync.svg",
       "dns.svg",
+      "dns_hero.svg",
       "doable.svg",
       "dobroservice.svg",
       "docx_reader.svg",
       "dogo.svg",
+      "dola.svg",
       "dont_touch_the_spikes.svg",
       "download_navi.svg",
       "download_progress_plus_plus.svg",
@@ -23879,8 +29029,15 @@
       "dronedeploy.svg",
       "drops_learn_british_english.svg",
       "dropsync_pro_key.svg",
+      "duelyst.svg",
+      "dumb_ways_to_die.svg",
+      "dunk_shot.svg",
+      "duokan.svg",
       "duolingo.svg",
+      "durak_online.svg",
       "dynasty_legends_2.svg",
+      "e_segurnet.svg",
+      "earthquake_network.svg",
       "easer.svg",
       "easer_beta.svg",
       "easy_repost.svg",
@@ -23889,14 +29046,23 @@
       "ebay.svg",
       "ebook_converter.svg",
       "ecloud.svg",
+      "ecoplatform.svg",
+      "eden.svg",
+      "edponline.svg",
       "edx.svg",
       "electrum.svg",
       "elements.svg",
+      "elevate_pay.svg",
       "emirates.svg",
       "ente_photos.svg",
       "entri.svg",
+      "episteme.svg",
+      "eromodo.svg",
+      "espncricinfo.svg",
       "eufy_clean.svg",
       "eurosport.svg",
+      "everlance.svg",
+      "every.svg",
       "every_proxy.svg",
       "everycircuit.svg",
       "evoland_2.svg",
@@ -23908,38 +29074,59 @@
       "fairscan.svg",
       "fake_gps_location.svg",
       "fake_location.svg",
+      "famapp.svg",
       "family_tracker.svg",
       "familypark.svg",
       "familysearch_tree.svg",
       "familywall.svg",
       "fancade.svg",
       "fandom.svg",
+      "farmacias_del_ahorro.svg",
       "fastfield.svg",
       "fasthub_re.svg",
       "fasting.svg",
+      "fastvid.svg",
       "fate_grand_order.svg",
       "faturamatik_cuzdan.svg",
       "fedex.svg",
+      "feeder.svg",
       "fenbi.svg",
+      "fennec.svg",
+      "fifth_edition_character_sheet.svg",
       "fiio_control.svg",
       "file_navigator.svg",
+      "filen.svg",
       "finch.svg",
       "fire_tv.svg",
+      "firefox.svg",
+      "fizzo.svg",
       "fliggy.svg",
+      "flixplayer.svg",
       "floccus.svg",
       "florisboard.svg",
       "fluffychat.svg",
       "flutter_gallery.svg",
+      "fly_delta.svg",
+      "foca.svg",
       "focus_to_do.svg",
       "fonts_keyboard.svg",
+      "fonts_keyboard_themes.svg",
+      "fontweight_adjustment.svg",
       "foodpanda.svg",
       "forest.svg",
+      "formacar.svg",
       "forzatune.svg",
       "forzatune_pro.svg",
       "fossify_gallery.svg",
       "fotonica.svg",
+      "foudre.svg",
+      "foursquare_swarm.svg",
+      "foxcloud.svg",
       "foxy_droid.svg",
       "freedictionaryapp.svg",
+      "freedom.svg",
+      "freelancer.svg",
+      "freereels.svg",
       "freshwalls.svg",
       "fronius_solar_web.svg",
       "fruit_ninja.svg",
@@ -23948,12 +29135,21 @@
       "fyzer_music_player.svg",
       "gadgetbridge.svg",
       "gadgetbridge_nightly.svg",
+      "galactic_merge_idle.svg",
+      "game_center.svg",
+      "game_informer.svg",
+      "game_maps_irl.svg",
       "garanti_bbva.svg",
+      "gasbuddy.svg",
       "gboard.svg",
       "gearup.svg",
       "geekbench_ml.svg",
+      "gemini_wallpaper.svg",
+      "geminiman.svg",
       "generic_aid.svg",
       "generic_alphabet_l.svg",
+      "generic_alphabet_m.svg",
+      "generic_alphabet_w.svg",
       "generic_bluetooth.svg",
       "generic_download_arrow.svg",
       "generic_download_circle.svg",
@@ -23963,21 +29159,33 @@
       "geometry_dash_meltdown.svg",
       "geometry_dash_subzero.svg",
       "geometry_dash_world.svg",
+      "gesetze_io.svg",
       "get_it_right.svg",
       "getapps.svg",
+      "ghost_commander.svg",
       "giveblood.svg",
       "global_player.svg",
       "gloom.svg",
       "gloom_debug.svg",
       "gnucash.svg",
+      "goddess_of_victory_nikke.svg",
       "godot.svg",
       "goodline.svg",
       "goodrx.svg",
+      "google_assistant_go.svg",
+      "google_earth.svg",
       "google_fit.svg",
+      "google_flow.svg",
+      "google_gfiber.svg",
       "google_home.svg",
+      "google_journal.svg",
       "google_news.svg",
       "google_play_console.svg",
+      "google_tasks.svg",
+      "google_wallet.svg",
       "gopeed.svg",
+      "gov_br.svg",
+      "government_24.svg",
       "gps_status_and_toolbox.svg",
       "gpstest.svg",
       "grab.svg",
@@ -23995,8 +29203,10 @@
       "handshake.svg",
       "handyparken.svg",
       "hankou_bank.svg",
+      "happ.svg",
       "happymod.svg",
       "hay_day.svg",
+      "hdfc_sky.svg",
       "health_sync.svg",
       "height_increase_workout.svg",
       "heliboard.svg",
@@ -24006,49 +29216,70 @@
       "home_centre.svg",
       "home_workout.svg",
       "homework_help.svg",
+      "honkai_impact_3.svg",
       "honkai_star_rail_cloud.svg",
       "honor_health.svg",
       "honor_music_player.svg",
+      "hotlink.svg",
       "hotspot_shield.svg",
       "how_we_feel.svg",
       "hsbc.svg",
       "http_injector.svg",
+      "huawei_browser.svg",
       "huawei_health.svg",
       "huawei_software_update.svg",
       "huda.svg",
       "hurry_day.svg",
+      "hype.svg",
       "hyperos_security_manager.svg",
       "i2pd.svg",
       "i_am_sober.svg",
       "i_love_hue_too.svg",
+      "ibkr.svg",
       "iceraven.svg",
       "ici_tou_tv.svg",
       "idle_fish.svg",
+      "ifood.svg",
+      "iitc.svg",
+      "iitc_beta.svg",
       "ikea.svg",
       "image_resizer_and_compressor.svg",
+      "imdb.svg",
       "imgur.svg",
       "imobile_pay.svg",
       "impk.svg",
+      "impostor.svg",
       "income_tax.svg",
       "indeed.svg",
       "indmoney.svg",
       "indrive.svg",
       "infinitode_2.svg",
       "innertune.svg",
+      "inps.svg",
       "insget.svg",
+      "insight_timer.svg",
+      "inter.svg",
+      "internet_speed_meter.svg",
       "interstellar_pilot_2.svg",
       "interval_timer.svg",
+      "intune_company_portal.svg",
       "ioma.svg",
+      "ippb.svg",
+      "iptv_extreme.svg",
       "iqiyi.svg",
       "irctc_rail_connect.svg",
       "ismaya_plus.svg",
+      "ivy_wallet.svg",
       "japan_post.svg",
+      "jawaker.svg",
       "jbl_headphones.svg",
       "jbl_partybox.svg",
       "jbl_portable.svg",
       "jd.svg",
       "jerboa_for_lemmy.svg",
       "jins.svg",
+      "jiocinema.svg",
+      "jiohotstar.svg",
       "jitsi_meet.svg",
       "join.svg",
       "joplin.svg",
@@ -24060,21 +29291,30 @@
       "just_player.svg",
       "kagi_translate.svg",
       "kaikatsu_club.svg",
+      "kakao_webtoon.svg",
       "kamus_besar_bahasa_indonesia_kbbi.svg",
       "kanade.svg",
+      "kanji_dojo.svg",
+      "kantar_scope.svg",
+      "kapitalbank.svg",
       "kartaview.svg",
       "katwarn.svg",
       "kazumi.svg",
+      "kbank.svg",
       "keepass2android.svg",
+      "kernelsu_next.svg",
       "key_attestation.svg",
       "keypass.svg",
       "kickstarter.svg",
       "kiedyprzyjedzie.svg",
       "kinestop.svg",
+      "kinopoisk.svg",
+      "kito.svg",
       "kivra.svg",
       "kiwi_com.svg",
       "kizzy.svg",
       "kliq.svg",
+      "klocki.svg",
       "knip.svg",
       "koleo.svg",
       "komoot.svg",
@@ -24086,7 +29326,12 @@
       "kustom_weather_plugin.svg",
       "kuukiyomi.svg",
       "kvaesitso_icons.svg",
+      "kvb.svg",
+      "kyiv_digital.svg",
+      "lagrange.svg",
+      "landbank.svg",
       "langeasy.svg",
+      "lark.svg",
       "lawnchair_nightly.svg",
       "learn_c_programming.svg",
       "leber.svg",
@@ -24103,18 +29348,26 @@
       "lineageos_updater.svg",
       "lingodeer.svg",
       "lingotube.svg",
+      "linktree.svg",
       "liquipedia.svg",
       "liteapks.svg",
       "literal_club.svg",
+      "litmatch.svg",
       "little_light_for_destiny.svg",
       "little_nightmares.svg",
       "lnreader.svg",
+      "locus.svg",
       "logo_maker.svg",
+      "look4sat.svg",
       "loterias_caixa.svg",
       "lotus_lantern.svg",
+      "lovebox.svg",
+      "lpu_touch.svg",
       "luanti.svg",
       "luckin_coffee.svg",
       "luminar.svg",
+      "lunasea.svg",
+      "luno.svg",
       "maadhaar.svg",
       "mactivepro.svg",
       "magic_the_gathering_arena.svg",
@@ -24125,21 +29378,36 @@
       "maimai_data.svg",
       "makemytrip.svg",
       "malayalam_keyboard.svg",
+      "maldives.svg",
+      "malody.svg",
+      "malodyv.svg",
       "malwarebytes.svg",
+      "manga_slayer.svg",
+      "maps_me.svg",
       "markdown_plus_mathjax_note.svg",
       "marktplaats.svg",
+      "marshall_multi_room.svg",
       "material.svg",
       "material_islands.svg",
       "material_square.svg",
       "materialpods.svg",
       "max.svg",
+      "mbl_jp.svg",
+      "mclaren_racing.svg",
+      "mcon.svg",
       "mdm.svg",
       "mdscan_plus_ocr.svg",
+      "medibang_paint.svg",
       "meetup.svg",
       "mega.svg",
+      "mega_pass.svg",
+      "megacable.svg",
       "mekorama.svg",
+      "melon_vpn.svg",
+      "mercado_bitcoin.svg",
       "mercado_libre.svg",
       "mercado_pago.svg",
+      "merlin_bird_id.svg",
       "messenger.svg",
       "messenger_pro.svg",
       "meta.svg",
@@ -24153,28 +29421,48 @@
       "mi_health.svg",
       "microflux.svg",
       "microsoft_365_copilot.svg",
+      "microsoft_authenticator.svg",
+      "microsoft_bing.svg",
+      "microsoft_edge_beta.svg",
+      "microsoft_edge_canary.svg",
+      "microsoft_edge_dev.svg",
       "microsoft_loop.svg",
       "microsoft_to_do.svg",
       "microsoft_translator.svg",
       "miele.svg",
       "mifare_classic_tool.svg",
+      "migros.svg",
       "mindwtr.svg",
+      "mini_mini_farm.svg",
       "minion_rush.svg",
+      "mint_browser.svg",
       "mir_pay.svg",
       "mirror_lab.svg",
       "mitch.svg",
+      "mivo.svg",
       "mixue_ice_city.svg",
+      "mobile_klinik_device_checkup.svg",
       "mobile_legends_bang_bang.svg",
+      "mobily_pay.svg",
       "mobipdf.svg",
       "mobywatel.svg",
+      "modern_strike_online.svg",
       "modern_warships.svg",
       "moelist.svg",
+      "mojolauncher.svg",
+      "mojolauncher_debug.svg",
+      "mondstern_acrylic_icons.svg",
       "monero_com_by_cake_wallet.svg",
+      "monochrome_kwgt.svg",
+      "moon_plus_reader.svg",
+      "moon_plus_reader_pro.svg",
       "moonly.svg",
       "moto_buds.svg",
       "moto_migrate.svg",
+      "moveinsync.svg",
       "moviebox.svg",
       "mr_gun.svg",
+      "mts.svg",
       "muambator.svg",
       "mupdf.svg",
       "musclewiki.svg",
@@ -24185,6 +29473,7 @@
       "my_mitsubishi_connect.svg",
       "my_robi.svg",
       "my_viettel.svg",
+      "my_vodafone.svg",
       "myasus.svg",
       "mybook.svg",
       "mycamu.svg",
@@ -24192,94 +29481,145 @@
       "mydramalist.svg",
       "mygov.svg",
       "myne.svg",
+      "myradar.svg",
+      "myrogers.svg",
+      "myshake.svg",
+      "mystory_today.svg",
       "najm.svg",
+      "national_lottery_belgium.svg",
+      "national_rail.svg",
+      "naver.svg",
       "naver_clova.svg",
+      "naver_whale_browser.svg",
       "nba_live.svg",
       "nearby_sharing.svg",
+      "nebo.svg",
       "need_for_speed_no_limits.svg",
+      "neko_atsume_2.svg",
       "neo_backup.svg",
       "neo_feed.svg",
       "neo_launcher.svg",
       "neo_store.svg",
       "netflix.svg",
+      "netspeed_indicator.svg",
+      "nexo.svg",
       "nextcloud_pantry.svg",
       "nextcloud_photos.svg",
       "nextgen_mparivahan.svg",
       "nextpush.svg",
       "ngl.svg",
+      "nike.svg",
+      "nike_run_club.svg",
+      "nike_training_club.svg",
       "nina.svg",
       "nobitex.svg",
+      "node_video.svg",
       "nonograms_katana.svg",
       "notebloc.svg",
+      "notepad.svg",
       "nova_google_companion.svg",
       "nps.svg",
+      "nsp_otr.svg",
       "nulls_brawl.svg",
       "nunti.svg",
+      "nutstore.svg",
+      "nvidia_shield_tv.svg",
+      "nymvpn.svg",
       "nyx_music_player.svg",
+      "obb_tickets.svg",
       "octodroid.svg",
       "octopi_launcher.svg",
+      "okok.svg",
       "okta_verify.svg",
       "one4kwgt.svg",
       "oneplus_health.svg",
       "onx_hunt.svg",
+      "ooni_probe.svg",
       "open_note.svg",
       "openboard.svg",
       "openhab.svg",
       "openlib.svg",
       "opentracks_nightly.svg",
+      "oppo_community.svg",
       "orange_flex.svg",
       "os_maps.svg",
       "oscilloscope.svg",
+      "osm_dashboard.svg",
+      "osm_dashboard_nightly.svg",
       "osmand.svg",
       "osmand_online_gps_tracker.svg",
       "osmand_plus.svg",
       "oujo.svg",
       "oxygen_updater.svg",
+      "pagbank.svg",
       "paisa.svg",
       "pako_highway.svg",
       "panda_video_compressor.svg",
       "pano_scrobbler.svg",
+      "paper_io_2.svg",
+      "paperize.svg",
       "papers_please.svg",
       "parking_bahia.svg",
+      "pass_culture.svg",
       "passandroid.svg",
       "passgenpro.svg",
       "passport_parking_canada.svg",
+      "patelco.svg",
       "paybyphone.svg",
       "paysafecard.svg",
       "paysphera.svg",
+      "pazarama.svg",
+      "pdf_converter.svg",
+      "pdfgear.svg",
       "peek_and_cloppenburg.svg",
+      "pepper.svg",
       "perekrestok.svg",
       "periodic.svg",
       "persian_calendar.svg",
       "personaldnsfilter.svg",
+      "petkit.svg",
       "phigros.svg",
       "phone_clone.svg",
       "phone_master.svg",
+      "photo_editor_ai.svg",
+      "photodirector.svg",
       "photolayers.svg",
       "photoroom.svg",
       "physics_toolbox_sensor_suite.svg",
+      "physics_wallah_pw.svg",
       "picwish.svg",
       "pid_litacka.svg",
+      "piecons_icons.svg",
       "pikashow.svg",
+      "pikpak.svg",
       "ping.svg",
       "pinterest_video_downloader.svg",
       "pix_material_you_dark_and_light_icons.svg",
       "pixel_brush.svg",
+      "pixel_ring_icons.svg",
       "pixel_walls.svg",
+      "pixel_wheels.svg",
       "pixelcut.svg",
+      "pixelify_gphotos.svg",
+      "plants_vs_zombies.svg",
       "plants_vs_zombies_2.svg",
       "play_suisse.svg",
+      "plexus.svg",
       "plume_home.svg",
       "pluxee.svg",
       "pocket.svg",
       "pocketbook.svg",
+      "poco_launcher.svg",
       "pollen_club.svg",
       "powertube.svg",
       "powertunnel.svg",
+      "pray_as_you_go.svg",
+      "prevent_senior.svg",
       "prism_live.svg",
       "prison_empire_tycoon.svg",
       "privacy_browser.svg",
       "private_location.svg",
+      "probikegarage.svg",
       "procam_x_pro.svg",
       "profi.svg",
       "proton_discreet_notes.svg",
@@ -24288,15 +29628,21 @@
       "pur_video_downloader.svg",
       "purplle.svg",
       "qantas_entertainment.svg",
+      "qatar_airways.svg",
       "qingzhuo.svg",
       "qnb.svg",
       "question_ai.svg",
       "quick_cursor.svg",
       "quick_share_google_shortcuts_launcher.svg",
+      "quranapp.svg",
       "raiffeisen_bank.svg",
+      "raiffeisen_e_banking.svg",
       "railbound.svg",
+      "rakuten.svg",
+      "rakuten_pay.svg",
       "randomix.svg",
       "rapidtv.svg",
+      "rays.svg",
       "rboard_patcher.svg",
       "readwise.svg",
       "rebel_inc.svg",
@@ -24328,12 +29674,14 @@
       "s_trust.svg",
       "safetynet.svg",
       "safetynet_test.svg",
+      "sage_hr.svg",
       "sai.svg",
       "sai_pro.svg",
       "sams_club.svg",
       "samsung_assistant.svg",
       "samsung_interpreter.svg",
       "samsung_link_sharing.svg",
+      "samsung_max.svg",
       "samsung_modes_and_routines.svg",
       "samsung_one_hand_operation.svg",
       "samsung_pass.svg",
@@ -24347,6 +29695,7 @@
       "savertuner.svg",
       "sbb.svg",
       "sbi_rewardz.svg",
+      "sbs_news.svg",
       "schildichat.svg",
       "scooterhacking_utility.svg",
       "scooters_coffee.svg",
@@ -24354,33 +29703,50 @@
       "screen_master.svg",
       "screen_master_pro.svg",
       "scruff.svg",
+      "sd_maid.svg",
+      "sd_maid_1_pro.svg",
       "send_anywhere.svg",
+      "send_files_to_tv.svg",
+      "sendit.svg",
+      "sennheiser_smart_control.svg",
       "seriesguide.svg",
       "sesi_senai.svg",
       "setel.svg",
       "sfacg.svg",
+      "sgk.svg",
       "shahid.svg",
       "shelter.svg",
       "shockwaves.svg",
       "shopify.svg",
       "shriram_one.svg",
       "sidequest.svg",
+      "silos_airsoft_royale.svg",
+      "silpo.svg",
+      "simpl.svg",
       "simple_gallery_pro.svg",
       "simple_reboot.svg",
       "simple_scan.svg",
+      "simple_solitaire_collection.svg",
       "simple_time_tracker.svg",
+      "simplelogin.svg",
+      "simply_adaptive_icons.svg",
+      "simply_minimal_icons.svg",
       "simply_piano.svg",
       "simply_wall_st.svg",
       "singabus.svg",
+      "singapore_power_sp.svg",
       "siriusxm.svg",
+      "sits_intelligent_transport.svg",
       "siyuan.svg",
       "sjf_bank.svg",
+      "skiley.svg",
       "skin_tools.svg",
       "sky_map.svg",
       "slay_the_spire.svg",
       "sleep_as_android.svg",
       "sleep_cycle.svg",
       "slide.svg",
+      "slideshow_wallpaper.svg",
       "smart_autoclicker.svg",
       "smart_connect.svg",
       "smart_dom_ru.svg",
@@ -24390,17 +29756,24 @@
       "smashy_road_wanted_2.svg",
       "sms_import_export.svg",
       "snaptube.svg",
+      "sns_24.svg",
       "softlist.svg",
       "sonic.svg",
       "sony_game_enhancer.svg",
+      "sony_music_center.svg",
+      "sony_sketch.svg",
       "sony_videography_pro.svg",
       "sound_meter.svg",
       "sova_v_re.svg",
       "spacedesk.svg",
+      "spark_mail.svg",
       "speed_indicator.svg",
       "spic.svg",
+      "spmp.svg",
+      "sportmaster.svg",
       "spotify_for_creators.svg",
       "stack_exchange.svg",
+      "standard_life.svg",
       "starhub.svg",
       "status_download.svg",
       "status_saver.svg",
@@ -24417,13 +29790,21 @@
       "streetcomplete.svg",
       "sube.svg",
       "sudoku_number_match_game.svg",
+      "super_mario_run.svg",
+      "super_productivity.svg",
       "superbank.svg",
+      "superlist.svg",
+      "superx.svg",
+      "sure_petcare.svg",
       "surveytime.svg",
       "survival_manual.svg",
+      "svplayer.svg",
       "synology_photos.svg",
       "system_monitor.svg",
       "tabii.svg",
       "tagwriter.svg",
+      "taichi.svg",
+      "talon.svg",
       "tangerine.svg",
       "tap_scroll.svg",
       "tap_tap.svg",
@@ -24432,7 +29813,11 @@
       "tata_play.svg",
       "tazz.svg",
       "tcg_hub.svg",
+      "telegram_beta.svg",
+      "telenor.svg",
+      "telia.svg",
       "telmex.svg",
+      "terminal_emulator.svg",
       "terraria.svg",
       "testy.svg",
       "text_me.svg",
@@ -24445,6 +29830,8 @@
       "the_race.svg",
       "the_wolfs_stash.svg",
       "thepay.svg",
+      "thunderbird.svg",
+      "thunderbird_beta.svg",
       "ticktick.svg",
       "tikla_gelsin.svg",
       "tiktok_helper.svg",
@@ -24452,6 +29839,7 @@
       "tile_shortcuts.svg",
       "tiles_hop.svg",
       "tiny_decisions.svg",
+      "tipster.svg",
       "tivimate.svg",
       "tns_energo.svg",
       "to_dont.svg",
@@ -24463,43 +29851,68 @@
       "touch_the_notch.svg",
       "touchtunes.svg",
       "tp_link_tether.svg",
+      "transistor_radio.svg",
+      "transitdb.svg",
+      "transperth.svg",
       "tranzy.svg",
+      "traveloka.svg",
       "trebedit.svg",
       "trip_com.svg",
+      "triple_j.svg",
+      "tripshot.svg",
       "trivia_crack.svg",
+      "tronlink_pro.svg",
+      "tubemate.svg",
       "tubi.svg",
       "tuenti.svg",
       "tuner_pitched.svg",
       "tunnelbear.svg",
       "tusky.svg",
       "tuta.svg",
+      "tutorials_point.svg",
       "tuya_smart.svg",
       "twilight.svg",
+      "tx.svg",
       "txd_tool.svg",
       "uber.svg",
       "uber_eats.svg",
       "uber_eats_orders.svg",
       "ubs_twint.svg",
+      "ultrasurf.svg",
       "unicorn_blocker.svg",
       "unicorn_https.svg",
+      "unified_remote.svg",
       "unionpay.svg",
+      "unipatcher.svg",
       "unit_converter_ultimate.svg",
       "united_airlines.svg",
+      "unitto.svg",
+      "uniwhere.svg",
       "untappd.svg",
       "untitld.svg",
       "untrackme.svg",
       "update_me.svg",
       "upgrad.svg",
       "upgradeall.svg",
+      "uptcl.svg",
       "usb_audio_player.svg",
       "usb_backup.svg",
+      "userland.svg",
       "uuid_0xfd6f_scanner.svg",
+      "uworld_medical.svg",
+      "v_line.svg",
       "v_point.svg",
+      "valkyrie.svg",
       "varsity.svg",
+      "vaulty.svg",
       "vbb_bus_and_bahn.svg",
       "veezie_st.svg",
+      "vela_maps.svg",
       "velobank.svg",
       "vervedo.svg",
+      "vespucci.svg",
+      "via_browser.svg",
+      "vicemergency.svg",
       "viddit.svg",
       "video_compressor.svg",
       "video_downloader_for_twitter_x.svg",
@@ -24509,10 +29922,13 @@
       "video_mp3_converter.svg",
       "video_player_all_format.svg",
       "video_summarizer.svg",
+      "vietcombank_vcb.svg",
+      "viki.svg",
       "visual_timer.svg",
       "vivo_browser.svg",
       "vivo_translator.svg",
       "vmos_pro.svg",
+      "voice.svg",
       "voice_changer_with_effects.svg",
       "volkswagen_media_control.svg",
       "volume_booster_goodev.svg",
@@ -24521,12 +29937,15 @@
       "vpn_area.svg",
       "vpn_pro.svg",
       "vpnify.svg",
+      "vridge.svg",
       "vrt_nws.svg",
       "vsmart_calendar.svg",
       "vuetube.svg",
       "wahl_o_mat.svg",
       "waifu2x_ncnn.svg",
       "wakeup_schedule.svg",
+      "wallflow.svg",
+      "wallflow_plus.svg",
       "wallme.svg",
       "wallpaper_changer.svg",
       "wantedly.svg",
@@ -24537,52 +29956,74 @@
       "watchmaker.svg",
       "wattz.svg",
       "wavelet.svg",
+      "wavy_wallpapers.svg",
       "waze.svg",
+      "wazirx.svg",
       "wear_installer.svg",
       "wear_installer_2.svg",
       "werstreamt_es.svg",
       "weward.svg",
+      "what_is_my_ip_address.svg",
       "whatauto.svg",
       "whatsave.svg",
       "where_is_my_train.svg",
+      "whish.svg",
       "whoo.svg",
       "wifi_pro_ftp_server.svg",
       "wifiman.svg",
+      "wikiloc.svg",
       "willhaben.svg",
       "wink_video_enhancing.svg",
       "withings_health_mate.svg",
+      "wizz_air.svg",
       "wohin_du_willst.svg",
+      "wooask.svg",
       "wooden_letter.svg",
       "word_checker_for_scrabble.svg",
+      "wordpress.svg",
       "wordweb.svg",
       "workzilla.svg",
       "world_of_tanks_blitz.svg",
       "worldbox.svg",
+      "worldcoin_wallet.svg",
+      "wsj.svg",
       "wynk_music.svg",
       "x_downloader.svg",
+      "xciptv.svg",
       "xdownloader.svg",
+      "xeonjia.svg",
       "xiaohongshu.svg",
       "xoss.svg",
       "xp_investimentos.svg",
       "xuexi_qiangguo.svg",
       "yahoo_news.svg",
       "yam_launcher.svg",
+      "yandex_disk.svg",
       "yandex_keyboard.svg",
       "yandex_market.svg",
+      "yandex_navigator.svg",
       "yandex_telemost.svg",
       "yappy.svg",
       "yatse.svg",
       "yazio.svg",
       "yoga_go.svg",
       "yoomoney.svg",
+      "youcut.svg",
+      "yourprint.svg",
       "yousee_play.svg",
+      "yousician.svg",
       "youtube_morphe.svg",
       "ytsocial.svg",
+      "zdrowe_zakupy.svg",
       "zen_flip_clock.svg",
       "zerodha_kite.svg",
+      "zeteo.svg",
+      "zeus.svg",
+      "zhipu_qingyan.svg",
       "zigzag.svg",
       "ziraat.svg",
       "zlib.svg",
+      "zoom_earth.svg",
       "zorin_connect.svg",
       "zugerkb_twint.svg",
       "zzzfun.svg"
