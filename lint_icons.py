@@ -2326,7 +2326,7 @@ _Q03_DEDUP_DIST = 14.0  # px: nearby peaks in one white region are one problem
 _Q03_SLIVER_MAX_D = 1  # cells: widest half-gap considered (1 px)
 _Q03_SLIVER_OPPOSITE_SUM = 3  # cells: ink-to-ink distance across the sliver
 _Q03_SLIVER_MIN_CELLS = 6  # cells: ignore single-cell raster notches
-_Q03_ENABLED_STAGES = {0, 1, 2, 3, 4}
+_Q03_ENABLED_STAGES = {0, 1, 2, 3, 4, 5}
 _Q03_DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1),
              (-1, 0), (-1, -1), (0, -1), (1, -1)]
 # Horizontal and vertical gaps are the most common; check them first.
@@ -3063,6 +3063,108 @@ def _q03_geom_clearance(svg, center, window=12.0):
 
 
 
+def _q03_stage5_geom(svg, mask, clusters):
+    """Stage 5: sustained geometric near-gap confirmed by a white corridor.
+
+    Catches tight stroke runs inside large white zones that have an 8x8 fit
+    elsewhere (so stages 1-3 skip them) and self-gaps within one subpath
+    (which _q03_geom_clearance does not compare). Confirmation is a straight
+    white corridor between close sample points, which rejects junctions/corners.
+    """
+    parts = []
+    for el in svg.elements():
+        for sw, pts in _q03_sample_subpaths(el, 0.75):
+            if len(pts) < 2:
+                continue
+            s = [0.0]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                s.append(s[-1] + math.hypot(x1 - x0, y1 - y0))
+            parts.append((sw, pts, s))
+    if not parts:
+        return []
+
+    def white_between(a, b, wa, wb):
+        length = math.hypot(a[0] - b[0], a[1] - b[1])
+        if length <= 0:
+            return False
+        t0 = (wa / 2) / length
+        t1 = 1.0 - (wb / 2) / length
+        if t1 <= t0:
+            return False
+        for k in range(1, 5):
+            t = t0 + (t1 - t0) * k / 5.0
+            x = int(round((a[0] + (b[0] - a[0]) * t) * _Q03_SCALE))
+            y = int(round((a[1] + (b[1] - a[1]) * t) * _Q03_SCALE))
+            if not (0 <= x < _Q03_W and 0 <= y < _Q03_W):
+                return False
+            if mask[y * _Q03_W + x]:
+                return False
+        return True
+
+    window = 14.0
+    arc_sep = 16.0
+    found = []
+    for c in clusters:
+        cx = c['x'] / _Q03_SCALE
+        cy = c['y'] / _Q03_SCALE
+        near = []
+        for pi, (sw, pts, s) in enumerate(parts):
+            idx = [i for i, p in enumerate(pts)
+                   if abs(p[0] - cx) < window and abs(p[1] - cy) < window]
+            if len(idx) >= 2:
+                near.append((pi, sw, pts, s, idx))
+        if not near:
+            continue
+        hits = []
+        for a_i in range(len(near)):
+            pi, swa, pa, sa, ia = near[a_i]
+            for b_i in range(a_i, len(near)):
+                pj, swb, pb, sb, ib = near[b_i]
+                same = pi == pj
+                for i in ia:
+                    ax, ay = pa[i]
+                    for j in ib:
+                        if same and j <= i:
+                            continue
+                        if same and abs(sa[i] - sa[j]) < arc_sep:
+                            continue
+                        bx, by = pb[j]
+                        distp = math.hypot(ax - bx, ay - by)
+                        d = distp - swa / 2 - swb / 2
+                        if d < 0.2 or d >= _Q03_MIN_CLEAR - 0.02:
+                            continue
+                        if not white_between((ax, ay), (bx, by), swa, swb):
+                            continue
+                        hits.append((d, (ax + bx) / 2, (ay + by) / 2))
+        if len(hits) < 8:
+            continue
+        groups = []
+        for h in sorted(hits):
+            for g in groups:
+                if math.hypot(h[1] - g['x'], h[2] - g['y']) <= 6.0:
+                    g['hits'].append(h)
+                    g['n'] += 1
+                    if h[0] < g['d']:
+                        g['d'] = h[0]
+                        g['x'] = h[1]
+                        g['y'] = h[2]
+                    break
+            else:
+                groups.append({'x': h[1], 'y': h[2], 'd': h[0], 'n': 1,
+                               'hits': [h]})
+        for g in groups:
+            if g['n'] >= 8:
+                found.append((round(g['d'], 1),
+                              (round(g['x'], 1), round(g['y'], 1))))
+    out = []
+    for gap, center in sorted(found):
+        if any(math.hypot(center[0] - oc[0], center[1] - oc[1]) <= _Q03_DEDUP_DIST
+               for _, oc in out):
+            continue
+        out.append((gap, center))
+    return out
+
+
 def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
     """Return Q03 pockets as (gap_px, (x_px, y_px)); all stages are active."""
     if mask is None:
@@ -3111,6 +3213,39 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
             elif (3 in _Q03_ENABLED_STAGES and
                   _q03_stage3_enclosed(mask, dist, c, cells, max_d)):
                 return _q03_dedup([(_q03_finding(c), cid)])
+
+        if 5 in _Q03_ENABLED_STAGES:
+            out = _q03_stage5_geom(svg, mask, clusters)
+            if out:
+                return out
+            # Fallback for large enclosed zones: stage 3 skips ambiguous big zones,
+            # but a sustained no-fit channel near the raster peak is still a real
+            # tight gap (e.g. self-fold necks where stroke sampling misses the wall).
+            out = []
+            for c in clusters:
+                cid = owner[c['py'] * _Q03_W + c['px']]
+                if cid < 0 or cid in bad:
+                    continue
+                cells, max_d, touches_border = comps[cid]
+                if touches_border or len(cells) <= 1500:
+                    continue
+                if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
+                        _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
+                    continue
+                x0, x1 = min(c['xs']), max(c['xs'])
+                y0, y1 = min(c['ys']), max(c['ys'])
+                plateau = sum(
+                    1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+                    if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
+                )
+                span = max(x1 - x0, y1 - y0)
+                if plateau < 12 * _Q03_SCALE or span < 8 * _Q03_SCALE:
+                    continue
+                if _q03_best_fit_clearance(mask, dist, c, 8.0) > 0:
+                    continue
+                out.append((_q03_finding(c), cid))
+            if out:
+                return _q03_dedup(out)
 
     if 4 in _Q03_ENABLED_STAGES:
         ids, _count = ink_ids()
