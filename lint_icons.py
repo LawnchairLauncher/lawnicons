@@ -3126,7 +3126,8 @@ def _q03_stage5_geom(svg, mask, clusters):
                     for j in ib:
                         if same and j <= i:
                             continue
-                        if same and abs(sa[i] - sa[j]) < arc_sep:
+                        arc_dist = abs(sa[i] - sa[j]) if same else 0.0
+                        if same and arc_dist < arc_sep:
                             continue
                         bx, by = pb[j]
                         distp = math.hypot(ax - bx, ay - by)
@@ -3136,7 +3137,7 @@ def _q03_stage5_geom(svg, mask, clusters):
                         if not white_between((ax, ay), (bx, by), swa, swb):
                             continue
                         hits.append((d, (ax + bx) / 2, (ay + by) / 2,
-                                     pi, pj, i, j))
+                                     pi, pj, i, j, arc_dist))
         if len(hits) < 8:
             continue
         groups = []
@@ -3164,11 +3165,12 @@ def _q03_stage5_geom(svg, mask, clusters):
             if geom_gap < -2.0:
                 continue
             # (2) Same-subpath self-chord: points are close across the interior
-            # of one outline bend, not across a gap between two facing walls.
-            # Real same-outline narrow channels have opposite-facing tangents and
-            # the chord aligned with local stroke normals; bend chords do not.
+            # of one outline bend/corner, not across a gap between two facing
+            # walls. Real same-outline narrow channels fold back far along the
+            # path and have opposite-facing tangents with the chord aligned to
+            # local stroke normals; corner/bend chords do not.
             h = g['best']
-            pi, pj, i, j = h[3], h[4], h[5], h[6]
+            pi, pj, i, j, arc_dist = h[3], h[4], h[5], h[6], h[7]
             if pi == pj:
                 _, _, pa, _, _ = next(x for x in near if x[0] == pi)
                 _, _, pb, _, _ = next(x for x in near if x[0] == pj)
@@ -3189,8 +3191,12 @@ def _q03_stage5_geom(svg, mask, clusters):
                 # normal ( -ty, tx ); positive dot means chord goes along normal
                 da = abx * (-ta[1]) + aby * ta[0]
                 db = -abx * (-tb[1]) - aby * tb[0]
-                # facing walls => tangents roughly opposite
+                # facing walls => tangents roughly opposite and chord near-normal
                 if ta[0] * tb[0] + ta[1] * tb[1] > -0.55 or da < 0.5 or db < 0.5:
+                    continue
+                # corner chord: close along the path (a concave corner/pocket),
+                # not a long fold-back channel.
+                if arc_dist < 80.0:
                     continue
             found.append((round(g['d'], 1),
                           (round(g['x'], 1), round(g['y'], 1))))
