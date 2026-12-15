@@ -504,7 +504,7 @@ def build_comment_body(
 
     if relevant:
         lines.append("> [!TIP]")
-        lines.append("> **Spec** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#review-bot-specs)")
+        lines.append("> **Spec** [Design guidelines](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md)")
         lines.append("> " + " • ".join(spec for _, spec in relevant))
         lines.append("")
 
