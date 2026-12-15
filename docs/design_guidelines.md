@@ -181,7 +181,7 @@ The collaborator role is focused on icon PRs. For development changes, you'll st
 
 To become a collaborator, apply for the test via issues. The maintainer assigns you 20 icons. Create them following the Lawnicons design guidelines and open a PR titled `Collaborator test`.
 
-[Apply for the collaborator role](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=apply_for_the_collaborator_role.yml)
+[Apply for the collaborator role](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=03_apply_for_the_collaborator_role.yml)
 
 ## Review bot specs
 
