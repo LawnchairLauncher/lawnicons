@@ -117,7 +117,7 @@ Tips: move lines further apart or combine into one, and enlarge original icons t
 
 <img src="images/quality-4-alignment.png" alt="4 Alignment" height="200" />
 
-Icons should be centered, but shape-aware. Align them to the optical center as much as possible within the icon content area. The optical aligment is where your icon looks and feels centered.
+Icons should be centered, but shape-aware. Align them to the optical center as much as possible within the icon content area. The optical alignment is where your icon looks and feels centered.
 
 ## Special cases
 
@@ -165,8 +165,23 @@ Minimal generic icons need distinctive features to aid recognition.
 |---|---|---|---|
 | **Contributor** | 1–5 | In a separate PR | Medium |
 | **Trusted contributor** | 1–10 | 1–10 (11+ – all in a separate PR) | High |
+| **Collaborator candidate** | 20 (request via issues) | — | Critical |
+| **Collaborator** | Unlimited | Unlimited | Self-reviews and merges |
 
-Follow the limits to keep reviews manageable. Contributors move up to trusted contributors when most icons in their PRs are flawless from the start.
+Follow the limits to keep reviews manageable. Contributors can become trusted contributors when most icons in their PRs are flawless from the start.
+
+### Collaborator test
+
+| Result | Meaning |
+|---|---|
+| **Pass** | Review bot: ≤2 icons with issues. Maintainer: at most 1 icon needs fixes. Lawnicons builds correctly. |
+| **Fail** | The PR is treated as a regular PR for your current role. You can retake the test once per quarter. |
+
+The collaborator role is focused on icon PRs. For development changes, you'll still need to go through review by the Lawnchair team.
+
+To become a collaborator, apply for the test via issues. The maintainer assigns you 20 icons. Create them following the Lawnicons design guidelines and open a PR titled `Collaborator test`.
+
+[Apply for the collaborator role](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=03_apply_for_the_collaborator_role.yml)
 
 ## Review bot specs
 
@@ -186,7 +201,7 @@ Follow the limits to keep reviews manageable. Contributors move up to trusted co
 | Q01 | Stroke weight jumps | stroke weight jumps: none |
 | Q02 | Black spots | black spots: minimal |
 | Q03 | Density | density: 8+ px between lines |
-| Q04 | Alignment | alignment: optical, shape-aware |
+| Q04 | Alignment | alignment: optical (shape-aware), within icon size bounds |
 | O01 | SVG size | size: max 3 KB |
 | NR01 | Orphaned file | naming: declared in appfilter.xml |
 | NR02 | Missing file | naming: file exists |

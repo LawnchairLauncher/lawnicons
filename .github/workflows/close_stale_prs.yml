@@ -13,16 +13,16 @@ jobs:
         uses: actions/stale@v10
         with:
           stale-pr-message: This pull request is now stale. Please resolve the remaining issues before it closes in 4 days, or comment if you are still on it.
-          days-before-pr-stale: 90
+          days-before-pr-stale: 10
           days-before-pr-close: 4
           days-before-issue-stale: -1
           exempt-draft-pr: true
           operations-per-run: 500
           labels-to-remove-when-unstale: stale
           only-pr-labels: icons
-          exempt-pr-labels: ':hourglass_flowing_sand:'
+          exempt-pr-labels: 'bot: ok'
 
-      - name: Stale icon PRs with hourglass label
+      - name: "Stale icon PRs with bot: ok label"
         uses: actions/stale@v10
         with:
           stale-pr-message: This pull request is now stale. Please resolve the remaining issues before it closes in 4 days, or comment if you are still on it.
@@ -32,4 +32,4 @@ jobs:
           exempt-draft-pr: true
           operations-per-run: 500
           labels-to-remove-when-unstale: stale
-          only-pr-labels: 'icons,:hourglass_flowing_sand:'
+          only-pr-labels: 'icons,bot: ok'
