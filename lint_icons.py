@@ -1292,6 +1292,9 @@ def _c09_endpoint(seg, at_start):
 
 def _c09_closing_segment(segs):
     """The straight segment drawn by Z, from last end to first start."""
+    if not segs:
+        # A subpath like `M x y Z` has no drawable segments; Z adds nothing.
+        return None
     segment = _C09LineSegment(_c09_endpoint(segs[-1], False),
                               _c09_endpoint(segs[0], True))
     if _c09_length(segment) < 0.1:
@@ -3435,22 +3438,108 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
     if not pockets:
         return []
 
-    gap, center = pockets[0]
-    # Raster sampling can under-measure clearance on tight curves/ellipses.
-    # If geometric stroke-to-stroke distance near the pocket is clearly >= 8 px,
-    # treat it as a measurement artifact.
-    geom_gap, part_count, tight_pairs = _q03_geom_clearance(ctx.svg_doc, center)
-    # Raster undershoots on tight curves/ellipses; suppress only when geometry
-    # clearly confirms ~8 px clearance. Require several near-minimum pairs so a
-    # single pinch point (real narrow spot) is not suppressed.
-    if (part_count >= 2 and math.isfinite(geom_gap) and
-            geom_gap >= _Q03_MIN_CLEAR - 0.02 and tight_pairs >= 8):
-        return []
-    return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
-                    {"gap": _fmt_size(gap),
-                     "x": _fmt_size(center[0]),
-                     "y": _fmt_size(center[1])},
-                    Status.FAIL)]
+    # Precompute zone info lazily for self-contour suppression checks.
+    zone_info = None
+
+    for gap, center in pockets:
+        # Raster sampling can under-measure clearance on tight curves/ellipses.
+        # If geometric stroke-to-stroke distance near the pocket is clearly >= 8 px,
+        # treat it as a measurement artifact.
+        geom_gap, part_count, tight_pairs = _q03_geom_clearance(ctx.svg_doc, center)
+        # Raster undershoots on tight curves/ellipses; suppress only when geometry
+        # clearly confirms ~8 px clearance. Require several near-minimum pairs so a
+        # single pinch point (real narrow spot) is not suppressed.
+        if (part_count >= 2 and math.isfinite(geom_gap) and
+                geom_gap >= _Q03_MIN_CLEAR - 0.02 and tight_pairs >= 8):
+            continue
+
+        # Borderline measurements (close to the 8 px limit) are sensitive to raster
+        # precision. Keep visible, but mark as REVIEW instead of FAIL.
+        status = Status.REVIEW if gap >= 7.0 else Status.FAIL
+
+        def _has_near_no_fit_zone() -> bool:
+            nonlocal zone_info
+            if zone_info is None:
+                mask = _get_raster(ctx)
+                dist = _q03_chebyshev_to_ink(mask)
+                _comps, owner, bad = _q03_zone_index(mask, dist)
+                zone_info = (owner, bad)
+            owner, bad = zone_info
+            cx = int(round(center[0] * _Q03_SCALE))
+            cy = int(round(center[1] * _Q03_SCALE))
+            if 0 <= cx < _Q03_W and 0 <= cy < _Q03_W:
+                cid = owner[cy * _Q03_W + cx]
+                if cid in bad:
+                    return True
+            r = 24  # ~8px in mask cells
+            x0 = max(0, cx - r); x1 = min(_Q03_W, cx + r + 1)
+            y0 = max(0, cy - r); y1 = min(_Q03_W, cy + r + 1)
+            for yy in range(y0, y1):
+                row = yy * _Q03_W
+                for xx in range(x0, x1):
+                    cid2 = owner[row + xx]
+                    if cid2 in bad:
+                        return True
+            return False
+
+        # Self-contour/single-part pockets: real Q03 only when closed figure has
+        # no 8x8 fit (review guidance). Confirmed near no-fit 8x8 zone => FAIL.
+        # No such closed-figure/no-fit evidence => REVIEW (ambiguous, not FAIL).
+        if part_count < 2:
+            _geom20, part_count20, _tight20 = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+            if part_count20 < 2:
+                status = Status.FAIL if _has_near_no_fit_zone() else Status.REVIEW
+            elif math.isfinite(_geom20) and _geom20 < -1.0 and not _has_near_no_fit_zone():
+                # Single-part at 12px, but wider context shows clear overlap and no
+                # confirmed no-fit 8x8 zone: overlap artifact, not a white gap.
+                status = Status.REVIEW
+
+        # Multi-part but ambiguous evidence: only a tiny pinch (<=2 near-min pairs)
+        # and no confirmed no-fit 8x8 zone nearby. Keep as REVIEW.
+        if status == Status.FAIL and part_count >= 2 and tight_pairs <= 2:
+            if not _has_near_no_fit_zone():
+                status = Status.REVIEW
+
+        # Multi-part overlap/tangent artifact: no confirmed no-fit 8x8 zone nearby
+        # and geometry indicates overlap/tangent rather than a real white gap.
+        if part_count >= 2 and math.isfinite(geom_gap) and not _has_near_no_fit_zone():
+            _geom20b, _pc20b, _tight20b = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+            _geom30b, _pc30b, _tight30b = _q03_geom_clearance(ctx.svg_doc, center, window=30.0)
+            if geom_gap < 0.0:
+                # Clear overlap in both local/wider context, no no-fit zone.
+                if math.isfinite(_geom20b) and _geom20b < -1.0:
+                    continue
+                status = Status.REVIEW
+            if status == Status.FAIL:
+                if geom_gap < 1.0 and math.isfinite(_geom20b) and _geom20b < -1.0:
+                    continue
+                # Small positive signed clearance at 12px but wider context overlaps.
+                if 0.0 <= geom_gap < 2.0 and tight_pairs >= 5 and math.isfinite(_geom20b) and _geom20b < -2.0:
+                    continue
+                if 0.0 <= geom_gap < 2.0 and tight_pairs >= 5 and math.isfinite(_geom20b) and _geom20b < 0.0:
+                    status = Status.REVIEW
+                # Positive geom at 12px but much smaller than measured raster gap and
+                # wider context becomes overlap/tangent; no confirmed no-fit zone.
+                # Catches overlaid/curved shapes that raster misreads as narrow pocket
+                # while preserving true dense parallel strokes (geom ~= gap).
+                if 0.0 <= geom_gap < 4.5 and geom_gap < gap - 1.0 and tight_pairs >= 5:
+                    if math.isfinite(_geom20b) and _geom20b < -2.0:
+                        continue
+                    if math.isfinite(_geom30b) and _geom30b < -1.0:
+                        continue
+                    if math.isfinite(_geom20b) and _geom20b < 0.0 or (math.isfinite(_geom30b) and _geom30b < 0.0):
+                        status = Status.REVIEW
+            # Borderline REVIEW: clear overlap in both windows, no no-fit zone.
+            if status == Status.REVIEW and geom_gap < 0.0 and math.isfinite(_geom20b) and _geom20b < -1.0:
+                continue
+
+        return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
+                        {"gap": _fmt_size(gap),
+                         "x": _fmt_size(center[0]),
+                         "y": _fmt_size(center[1])},
+                        status)]
+
+    return []
 
 
 # --- Q04: visual alignment (shape-aware) ---
