@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <resources>
+  <!-- Mine Edits -->
+  <item component="ComponentInfo{com.fazil.htmleditor/com.fazil.htmleditor.MainActivity}" drawable="alohtml_editor" name="AloHTML Editor"/>
+  <item component="ComponentInfo{com.easybrain.arrow.puzzle.game/com.easybrain.template.SplashActivity}" drawable="arrow_puzzle" name="Arrow Puzzle"/>
+  <item component="ComponentInfo{com.hytiger.mingame/com.hytiger.mingame.MainActivity}" drawable="brain_challenge" name="Brain Challenge"/>
+  <item component="ComponentInfo{com.oppanagames.car.simulator/com.unity3d.player.UnityPlayerActivity}" drawable="car_simulator_2" name="Car Simulator 2"/>
+  <item component="ComponentInfo{com.mordiastudio.easylogicsimulator/com.mordiastudio.easylogicsimulator.MainActivity}" drawable="easy_logic_simulator" name="Easy Logic Simulator"/>
+  <item component="ComponentInfo{com.rms.gps.maps.gpsroutefind.tracklocation.nearplaces.directions.compass.navigation.maps.tracker/com.rms.gps.maps.gpsroutefind.tracklocation.nearplaces.directions.compass.navigation.maps.tracker.InitiatingScreenGPM}" drawable="gps_maps_live_navigation" name="GPS Maps Live Navigation"/>
+  <item component="ComponentInfo{com.meta.inno.jellyx2/com.google.firebase.MessagingUnityPlayerActivity}" drawable="jelly_x2" name="Jelly X2"/>
+  <item component="ComponentInfo{com.sirtv.tv/com.koralive.koralive_app.MainActivity}" drawable="koraplus" name="KoraPlus"/>
+  <item component="ComponentInfo{com.leetcode.android/com.leetcode.android.main.MainActivity}" drawable="leetcode" name="LeetCode"/>
+  <item component="ComponentInfo{eg.gov.tra/eg.gov.tra.ui.splash.SplashActivity}" drawable="my_ntra" name="My NTRA"/>
+  <item component="ComponentInfo{org.chromium.webapk.afd12b19e9ae0c6a7_v2/org.chromium.webapk.shell_apk.h2o.H2OOpaqueMainActivity}" drawable="nour" name="نور ~~ Nour"/>
+  <item component="ComponentInfo{com.base.octucode/com.pumkinn.MainActivity}" drawable="octucode" name="OctuCode"/>
+  <item component="ComponentInfo{tap.slide.autoclicker.automatic.click/tap.slide.autoclicker.automatic.click.views.activitys.CadfafSplashActivityFefds}" drawable="oc_auto_clicker" name="OC Auto Clicker"/>
+  <item component="ComponentInfo{com.roborisen.pingpongscratch/com.roborisen.pingpongscratch.MainActivity}" drawable="pingpong_scratch" name="PingPongScratch"/>
+  <item component="ComponentInfo{iiec.pyramide.python/iiec.MainActivity}" drawable="pyramide" name="Pyramide"/>
+  <item component="ComponentInfo{com.coco.shade/com.coco.shade.ui.MainActivity}" drawable="shade" name="Shade"/>
+  <item component="ComponentInfo{com.sporcle.party/com.sporcle.party.MainActivity}" drawable="sporcle_party" name="Sporcle Party"/>
+  <item component="ComponentInfo{com.tumago.app/com.tumago.app.MainActivity}" drawable="tuma_go" name="Tuma Go"/>
+  <item component="ComponentInfo{com.app.orsozoxi/com.app.orsozoxi.SplashScreen}" drawable="orsozoxi" name="أرثوذكسى + القطمارس ~~ Orsozoxi"/>
+  <item component="ComponentInfo{aym.soft.bible/aym.soft.bible.Bible}" drawable="bible" name="الكِتابُ المُقَدسْ ~~ Bible"/>
+  
   <!-- Dynamic Calendars -->
   <calendar component="ComponentInfo{com.android.calendar/com.android.calendar.AllInOneActivity}" prefix="themed_icon_calendar_" name="Calendar" />
   <calendar component="ComponentInfo{com.android.calendar/com.android.calendar.homepage.AllInOneActivity}" prefix="themed_icon_calendar_" name="Calendar" />
