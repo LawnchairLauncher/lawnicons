@@ -450,6 +450,15 @@ def append_duplicates_section(lines: list[str], duplicate_lines: list[str] | Non
     lines.append("")
 
 
+def _pr_message(m: dict[str, str]) -> str:
+    """Turn raw linter exceptions into a friendlier PR comment line."""
+    message = m.get("message", "")
+    if (m.get("outcome_id") == "EXCEPTION" and
+            m.get("rule_id") in {"C02", "C03"}):
+        return "icon size: can't verify (unsupported SVG markup)"
+    return message
+
+
 def build_comment_body(
     file_messages: dict[str, list[dict[str, str]]],
     duplicate_lines: list[str] | None = None,
@@ -524,15 +533,15 @@ def build_comment_body(
                 seen_msgs.add(msg_key)
 
         general_msgs = [
-            m["message"] for m in unique_msgs
+            _pr_message(m) for m in unique_msgs
             if m["category"] != "Naming" and not m.get("advisory")
         ]
         advisory_msgs = [
-            m["message"] if m.get("rule_id") == "Q04" else f"{m['message']} (review)"
+            f"{_pr_message(m)} (verify, fix if confirmed)"
             for m in unique_msgs
             if m.get("advisory")
         ]
-        naming_msgs = [m["message"] for m in unique_msgs if m["category"] == "Naming"]
+        naming_msgs = [_pr_message(m) for m in unique_msgs if m["category"] == "Naming"]
 
         lines.append(f"**{filename}**")
         if general_msgs:
