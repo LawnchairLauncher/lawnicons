@@ -60,7 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -117,7 +117,7 @@ fun IconPreviewGrid(
                     items = iconInfo,
                     contentType = { "icon_preview" },
                 ) { iconInfo ->
-                    val scale by animateFloatAsState(
+                    val scale = animateFloatAsState(
                         if (thumbSelected && iconInfo.label.first().toString() == letter) {
                             1.1f
                         } else {
@@ -129,7 +129,10 @@ fun IconPreviewGrid(
                     IconPreview(
                         iconInfo = iconInfo,
                         modifier = Modifier
-                            .scale(scale),
+                            .graphicsLayer {
+                                scaleX = scale.value
+                                scaleY = scale.value
+                            },
                         showSheet = isIconInfoShown.value,
                         onToggleSheet = { isIconInfoShown.value = it },
                     )
