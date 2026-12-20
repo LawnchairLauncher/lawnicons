@@ -52,7 +52,7 @@ Lawnicons on the Play Store will install as a different app from other sources.
 ## Contributing
 
 > [!IMPORTANT]
-> For new contributors, it's best to start with a single icon and see it through from idea to merge before adding more.
+> For new icon contributors, it's best to start with a single icon and see it through from idea to merge before adding more.
 > 
 > Reviews of icon PRs will resume in January.
 
