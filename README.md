@@ -43,17 +43,20 @@ Lawnicons on the Play Store will install as a different app from other sources.
 
 ## Support Lawnicons
 
-[Support on Open Collective](https://opencollective.com/lawnchair) • [Become a sponsor on GitHub](https://github.com/sponsors/LawnchairLauncher) • [Submit supporter request](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=04_submit_supporter_request.yml)
-
 > [!NOTE]
 > Priority requests are available through the end of 2026.
 
+[Support on Open Collective](https://opencollective.com/lawnchair) • [Become a sponsor on GitHub](https://github.com/sponsors/LawnchairLauncher) • [Submit supporter request](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=04_submit_supporter_request.yml)
+
+
 ## Contributing
 
-[Guidelines](CONTRIBUTING.md) • [Developer wiki](https://github.com/LawnchairLauncher/lawnicons/wiki) • [Icons](docs/design_guidelines.md) • [Localization](https://lawnchair.crowdin.com/lawnicons)
-
-> [!NOTE]
+> [!IMPORTANT]
+> For new icon contributors, it's best to start with a single icon and see it through from idea to merge before adding more.
+> 
 > Reviews of icon PRs will resume in January.
+
+[Guidelines](CONTRIBUTING.md) • [Developer wiki](https://github.com/LawnchairLauncher/lawnicons/wiki) • [Icons](docs/design_guidelines.md) • [Localization](https://lawnchair.crowdin.com/lawnicons)
 
 ## Hall of Fame
 
