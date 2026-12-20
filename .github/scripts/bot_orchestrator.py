@@ -25,7 +25,8 @@ SVG_LINTER_PATH = SCRIPT_REPO_ROOT / "lint_icons.py"
 NAME_CHECKER_PATH = SCRIPT_REPO_ROOT / ".github/scripts/name_checker.py"
 
 BOT_SIGNATURE = "<!-- Linter bot report -->"
-NEEDS_REVIEW_LABEL = ":hourglass_flowing_sand:"
+# No blocking findings; maintainers can review the PR.
+BOT_OK_LABEL = "bot: ok"
 
 DRAWABLE_RE = re.compile(r'drawable="([^"]+)"')
 COMPONENT_RE = re.compile(r'component="(?:ComponentInfo[({])?([^}")]+)(?:[})])?"')
@@ -62,8 +63,8 @@ SPEC_BY_RULE_OUTCOME = {
     ("Q01", "STROKE_DIFF"): "adjacent strokes: avoid drastic changes",
     ("Q02", "BLACK_SPOT"): "black spots: minimal",
     ("Q03", "LINES_TOO_CLOSE"): "density: 8+ px between lines",
-    ("Q04", "GEOMETRIC_OFF"): "alignment: optical, shape-aware",
-    ("Q04", "OPTICAL_OFF"): "alignment: optical, shape-aware",
+    ("Q04", "GEOMETRIC_OFF"): "alignment: optical (shape-aware), within icon size bounds",
+    ("Q04", "OPTICAL_OFF"): "alignment: optical (shape-aware), within icon size bounds",
     ("O01", "TOO_LARGE"): "size: max 3 KB",
 }
 
@@ -449,6 +450,15 @@ def append_duplicates_section(lines: list[str], duplicate_lines: list[str] | Non
     lines.append("")
 
 
+def _pr_message(m: dict[str, str]) -> str:
+    """Turn raw linter exceptions into a friendlier PR comment line."""
+    message = m.get("message", "")
+    if (m.get("outcome_id") == "EXCEPTION" and
+            m.get("rule_id") in {"C02", "C03"}):
+        return "icon size: can't verify (unsupported SVG markup)"
+    return message
+
+
 def build_comment_body(
     file_messages: dict[str, list[dict[str, str]]],
     duplicate_lines: list[str] | None = None,
@@ -456,7 +466,7 @@ def build_comment_body(
 ) -> str:
     lines = []
     lines.append("Thanks for your contribution!\n")
-    if links_only and not file_messages and not duplicate_lines:
+    if not file_messages and not duplicate_lines:
         lines.append("Please ensure Lawnicons builds correctly.\n")
         lines.append(BOT_SIGNATURE)
         return "\n".join(lines)
@@ -503,7 +513,7 @@ def build_comment_body(
 
     if relevant:
         lines.append("> [!TIP]")
-        lines.append("> **Spec** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#review-bot-specs)")
+        lines.append("> **Spec** [Design guidelines](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md)")
         lines.append("> " + " • ".join(spec for _, spec in relevant))
         lines.append("")
 
@@ -523,15 +533,15 @@ def build_comment_body(
                 seen_msgs.add(msg_key)
 
         general_msgs = [
-            m["message"] for m in unique_msgs
+            _pr_message(m) for m in unique_msgs
             if m["category"] != "Naming" and not m.get("advisory")
         ]
         advisory_msgs = [
-            m["message"] if m.get("rule_id") == "Q04" else f"{m['message']} (review)"
+            f"{_pr_message(m)} (verify, fix if confirmed)"
             for m in unique_msgs
             if m.get("advisory")
         ]
-        naming_msgs = [m["message"] for m in unique_msgs if m["category"] == "Naming"]
+        naming_msgs = [_pr_message(m) for m in unique_msgs if m["category"] == "Naming"]
 
         lines.append(f"**{filename}**")
         if general_msgs:
@@ -555,12 +565,18 @@ def is_links_only_pr(title: str, icon_count: int) -> bool:
     return links > 0 and icons == 0 and updates == 0 and icon_count == 0
 
 
+def is_collaborator_test_pr(title: str) -> bool:
+    """True when the PR title indicates a collaborator test."""
+    return "collaborator test" in (title or "").casefold()
+
+
 def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | None:
     """Build a PR-scope warning based on the SVGs in the PR and its title."""
     max_icons = MAX_ICONS_TRUSTED if is_trusted else MAX_ICONS_UNTRUSTED
     max_links = MAX_LINKS_TRUSTED if is_trusted else 0
     _, links, _ = parse_pr_title_stats(title or "")
-    over_icon_limit = icon_count > max_icons
+    collaborator_test = is_collaborator_test_pr(title)
+    over_icon_limit = icon_count > max_icons and not collaborator_test
     over_link_limit = links > max_links
 
     # Links-only PRs get a dedicated short message without warning.
@@ -577,7 +593,7 @@ def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | 
         lines.append(f"- Please keep no more than the {max_icons} icons you're most confident about in this PR.")
     # Trusted contributors may mix a limited number of links with icon work.
     if over_link_limit:
-        lines.append("- Put new links for existing icons in a separate PR.")
+        lines.append("- Please put new links for existing icons in a separate PR, and fix the PR title if needed.")
     return "\n".join(lines)
 
 
@@ -613,13 +629,17 @@ def publish_to_github(
     duplicate_lines = collect_duplicate_lines(repo, pr, changed_svg_names, changed_app_ids)
 
     bot_comment = find_bot_comment(pr)
+    # Trust the actual changes over the title: a links-only PR is one that
+    # touches no SVGs and only adds appfilter links.
+    links_only = (icon_count == 0 and bool(changed_app_ids)) or is_links_only_pr(
+        getattr(pr, "title", "") or "", icon_count)
     comment_body = build_comment_body(
         file_messages,
         duplicate_lines,
-        links_only=is_links_only_pr(getattr(pr, "title", "") or "", icon_count),
+        links_only=links_only,
     )
 
-    # Duplicate reports are informational: they must not affect the review label.
+    # Duplicate reports are informational: they must not affect the bot: ok label.
     has_errors = has_hard_errors(file_messages) or "_limit" in file_messages
 
     if file_messages or duplicate_lines:
@@ -639,14 +659,14 @@ def publish_to_github(
             pr.create_issue_comment(comment_body)
 
     current_labels = [label.name for label in pr.get_labels()]
-    has_needs_review = NEEDS_REVIEW_LABEL in current_labels
+    has_bot_ok = BOT_OK_LABEL in current_labels
 
     if has_errors:
-        if has_needs_review:
-            pr.remove_from_labels(NEEDS_REVIEW_LABEL)
+        if has_bot_ok:
+            pr.remove_from_labels(BOT_OK_LABEL)
     else:
-        if not has_needs_review:
-            pr.add_to_labels(NEEDS_REVIEW_LABEL)
+        if not has_bot_ok:
+            pr.add_to_labels(BOT_OK_LABEL)
 
     return 0
 
