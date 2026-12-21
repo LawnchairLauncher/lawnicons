@@ -570,17 +570,31 @@ def is_collaborator_test_pr(title: str) -> bool:
     return "collaborator test" in (title or "").casefold()
 
 
-def build_limit_warning(title: str, is_trusted: bool, icon_count: int) -> str | None:
-    """Build a PR-scope warning based on the SVGs in the PR and its title."""
+def count_links_from_app_ids(app_ids: set[str] | list[str]) -> int:
+    """Count new appfilter links, collapsing entries that share the same package."""
+    packages: set[str] = set()
+    for app_id in app_ids:
+        package = app_id.split("/", 1)[0].strip()
+        if package:
+            packages.add(package)
+    return len(packages)
+
+
+def build_limit_warning(
+    title: str,
+    is_trusted: bool,
+    icon_count: int,
+    link_count: int,
+) -> str | None:
+    """Build a PR-scope warning based on the SVGs and added appfilter links in the PR."""
     max_icons = MAX_ICONS_TRUSTED if is_trusted else MAX_ICONS_UNTRUSTED
     max_links = MAX_LINKS_TRUSTED if is_trusted else 0
-    _, links, _ = parse_pr_title_stats(title or "")
     collaborator_test = is_collaborator_test_pr(title)
     over_icon_limit = icon_count > max_icons and not collaborator_test
-    over_link_limit = links > max_links
+    over_link_limit = link_count > max_links
 
     # Links-only PRs get a dedicated short message without warning.
-    if is_links_only_pr(title, icon_count):
+    if (icon_count == 0 and link_count > 0) or is_links_only_pr(title, icon_count):
         return None
 
     # Warning triggers on over-limit SVGs or links in the PR.
@@ -619,7 +633,13 @@ def publish_to_github(
     is_collaborator = author_login in COLLABORATORS
     is_trusted = author_login in TRUSTED_CONTRIBUTORS
     if not is_collaborator:
-        limit_warning = build_limit_warning(getattr(pr, "title", "") or "", is_trusted, icon_count)
+        link_count = count_links_from_app_ids(changed_app_ids)
+        limit_warning = build_limit_warning(
+            getattr(pr, "title", "") or "",
+            is_trusted,
+            icon_count,
+            link_count,
+        )
         if limit_warning:
             file_messages["_limit"] = [{
                 "message": limit_warning,
