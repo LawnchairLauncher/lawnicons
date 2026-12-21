@@ -3688,48 +3688,55 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                        'xs': [_cx], 'ys': [_cy], 'd': gap / 2 * _Q03_SCALE,
                        'px': _cx, 'py': _cy}
                 _fit8 = _q03_best_fit_clearance(_get_raster(ctx), _dist2, _c2, 8.0)
+                _big_tb2 = _tb2 and _maxd2 > 40
                 # fit8>=1.0 means an 8x8 fits at this point (with small slack/touch allowed
                 # by clearance grid). Keep dense border-touching layouts conservative.
-                if _fit8 >= 1.0 and not (_tb2 and _maxd2 > 40):
+                if _fit8 >= 1.0 and not _big_tb2:
                     continue
                 # Diverging corner/apex: the reported point can sit near the start of
                 # divergence while the same white zone quickly becomes wide enough.
                 # Look a bit around the point in the same component for a real 8x8 fit.
-                if not (_tb2 and _maxd2 > 40):
-                    _best_fit8_near = _fit8
-                    _lim2 = 32  # 16 SVG px
-                    _maxd16_2 = 0
-                    _cnt8_16_2 = 0
-                    for _dy2 in range(-_lim2, _lim2 + 1, 2):
-                        if _best_fit8_near >= 8.0:
-                            # keep scanning for stats? no, fit is decisive
-                            pass
-                        for _dx2 in range(-_lim2, _lim2 + 1, 2):
-                            _xx2 = _cx + _dx2
-                            _yy2 = _cy + _dy2
-                            if not (0 <= _xx2 < _Q03_W and 0 <= _yy2 < _Q03_W):
-                                continue
-                            if _get_raster(ctx)[_yy2 * _Q03_W + _xx2]:
-                                continue
-                            if _cid2 >= 0 and _owner2[_yy2 * _Q03_W + _xx2] != _cid2:
-                                continue
-                            _d2n = _dist2[_yy2 * _Q03_W + _xx2]
-                            if _d2n > _maxd16_2:
-                                _maxd16_2 = _d2n
-                            if _d2n < 8:
-                                continue
-                            _cnt8_16_2 += 1
-                            _c2n = {'x': float(_xx2), 'y': float(_yy2),
-                                    'xs': [_xx2], 'ys': [_yy2], 'd': float(_d2n),
-                                    'px': _xx2, 'py': _yy2}
-                            _f2n = _q03_best_fit_clearance(_get_raster(ctx), _dist2, _c2n, 8.0)
-                            if _f2n > _best_fit8_near:
-                                _best_fit8_near = _f2n
-                    # Same component opens wide nearby: treat as diverging/opening, not a
-                    # sustained narrow pocket. Require a clearly wide fit to avoid masking
-                    # real dense cases that only barely open.
-                    if _best_fit8_near >= 8.0:
+                _best_fit8_near = _fit8
+                _lim2 = 32  # 16 SVG px
+                _maxd16_2 = 0
+                _cnt8_16_2 = 0
+                for _dy2 in range(-_lim2, _lim2 + 1, 2):
+                    for _dx2 in range(-_lim2, _lim2 + 1, 2):
+                        _xx2 = _cx + _dx2
+                        _yy2 = _cy + _dy2
+                        if not (0 <= _xx2 < _Q03_W and 0 <= _yy2 < _Q03_W):
+                            continue
+                        if _get_raster(ctx)[_yy2 * _Q03_W + _xx2]:
+                            continue
+                        if _cid2 >= 0 and _owner2[_yy2 * _Q03_W + _xx2] != _cid2:
+                            continue
+                        _d2n = _dist2[_yy2 * _Q03_W + _xx2]
+                        if _d2n > _maxd16_2:
+                            _maxd16_2 = _d2n
+                        if _d2n < 8:
+                            continue
+                        _cnt8_16_2 += 1
+                        _c2n = {'x': float(_xx2), 'y': float(_yy2),
+                                'xs': [_xx2], 'ys': [_yy2], 'd': float(_d2n),
+                                'px': _xx2, 'py': _yy2}
+                        _f2n = _q03_best_fit_clearance(_get_raster(ctx), _dist2, _c2n, 8.0)
+                        if _f2n > _best_fit8_near:
+                            _best_fit8_near = _f2n
+                # Same component opens wide nearby: treat as diverging/opening, not a
+                # sustained narrow pocket. Require a clearly wide fit to avoid masking
+                # real dense cases that only barely open.
+                if _best_fit8_near >= 8.0:
+                    if not _big_tb2:
                         continue
+                    # Big border-touching zones used to stay conservative because a
+                    # wide fit somewhere can coexist with a real dense pocket.  Allow
+                    # suppression only for a sustained opening close to the apex:
+                    # several tight pairs, a clearly wider same-component area and
+                    # enough cells that actually place an 8x8 square.
+                    if (tight_pairs >= 4 and _maxd16_2 >= 9.0 and
+                            _cnt8_16_2 >= 10):
+                        continue
+                if not _big_tb2:
                     # Zone opens by distance/area but 8x8 placement is borderline
                     # (corner/shape constraints). Keep as REVIEW, not FAIL.
                     if gap < 5.0 and _maxd16_2 >= 12.0 and _cnt8_16_2 >= 100:
