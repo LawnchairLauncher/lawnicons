@@ -463,6 +463,7 @@ def build_comment_body(
     file_messages: dict[str, list[dict[str, str]]],
     duplicate_lines: list[str] | None = None,
     links_only: bool = False,
+    has_svgs: bool = False,
 ) -> str:
     lines = []
     lines.append("Thanks for your contribution!\n")
@@ -477,6 +478,11 @@ def build_comment_body(
         append_duplicates_section(lines, duplicate_lines)
         lines.append(BOT_SIGNATURE)
         return "\n".join(lines)
+
+    if has_svgs:
+        lines.append("> [!TIP]")
+        lines.append("> Aim to hold yourself to the highest quality standard. The review bot can't catch icons that fall apart, have lost recognizability without good reason, or have other significant quality issues. ")
+        lines.append("")
 
     lines.append("## Bot-detected issues")
 
@@ -657,6 +663,7 @@ def publish_to_github(
         file_messages,
         duplicate_lines,
         links_only=links_only,
+        has_svgs=icon_count > 0,
     )
 
     # Duplicate reports are informational: they must not affect the bot: ok label.
@@ -694,8 +701,9 @@ def publish_to_github(
 def run_cli_output(
     file_messages: dict[str, list[dict[str, str]]],
     duplicate_lines: list[str] | None = None,
+    has_svgs: bool = False,
 ) -> int:
-    print(build_comment_body(file_messages, duplicate_lines))
+    print(build_comment_body(file_messages, duplicate_lines, has_svgs=has_svgs))
     return 1 if file_messages else 0
 
 
@@ -741,4 +749,4 @@ if __name__ == "__main__":
             file_messages, icon_count, changed_svg_names, changed_app_ids
         ))
 
-    sys.exit(run_cli_output(file_messages))
+    sys.exit(run_cli_output(file_messages, has_svgs=icon_count > 0))
