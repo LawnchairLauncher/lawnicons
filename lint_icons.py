@@ -2879,7 +2879,7 @@ def _q03_zone_index(mask: bytearray, dist: list) -> tuple:
             owner[i] = cid
         if touches_border or len(cells) <= 20:
             continue
-        if max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells):
+        if max_d <= _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells):
             bad.add(cid)
     return comps, owner, bad
 
@@ -3614,6 +3614,45 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                         # Borderline local fit: keep visible as REVIEW at most.
                         status = Status.REVIEW
                     # 8x8 does not fit at the point: keep as FAIL/REVIEW by gap.
+                    # Diverging single contour/apex: point is near the start of opening,
+                    # but the same white component quickly becomes clearly wide nearby.
+                    # Do not suppress real pockets: require no near no-fit zone and a
+                    # clearly wide fit in the same component within 16 SVG px.
+                    if status == Status.FAIL and gap < 6.0:
+                        _cid1 = _owner1[_cy1 * _Q03_W + _cx1] if 0 <= _cx1 < _Q03_W and 0 <= _cy1 < _Q03_W else -1
+                        _best_open1 = _fit8_1
+                        _lim1 = 32  # 16 SVG px
+                        _maxd16_1 = 0
+                        _cnt8_16_1 = 0
+                        for _dy1 in range(-_lim1, _lim1 + 1, 2):
+                            for _dx1 in range(-_lim1, _lim1 + 1, 2):
+                                _xx1 = _cx1 + _dx1
+                                _yy1 = _cy1 + _dy1
+                                if not (0 <= _xx1 < _Q03_W and 0 <= _yy1 < _Q03_W):
+                                    continue
+                                if _get_raster(ctx)[_yy1 * _Q03_W + _xx1]:
+                                    continue
+                                if _cid1 >= 0 and _owner1[_yy1 * _Q03_W + _xx1] != _cid1:
+                                    continue
+                                _d1n = _dist1[_yy1 * _Q03_W + _xx1]
+                                if _d1n > _maxd16_1:
+                                    _maxd16_1 = _d1n
+                                if _d1n >= 8:
+                                    _cnt8_16_1 += 1
+                                    _c1n = {'x': float(_xx1), 'y': float(_yy1),
+                                            'xs': [_xx1], 'ys': [_yy1], 'd': float(_d1n),
+                                            'px': _xx1, 'py': _yy1}
+                                    _f1n = _q03_best_fit_clearance(_get_raster(ctx), _dist1, _c1n, 8.0)
+                                    if _f1n > _best_open1:
+                                        _best_open1 = _f1n
+                        # Same component opens wide nearby: treat as diverging/opening.
+                        # REVIEW only (manual-safe), never NONE.
+                        if _best_open1 >= 14.0:
+                            status = Status.REVIEW
+                        elif gap < 5.0 and _maxd16_1 >= 12.0 and _cnt8_16_1 >= 100:
+                            # Opens clearly (wide same-component area) but 8x8 fit is
+                            # borderline because of local shape; keep as REVIEW.
+                            status = Status.REVIEW
             elif math.isfinite(_geom20) and _geom20 < -1.0 and not _has_near_no_fit_zone():
                 # Single-part at 12px, but wider context shows clear overlap and no
                 # confirmed no-fit 8x8 zone: overlap artifact, not a white gap.
@@ -3653,6 +3692,52 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                 # by clearance grid). Keep dense border-touching layouts conservative.
                 if _fit8 >= 1.0 and not (_tb2 and _maxd2 > 40):
                     continue
+                # Diverging corner/apex: the reported point can sit near the start of
+                # divergence while the same white zone quickly becomes wide enough.
+                # Look a bit around the point in the same component for a real 8x8 fit.
+                if not (_tb2 and _maxd2 > 40):
+                    _best_fit8_near = _fit8
+                    _lim2 = 32  # 16 SVG px
+                    _maxd16_2 = 0
+                    _cnt8_16_2 = 0
+                    for _dy2 in range(-_lim2, _lim2 + 1, 2):
+                        if _best_fit8_near >= 8.0:
+                            # keep scanning for stats? no, fit is decisive
+                            pass
+                        for _dx2 in range(-_lim2, _lim2 + 1, 2):
+                            _xx2 = _cx + _dx2
+                            _yy2 = _cy + _dy2
+                            if not (0 <= _xx2 < _Q03_W and 0 <= _yy2 < _Q03_W):
+                                continue
+                            if _get_raster(ctx)[_yy2 * _Q03_W + _xx2]:
+                                continue
+                            if _cid2 >= 0 and _owner2[_yy2 * _Q03_W + _xx2] != _cid2:
+                                continue
+                            _d2n = _dist2[_yy2 * _Q03_W + _xx2]
+                            if _d2n > _maxd16_2:
+                                _maxd16_2 = _d2n
+                            if _d2n < 8:
+                                continue
+                            _cnt8_16_2 += 1
+                            _c2n = {'x': float(_xx2), 'y': float(_yy2),
+                                    'xs': [_xx2], 'ys': [_yy2], 'd': float(_d2n),
+                                    'px': _xx2, 'py': _yy2}
+                            _f2n = _q03_best_fit_clearance(_get_raster(ctx), _dist2, _c2n, 8.0)
+                            if _f2n > _best_fit8_near:
+                                _best_fit8_near = _f2n
+                    # Same component opens wide nearby: treat as diverging/opening, not a
+                    # sustained narrow pocket. Require a clearly wide fit to avoid masking
+                    # real dense cases that only barely open.
+                    if _best_fit8_near >= 8.0:
+                        continue
+                    # Zone opens by distance/area but 8x8 placement is borderline
+                    # (corner/shape constraints). Keep as REVIEW, not FAIL.
+                    if gap < 5.0 and _maxd16_2 >= 12.0 and _cnt8_16_2 >= 100:
+                        status = Status.REVIEW
+                    # Almost-open apex: 8x8 nearly fits nearby in same component.
+                    # Keep as REVIEW (borderline), not FAIL/NONE.
+                    elif gap < 5.0 and _best_fit8_near >= 7.0 and _cnt8_16_2 >= 10:
+                        status = Status.REVIEW
 
         # Chord across a closed figure: the near contour pair bounds a face with
         # enough room for 8x8, so the tight endpoint is not a Q03 problem.
