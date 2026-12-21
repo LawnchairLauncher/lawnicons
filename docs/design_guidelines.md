@@ -1,13 +1,13 @@
 # Lawnicons design guidelines
 
-> [!TIP]
-> [View in Figma](https://www.figma.com/community/file/1544976260626797886)
+> [!IMPORTANT]
+> For new icon contributors, it's best to start with a single icon and see it through from idea to merge before adding more.
 
 Please read these guidelines carefully to avoid rework. The goal is to create high-quality icons that represent their apps, even if it means redesigning from scratch. Prioritize quality over exact reproduction, and make it pixel-perfect.
 
 To add icons, you should be able to create an SVG in a vector graphics editor, open a PR on GitHub, and follow this design guidelines.
 
-[Contributing icons](https://github.com/LawnchairLauncher/lawnicons/blob/develop/CONTRIBUTING.md#contributing-icons) • [Lawnicons dashboard](https://lawnicons-requests.vercel.app/) • [Icon reviews](#icon-reviews)
+[View in Figma](https://www.figma.com/community/file/1544976260626797886) • [Contributing icons](https://github.com/LawnchairLauncher/lawnicons/blob/develop/CONTRIBUTING.md#contributing-icons) • [Lawnicons dashboard](https://lawnicons-requests.vercel.app/) • [Icon reviews](#icon-reviews)
 
 ## Naming
 
