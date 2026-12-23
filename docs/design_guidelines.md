@@ -2,6 +2,8 @@
 
 > [!IMPORTANT]
 > For new icon contributors, it's best to start with a single icon and see it through from idea to merge before adding more.
+> 
+> [Icon PR limits](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)
 
 Please read these guidelines carefully to avoid rework. The goal is to create high-quality icons that represent their apps, even if it means redesigning from scratch. Prioritize quality over exact reproduction, and make it pixel-perfect.
 
