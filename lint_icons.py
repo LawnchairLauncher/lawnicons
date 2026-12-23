@@ -2952,7 +2952,9 @@ def _q03_stage3_enclosed(mask: bytearray, dist: list, c: dict,
             _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
         return False
     if len(cells) <= 1500:
-        return max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells)
+        if max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells):
+            return True
+        return False
 
     # Large zone: wedge vs intrusion is ambiguous from local fit radius alone.
     return False
@@ -3162,6 +3164,126 @@ def _q03_geom_clearance(svg, center, window=12.0):
                             tight_pairs += 1
     return best, len(parts), tight_pairs
 
+
+def _q03_apex_divergence_has_fit(svg, mask: bytearray, dist: list,
+                                   center) -> bool:
+    """True if a near-touching contour pair opens into a sustained wide gap.
+
+    The reported pocket is then the origin of diverging lines: the closest
+    samples touch/overlap, but walking away along both tangents quickly reaches
+    a long corridor where an 8x8 square really fits. Requires the corridor to
+    stay open (>=8 px for >=16 px of arc) and a real placement near it, so a
+    lone locally wide spot or a deep overlap is not enough.
+    """
+    cx, cy = center
+    parts = []
+    for el in svg.elements():
+        for sw, pts in _q03_sample_subpaths(el, 0.5):
+            near = [i for i, p in enumerate(pts)
+                    if abs(p[0] - cx) < 12.0 and abs(p[1] - cy) < 12.0]
+            if len(near) < 2:
+                continue
+            s = [0.0]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                s.append(s[-1] + math.hypot(x1 - x0, y1 - y0))
+            parts.append((sw, pts, s, near))
+    if len(parts) < 2:
+        return False
+    best = None
+    for ai, (swa, _pa, _sa, ia) in enumerate(parts):
+        for bi in range(ai + 1, len(parts)):
+            swb, pb, _sb, ib = parts[bi]
+            for i in ia:
+                for j in ib:
+                    ax, ay = _pa[i]
+                    bx, by = pb[j]
+                    d = math.hypot(ax - bx, ay - by) - (swa + swb) / 2
+                    if best is None or d < best[0]:
+                        best = (d, ai, bi, i, j)
+    if best is None:
+        return False
+    min_clear, ai, bi, i, j = best
+    # A true apex is tangential/slightly overlapping. Deep overlaps are a
+    # different artifact and are handled by the existing overlap logic.
+    if not -3.0 <= min_clear <= 0.5:
+        return False
+    swa, pa, sa, _ = parts[ai]
+    swb, pb, sb, _ = parts[bi]
+    ax, ay = pa[i]
+    bx, by = pb[j]
+
+    def _tangent(pts, idx):
+        i0 = max(0, idx - 1)
+        i1 = min(len(pts) - 1, idx + 1)
+        dx = pts[i1][0] - pts[i0][0]
+        dy = pts[i1][1] - pts[i0][1]
+        l = math.hypot(dx, dy) or 1.0
+        return dx / l, dy / l
+
+    ta = _tangent(pa, i)
+    tb = _tangent(pb, j)
+    signa = 1 if ta[0] * (ax - bx) + ta[1] * (ay - by) >= 0 else -1
+    signb = 1 if tb[0] * (bx - ax) + tb[1] * (by - ay) >= 0 else -1
+
+    def _point_at(pts, s, idx, t, sign):
+        target = s[idx] + sign * t
+        if target < 0 or target > s[-1]:
+            return None
+        lo, hi = 0, len(s) - 1
+        while lo + 1 < hi:
+            mid = (lo + hi) // 2
+            if s[mid] <= target:
+                lo = mid
+            else:
+                hi = mid
+        if s[hi] - s[lo] <= 0:
+            return pts[lo]
+        f = (target - s[lo]) / (s[hi] - s[lo])
+        return (pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f,
+                pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f)
+
+    run = []
+    best_run = []
+    t = 2.0
+    while t <= 48.0:
+        a = _point_at(pa, sa, i, t, signa)
+        b = _point_at(pb, sb, j, t, signb)
+        if a is None or b is None:
+            if len(run) > len(best_run):
+                best_run = run
+            run = []
+        else:
+            clear = math.hypot(a[0] - b[0], a[1] - b[1]) - (swa + swb) / 2
+            if clear >= 8.0:
+                run.append((clear, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+            elif run:
+                if len(run) > len(best_run):
+                    best_run = run
+                run = []
+        t += 2.0
+    if len(run) > len(best_run):
+        best_run = run
+    if not best_run:
+        return False
+    peak = max(best_run, key=lambda p: p[0])
+    # 8 samples * 2 px = 16 px of sustained opening; allow a slightly shorter
+    # run when it clearly opens wide and reaches path end (apex/divergence).
+    strong_open = len(best_run) >= 5 and peak[0] >= 10.0
+    if len(best_run) < 8 and not strong_open:
+        return False
+    fit_need = 4.0 if strong_open else 8.0
+    probe_pts = [(peak[1], peak[2]), (best_run[0][1], best_run[0][2])]
+    mid = best_run[len(best_run) // 2]
+    probe_pts.append((mid[1], mid[2]))
+    for x, y in probe_pts:
+        c = {'x': x * _Q03_SCALE, 'y': y * _Q03_SCALE,
+             'xs': [int(round(x * _Q03_SCALE))],
+             'ys': [int(round(y * _Q03_SCALE))],
+             'd': 8.0, 'px': int(round(x * _Q03_SCALE)),
+             'py': int(round(y * _Q03_SCALE))}
+        if _q03_best_fit_clearance(mask, dist, c, 8.0) >= fit_need:
+            return True
+    return False
 
 
 def _q03_stage5_geom(svg, mask, clusters):
@@ -3426,10 +3548,68 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                   _q03_stage3_enclosed(mask, dist, c, cells, max_d)):
                 return _q03_dedup([(_q03_finding(c), cid)])
 
+        # Stage 3b: medium enclosed zone with a no-fit pocket but with 8x8
+        # clearance elsewhere in the same zone.  Keep only a sustained plateau
+        # (not a pinched corner) with some geometric evidence.
+        if 3 in _Q03_ENABLED_STAGES:
+            out3b = []
+            for c in clusters:
+                cid = owner[c['py'] * _Q03_W + c['px']]
+                if cid < 0 or cid in bad:
+                    continue
+                cells, max_d, touches_border = comps[cid]
+                if touches_border or len(cells) <= 2 or len(cells) > 1500:
+                    continue
+                # Stage 1/3 already handled whole-zone no-fit.
+                if max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells):
+                    continue
+                if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
+                        _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
+                    continue
+                if _q03_best_fit_clearance(mask, dist, c, 8.0) >= 2.0:
+                    continue
+                x0, x1 = min(c['xs']), max(c['xs'])
+                y0, y1 = min(c['ys']), max(c['ys'])
+                plateau = sum(
+                    1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+                    if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
+                )
+                span = max(x1 - x0, y1 - y0)
+                if plateau < 60 or span < 16:
+                    continue
+                finding = _q03_finding(c)
+                gap, center = finding
+                geom_gap, part_count, tight_pairs = _q03_geom_clearance(svg, center)
+                if part_count < 2 or geom_gap < -2.0:
+                    continue
+                # Small overlap/tangent artifact with no sustained parallel run:
+                # don't let it block stage5/large-zone fallback; rule-level overlap
+                # suppression would otherwise hide a better pocket (e.g. iitc).
+                # Use < -0.5 (real overlap) rather than < 0.0 to avoid changing
+                # borderline tangent cases (e.g. argovpn) that old stage3b->rule
+                # suppression already handled as NONE.
+                if geom_gap < -0.5 and tight_pairs < 8:
+                    continue
+                # If the wide end of the same zone is a clean divergence apex,
+                # prefer suppression over this medium-zone fallback.
+                if _q03_apex_divergence_has_fit(svg, mask, dist, center):
+                    continue
+                out3b.append((finding, cid))
+            if out3b:
+                return _q03_dedup(out3b)
+
         if 5 in _Q03_ENABLED_STAGES:
             out = _q03_stage5_geom(svg, mask, clusters)
             if out:
-                return out
+                filtered = []
+                for gap, center in out:
+                    if _q03_apex_divergence_has_fit(svg, mask, dist, center):
+                        continue
+                    filtered.append((gap, center))
+                if filtered:
+                    return filtered
+                # all stage5 pockets were apex-divergence artifacts; continue
+                # to large-zone fallback so a real missed pocket can be reported.
             # Fallback for large enclosed zones: stage 3 skips ambiguous big zones,
             # but a sustained no-fit channel near the raster peak is still a real
             # tight gap (e.g. self-fold necks where stroke sampling misses the wall).
@@ -3453,15 +3633,25 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                 span = max(x1 - x0, y1 - y0)
                 if plateau < 12 * _Q03_SCALE or span < 8 * _Q03_SCALE:
                     continue
-                if _q03_best_fit_clearance(mask, dist, c, 8.0) > 0:
+                bf16 = _q03_best_fit_clearance(mask, dist, c, 8.0)
+                # Allow a borderline near-miss (bf16==1) only with strong
+                # geometric evidence of a real two-wall corridor (thunderbird-like).
+                if bf16 > 1.0:
                     continue
+                finding = _q03_finding(c)
+                gap, center = finding
+                geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, center)
+                if bf16 > 0:
+                    # Allow a borderline near-miss (bf16==1) only with strong
+                    # geometric evidence of a real two-wall corridor (thunderbird-like).
+                    if not (part_count >= 2 and _tight_pairs >= 20 and plateau >= 40 and
+                            math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2):
+                        continue
+                    # fall through to existing checks/reporting below
                 # Geometric sanity check: avoid raster-only artifacts where
                 # there is no real tight gap between two distinct stroke parts
                 # (single-part self-pocket/corner) or where geometry shows an
                 # overlap/crossing rather than a narrow channel.
-                finding = _q03_finding(c)
-                gap, center = finding
-                geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, center)
                 if part_count < 2 or geom_gap < -2.0:
                     continue
                 # Also require facing-wall evidence: the closest cross-part pair
@@ -3503,7 +3693,17 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                     abx, aby = abx / abl, aby / abl
                     da = abx * (-ta[1]) + aby * ta[0]
                     db = -abx * (-tb[1]) - aby * tb[0]
-                    if ta[0] * tb[0] + ta[1] * tb[1] > -0.55 or da < 0.5 or db < 0.5:
+                    dot = ta[0] * tb[0] + ta[1] * tb[1]
+                    facing = da >= 0.5 and db >= 0.5
+                    opposite = dot <= -0.55 and facing
+                    # Same-direction parallel strokes: real dense corridor
+                    # (iitc/thunderbird-like). Corridor-between => normals point
+                    # across the gap (opposite signs) rather than same-side.
+                    corridor_between = abs(da) >= 0.5 and abs(db) >= 0.5 and (da * db < 0)
+                    parallel_run = (dot >= 0.85 and corridor_between and _tight_pairs >= 20 and
+                                    math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2 and
+                                    plateau >= 40)
+                    if not (opposite or parallel_run):
                         continue
                 out.append((finding, cid))
             if out:
@@ -3675,7 +3875,7 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
         if part_count >= 2 and not _has_near_no_fit_zone():
             _parallel_dense = (math.isfinite(geom_gap) and geom_gap >= 0 and
                                abs(geom_gap - gap) <= 2.0 and tight_pairs >= 20)
-            if not _parallel_dense and gap < 7.0 and tight_pairs <= 12 and (not math.isfinite(geom_gap) or geom_gap < 2.0):
+            if not _parallel_dense and gap < 7.0 and tight_pairs <= 24 and (not math.isfinite(geom_gap) or geom_gap < 2.0):
                 _comps2, _owner2, _bad2, _dist2 = _zone_info()
                 _cx = int(round(center[0] * _Q03_SCALE))
                 _cy = int(round(center[1] * _Q03_SCALE))
@@ -3745,6 +3945,13 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                     # Keep as REVIEW (borderline), not FAIL/NONE.
                     elif gap < 5.0 and _best_fit8_near >= 7.0 and _cnt8_16_2 >= 10:
                         status = Status.REVIEW
+                # Apex at the start of diverging lines: the closest contour
+                # samples touch, but both sides keep opening into a sustained
+                # corridor with a real 8x8 placement. The reported tight point
+                # is an artifact of measuring at the divergence origin.
+                if _q03_apex_divergence_has_fit(ctx.svg_doc, _get_raster(ctx),
+                                                  _dist2, center):
+                    continue
 
         # Chord across a closed figure: the near contour pair bounds a face with
         # enough room for 8x8, so the tight endpoint is not a Q03 problem.
@@ -4585,6 +4792,9 @@ def main():
                              "after each check so busy/(busy+pause) ~= PCT. "
                              "Use with --workers 1 for predictable total load.")
     parser.add_argument(
+        "--rule", action="append", metavar="RULE",
+        help="Run only selected rule(s). Repeat or comma-separate.")
+    parser.add_argument(
         "--recheck", action="append", metavar="RULE",
         help="Recheck icons listed for this problem in low-quality-icons.json "
              "and update the report. Repeat or comma-separate for several "
@@ -4624,17 +4834,20 @@ def main():
         recheck_rules = [rule_def.id for _func, rule_def in RULES_REGISTRY]
     else:
         recheck_rules = _parse_rule_list(args.recheck)
-    unknown = sorted(set(recheck_rules) - known_rules)
+    selected_rules = _parse_rule_list(getattr(args, 'rule', None))
+    unknown = sorted((set(recheck_rules) | set(selected_rules)) - known_rules)
     if unknown:
         parser.error(f"unknown rule(s): {', '.join(unknown)}")
-    only_rules = set(recheck_rules) or None
+    if recheck_rules and selected_rules:
+        parser.error("--rule cannot be combined with --recheck/--full")
+    only_rules = set(recheck_rules or selected_rules) or None
 
     speed_map = {
         "fast": Speed.FAST,
         "medium": Speed.MEDIUM,
         "slow": Speed.SLOW
     }
-    max_speed = Speed.SLOW if recheck_rules else speed_map[args.speed]
+    max_speed = Speed.SLOW if (recheck_rules or only_rules) else speed_map[args.speed]
 
     files: List[str] = []
     seen: set[str] = set()
