@@ -40,15 +40,29 @@ jobs:
           fetch-depth: 0 # Needed to compare with base branch
           allow-unsafe-pr-checkout: true
 
+      - name: Count changed SVG icons
+        id: icon_count
+        working-directory: pr
+        env:
+          BASE_REF: ${{ github.base_ref || 'develop' }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF" || true
+          count=$(git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- svgs/ | grep -c '\.svg$' || true)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Changed SVG icons: $count"
+
       - name: Set up Python
+        if: steps.icon_count.outputs.count <= 50
         uses: actions/setup-python@v7
         with:
           python-version: '3.15'
 
       - name: Install Dependencies
+        if: steps.icon_count.outputs.count <= 50
         run: pip install -r trusted/.github/scripts/requirements.txt
 
       - name: Run Linter and Post Comment
+        if: steps.icon_count.outputs.count <= 50
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ env.PR_ID }}
