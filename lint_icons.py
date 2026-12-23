@@ -1292,6 +1292,9 @@ def _c09_endpoint(seg, at_start):
 
 def _c09_closing_segment(segs):
     """The straight segment drawn by Z, from last end to first start."""
+    if not segs:
+        # A subpath like `M x y Z` has no drawable segments; Z adds nothing.
+        return None
     segment = _C09LineSegment(_c09_endpoint(segs[-1], False),
                               _c09_endpoint(segs[0], True))
     if _c09_length(segment) < 0.1:
@@ -2326,7 +2329,7 @@ _Q03_DEDUP_DIST = 14.0  # px: nearby peaks in one white region are one problem
 _Q03_SLIVER_MAX_D = 1  # cells: widest half-gap considered (1 px)
 _Q03_SLIVER_OPPOSITE_SUM = 3  # cells: ink-to-ink distance across the sliver
 _Q03_SLIVER_MIN_CELLS = 6  # cells: ignore single-cell raster notches
-_Q03_ENABLED_STAGES = {0, 1, 2, 3, 4}
+_Q03_ENABLED_STAGES = {0, 1, 2, 3, 4, 5}
 _Q03_DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1),
              (-1, 0), (-1, -1), (0, -1), (1, -1)]
 # Horizontal and vertical gaps are the most common; check them first.
@@ -2876,7 +2879,7 @@ def _q03_zone_index(mask: bytearray, dist: list) -> tuple:
             owner[i] = cid
         if touches_border or len(cells) <= 20:
             continue
-        if max_d < _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells):
+        if max_d <= _Q03_MIN_RADIUS_CELLS and not _q03_hole_has_fit(mask, dist, cells):
             bad.add(cid)
     return comps, owner, bad
 
@@ -3025,6 +3028,104 @@ def _q03_sample_subpaths(el, step=0.75):
     return parts
 
 
+def _q03_point_in_polygon(px: float, py: float, pts: list) -> bool:
+    """Ray casting for a sampled SVG subpath polygon."""
+    inside = False
+    j = len(pts) - 1
+    for i in range(len(pts)):
+        xi, yi = pts[i]
+        xj, yj = pts[j]
+        if ((yi > py) != (yj > py)) and (
+                px < (xj - xi) * (py - yi) / (yj - yi) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def _q03_closed_chord_has_fit(svg, mask: bytearray, dist: list,
+                              center: tuple) -> bool:
+    """True when a tight spot is a chord of a closed figure with an 8x8 fit.
+
+    Clean icons often split a closed polygon with an internal chord; the raster
+    gap near the chord endpoint is inside a large face where an 8x8 square fits.
+    Require a sustained chord right at the pocket so isolated crossings are not
+    suppressed.
+    """
+    endpoint_tol = 2.5
+    near_window = 14.0
+    min_near = 30
+    fit_step = 4
+    min_fit_samples = 8
+
+    parts = []
+    for el in svg.elements():
+        for sw, pts in _q03_sample_subpaths(el, 0.75):
+            if len(pts) < 2:
+                continue
+            arc = [0.0]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                arc.append(arc[-1] + math.hypot(x1 - x0, y1 - y0))
+            closed = math.hypot(pts[0][0] - pts[-1][0],
+                                pts[0][1] - pts[-1][1]) < 2.0
+            parts.append((sw, pts, arc, closed))
+    if not parts:
+        return False
+
+    cx, cy = center
+
+    def point_to_polyline(p, poly):
+        return min(math.hypot(p[0] - x, p[1] - y) for x, y in poly)
+
+    def face_fit_count(poly):
+        minx = min(p[0] for p in poly)
+        maxx = max(p[0] for p in poly)
+        miny = min(p[1] for p in poly)
+        maxy = max(p[1] for p in poly)
+        count = 0
+        for y in range(int(miny) + fit_step, int(maxy) - fit_step + 1, fit_step):
+            for x in range(int(minx) + fit_step, int(maxx) - fit_step + 1, fit_step):
+                if not _q03_point_in_polygon(x, y, poly):
+                    continue
+                gx = int(round(x * _Q03_SCALE))
+                gy = int(round(y * _Q03_SCALE))
+                if 0 <= gx < _Q03_W and 0 <= gy < _Q03_W:
+                    if dist[gy * _Q03_W + gx] >= _Q03_MIN_RADIUS_CELLS:
+                        count += 1
+        return count
+
+    for sw_l, pts_l, arc_l, closed_l in parts:
+        if closed_l:
+            continue
+        near_count = sum(1 for x, y in pts_l
+                         if abs(x - cx) < near_window and abs(y - cy) < near_window)
+        if near_count < min_near:
+            continue
+        for sw_c, pts_c, arc_c, closed_c in parts:
+            if not closed_c:
+                continue
+            tol = (sw_l + sw_c) / 2.0 + endpoint_tol
+            if (point_to_polyline(pts_l[0], pts_c) > tol or
+                    point_to_polyline(pts_l[-1], pts_c) > tol):
+                continue
+            i0 = min(range(len(pts_c)),
+                     key=lambda k: math.hypot(pts_c[k][0] - pts_l[0][0],
+                                              pts_c[k][1] - pts_l[0][1]))
+            i1 = min(range(len(pts_c)),
+                     key=lambda k: math.hypot(pts_c[k][0] - pts_l[-1][0],
+                                              pts_c[k][1] - pts_l[-1][1]))
+            if i0 > i1:
+                i0, i1 = i1, i0
+            if i1 <= i0:
+                continue
+            face_a = pts_c[i0:i1 + 1] + list(reversed(pts_l))
+            face_b = pts_c[i1:] + pts_c[:i0 + 1] + list(reversed(pts_l))
+            if _q03_point_in_polygon(cx, cy, face_a):
+                return face_fit_count(face_a) >= min_fit_samples
+            if _q03_point_in_polygon(cx, cy, face_b):
+                return face_fit_count(face_b) >= min_fit_samples
+    return False
+
+
 def _q03_geom_clearance(svg, center, window=12.0):
     """Min geometric ink gap between different sampled stroke parts near center.
 
@@ -3061,6 +3162,219 @@ def _q03_geom_clearance(svg, center, window=12.0):
                             tight_pairs += 1
     return best, len(parts), tight_pairs
 
+
+
+def _q03_stage5_geom(svg, mask, clusters):
+    """Stage 5: sustained geometric near-gap confirmed by a white corridor.
+
+    Catches tight stroke runs inside large white zones that have an 8x8 fit
+    elsewhere (so stages 1-3 skip them) and self-gaps within one subpath
+    (which _q03_geom_clearance does not compare). Confirmation is a straight
+    white corridor between close sample points, which rejects junctions/corners.
+    """
+    parts = []
+    for el in svg.elements():
+        for sw, pts in _q03_sample_subpaths(el, 0.75):
+            if len(pts) < 2:
+                continue
+            s = [0.0]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                s.append(s[-1] + math.hypot(x1 - x0, y1 - y0))
+            parts.append((sw, pts, s))
+    if not parts:
+        return []
+
+    def white_between(a, b, wa, wb):
+        length = math.hypot(a[0] - b[0], a[1] - b[1])
+        if length <= 0:
+            return False
+        t0 = (wa / 2) / length
+        t1 = 1.0 - (wb / 2) / length
+        if t1 <= t0:
+            return False
+        for k in range(1, 5):
+            t = t0 + (t1 - t0) * k / 5.0
+            x = int(round((a[0] + (b[0] - a[0]) * t) * _Q03_SCALE))
+            y = int(round((a[1] + (b[1] - a[1]) * t) * _Q03_SCALE))
+            if not (0 <= x < _Q03_W and 0 <= y < _Q03_W):
+                return False
+            if mask[y * _Q03_W + x]:
+                return False
+        return True
+
+    window = 14.0
+    arc_sep = 16.0
+    found = []
+    for c in clusters:
+        cx = c['x'] / _Q03_SCALE
+        cy = c['y'] / _Q03_SCALE
+        near = []
+        for pi, (sw, pts, s) in enumerate(parts):
+            idx = [i for i, p in enumerate(pts)
+                   if abs(p[0] - cx) < window and abs(p[1] - cy) < window]
+            if len(idx) >= 2:
+                near.append((pi, sw, pts, s, idx))
+        if not near:
+            continue
+        hits = []
+        for a_i in range(len(near)):
+            pi, swa, pa, sa, ia = near[a_i]
+            for b_i in range(a_i, len(near)):
+                pj, swb, pb, sb, ib = near[b_i]
+                same = pi == pj
+                for i in ia:
+                    ax, ay = pa[i]
+                    for j in ib:
+                        if same and j <= i:
+                            continue
+                        arc_dist = abs(sa[i] - sa[j]) if same else 0.0
+                        if same and arc_dist < arc_sep:
+                            continue
+                        bx, by = pb[j]
+                        distp = math.hypot(ax - bx, ay - by)
+                        d = distp - swa / 2 - swb / 2
+                        if d < 0.2 or d >= _Q03_MIN_CLEAR - 0.02:
+                            continue
+                        if not white_between((ax, ay), (bx, by), swa, swb):
+                            continue
+                        hits.append((d, (ax + bx) / 2, (ay + by) / 2,
+                                     pi, pj, i, j, arc_dist))
+        if len(hits) < 8:
+            continue
+        groups = []
+        for h in sorted(hits):
+            for g in groups:
+                if math.hypot(h[1] - g['x'], h[2] - g['y']) <= 6.0:
+                    g['hits'].append(h)
+                    g['n'] += 1
+                    if h[0] < g['d']:
+                        g['d'] = h[0]
+                        g['x'] = h[1]
+                        g['y'] = h[2]
+                        g['best'] = h
+                    break
+            else:
+                groups.append({'x': h[1], 'y': h[2], 'd': h[0], 'n': 1,
+                               'hits': [h], 'best': h})
+        for g in groups:
+            if g['n'] < 8:
+                continue
+            # Reject false positives. A real "two lines too close" gap is a
+            # white corridor between two stroke walls facing each other.
+            geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, (g['x'], g['y']))
+            # (1) Crossing/overlap: geometric gap is strongly negative.
+            if geom_gap < -2.0:
+                continue
+            # For a same-subpath group, require the evidence to be sustained
+            # (a real narrow channel) rather than a few incidental corner hits.
+            best_h = g['best']
+            if best_h[3] == best_h[4] and g['n'] < 30:
+                continue
+            h = g['best']
+            pi, pj, i, j, arc_dist = h[3], h[4], h[5], h[6], h[7]
+            _, _, pa, _, _ = next(x for x in near if x[0] == pi)
+            _, _, pb, _, _ = next(x for x in near if x[0] == pj)
+
+            def _tan(pts, idx):
+                i0 = max(0, idx - 1)
+                i1 = min(len(pts) - 1, idx + 1)
+                dx = pts[i1][0] - pts[i0][0]
+                dy = pts[i1][1] - pts[i0][1]
+                l = math.hypot(dx, dy) or 1.0
+                return dx / l, dy / l
+
+            ta = _tan(pa, i)
+            tb = _tan(pb, j)
+            ax, ay = pa[i]
+            bx, by = pb[j]
+            abx, aby = bx - ax, by - ay
+            abl = math.hypot(abx, aby) or 1.0
+            abx, aby = abx / abl, aby / abl
+            # normal ( -ty, tx ); positive dot means chord goes along normal
+            da = abx * (-ta[1]) + aby * ta[0]
+            db = -abx * (-tb[1]) - aby * tb[0]
+
+            # (2) Not facing walls: a real narrow gap has the chord aligned
+            # with local stroke normals on both sides. Reject incidental
+            # corner/crossing chords.
+            dot = ta[0] * tb[0] + ta[1] * tb[1]
+            if abs(da) < 0.5 or abs(db) < 0.5:
+                continue
+            facing = (da >= 0.5 and db >= 0.5)
+            if dot > -0.55:
+                # Same-direction / non-opposing walls.
+                # Allow only clear cross-subpath parallel-stroke evidence.
+                if pi == pj:
+                    continue
+                if dot < 0.75 or g['n'] < 30:
+                    continue
+                # Need a clear geometric gap; reject overlaps/incidental proximity.
+                if geom_gap < 5.0 or geom_gap >= _Q03_MIN_CLEAR - 0.02:
+                    continue
+            else:
+                # Opposing tangents but chord not on the facing-wall side => corner.
+                if not facing:
+                    continue
+
+            # (3) Same-subpath corner chord: close along the path (a concave
+            # corner/pocket), not a long fold-back channel. Also treat as a
+            # corner when the two points are near the opposite ends of the same
+            # closed contour (a seam/chord across the join), not a mid-contour
+            # fold-back.
+            if pi == pj:
+                # need total arc length for the part
+                total_arc = None
+                for pidx, _swp, _pp, sp, _idxs in near:
+                    if pidx == pi:
+                        total_arc = sp[-1]
+                        break
+                if total_arc is None:
+                    total_arc = arc_dist + 1.0
+                seam_dist = total_arc - arc_dist
+                # Real fold-back channel: both ways around the contour are long
+                # enough (not a local corner and not a seam across the join).
+                if arc_dist < 120.0 or seam_dist < 40.0:
+                    continue
+                if min(arc_dist, seam_dist) < 130.0 and g['n'] < 40:
+                    continue
+
+            # (4) Corridor must be centered between walls, not hugging one side.
+            # A real gap has white space on both sides of the chord midpoint;
+            # a wall-hugging false positive has one side almost immediately ink.
+            # Same-subpath fold-backs can still be asymmetric at a wide end, so
+            # use a softer threshold there.
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            pxp, pyp = -aby, abx  # perpendicular to chord (unit)
+
+            def _march(sx, sy, dx, dy):
+                for step in range(1, 120):
+                    x = int(round((sx + dx * step * 0.5) * _Q03_SCALE))
+                    y = int(round((sy + dy * step * 0.5) * _Q03_SCALE))
+                    if not (0 <= x < _Q03_W and 0 <= y < _Q03_W):
+                        return step * 0.5
+                    if mask[y * _Q03_W + x]:
+                        return step * 0.5
+                return 60.0
+
+            side_a = _march(mx, my, pxp, pyp)
+            side_b = _march(mx, my, -pxp, -pyp)
+            min_side = min(side_a, side_b)
+            if pi == pj:
+                if min_side <= 6.0:
+                    continue
+            else:
+                if min_side <= 2.0:
+                    continue
+
+            found.append((round(g['d'], 1),
+                          (round(g['x'], 1), round(g['y'], 1))))
+    out = []
+    for gap, center in sorted(found):
+        if any(math.hypot(center[0] - oc[0], center[1] - oc[1]) <= _Q03_DEDUP_DIST
+               for _, oc in out):
+            continue
+        out.append((gap, center))
+    return out
 
 
 def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
@@ -3112,6 +3426,89 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                   _q03_stage3_enclosed(mask, dist, c, cells, max_d)):
                 return _q03_dedup([(_q03_finding(c), cid)])
 
+        if 5 in _Q03_ENABLED_STAGES:
+            out = _q03_stage5_geom(svg, mask, clusters)
+            if out:
+                return out
+            # Fallback for large enclosed zones: stage 3 skips ambiguous big zones,
+            # but a sustained no-fit channel near the raster peak is still a real
+            # tight gap (e.g. self-fold necks where stroke sampling misses the wall).
+            out = []
+            for c in clusters:
+                cid = owner[c['py'] * _Q03_W + c['px']]
+                if cid < 0 or cid in bad:
+                    continue
+                cells, max_d, touches_border = comps[cid]
+                if touches_border or len(cells) <= 1500:
+                    continue
+                if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
+                        _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
+                    continue
+                x0, x1 = min(c['xs']), max(c['xs'])
+                y0, y1 = min(c['ys']), max(c['ys'])
+                plateau = sum(
+                    1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+                    if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
+                )
+                span = max(x1 - x0, y1 - y0)
+                if plateau < 12 * _Q03_SCALE or span < 8 * _Q03_SCALE:
+                    continue
+                if _q03_best_fit_clearance(mask, dist, c, 8.0) > 0:
+                    continue
+                # Geometric sanity check: avoid raster-only artifacts where
+                # there is no real tight gap between two distinct stroke parts
+                # (single-part self-pocket/corner) or where geometry shows an
+                # overlap/crossing rather than a narrow channel.
+                finding = _q03_finding(c)
+                gap, center = finding
+                geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, center)
+                if part_count < 2 or geom_gap < -2.0:
+                    continue
+                # Also require facing-wall evidence: the closest cross-part pair
+                # near the pocket should have roughly opposite tangents and the
+                # chord aligned with local stroke normals (not same-direction or
+                # incidental corner proximity).
+                cx, cy = center
+                parts = []
+                for el in svg.elements():
+                    for sw, pts in _q03_sample_subpaths(el, 0.75):
+                        near = [(i, p) for i, p in enumerate(pts)
+                                if abs(p[0] - cx) < 12.0 and abs(p[1] - cy) < 12.0]
+                        if len(near) >= 2:
+                            parts.append((sw, pts, near))
+                best_pair = None
+                for a_i, (swa, pa, na) in enumerate(parts):
+                    for b_i in range(a_i + 1, len(parts)):
+                        swb, pb, nb = parts[b_i]
+                        for ia, (ax, ay) in na:
+                            for ib, (bx, by) in nb:
+                                d = math.hypot(ax - bx, ay - by) - swa / 2 - swb / 2
+                                if best_pair is None or d < best_pair[0]:
+                                    best_pair = (d, pa, ia, pb, ib)
+                if best_pair is not None:
+                    _d, pa, ia, pb, ib = best_pair
+                    def _tan2(pts, idx):
+                        i0 = max(0, idx - 1)
+                        i1 = min(len(pts) - 1, idx + 1)
+                        dx = pts[i1][0] - pts[i0][0]
+                        dy = pts[i1][1] - pts[i0][1]
+                        l = math.hypot(dx, dy) or 1.0
+                        return dx / l, dy / l
+                    ta = _tan2(pa, ia)
+                    tb = _tan2(pb, ib)
+                    ax, ay = pa[ia]
+                    bx, by = pb[ib]
+                    abx, aby = bx - ax, by - ay
+                    abl = math.hypot(abx, aby) or 1.0
+                    abx, aby = abx / abl, aby / abl
+                    da = abx * (-ta[1]) + aby * ta[0]
+                    db = -abx * (-tb[1]) - aby * tb[0]
+                    if ta[0] * tb[0] + ta[1] * tb[1] > -0.55 or da < 0.5 or db < 0.5:
+                        continue
+                out.append((finding, cid))
+            if out:
+                return _q03_dedup(out)
+
     if 4 in _Q03_ENABLED_STAGES:
         ids, _count = ink_ids()
         sliver_cells = _q03_sliver_cells(mask, dist, ids)
@@ -3139,22 +3536,288 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
     if not pockets:
         return []
 
-    gap, center = pockets[0]
-    # Raster sampling can under-measure clearance on tight curves/ellipses.
-    # If geometric stroke-to-stroke distance near the pocket is clearly >= 8 px,
-    # treat it as a measurement artifact.
-    geom_gap, part_count, tight_pairs = _q03_geom_clearance(ctx.svg_doc, center)
-    # Raster undershoots on tight curves/ellipses; suppress only when geometry
-    # clearly confirms ~8 px clearance. Require several near-minimum pairs so a
-    # single pinch point (real narrow spot) is not suppressed.
-    if (part_count >= 2 and math.isfinite(geom_gap) and
-            geom_gap >= _Q03_MIN_CLEAR - 0.02 and tight_pairs >= 8):
-        return []
-    return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
-                    {"gap": _fmt_size(gap),
-                     "x": _fmt_size(center[0]),
-                     "y": _fmt_size(center[1])},
-                    Status.FAIL)]
+    # Precompute zone info lazily for self-contour suppression checks.
+    zone_info = None
+
+    for gap, center in pockets:
+        # Raster sampling can under-measure clearance on tight curves/ellipses.
+        # If geometric stroke-to-stroke distance near the pocket is clearly >= 8 px,
+        # treat it as a measurement artifact.
+        geom_gap, part_count, tight_pairs = _q03_geom_clearance(ctx.svg_doc, center)
+        # Raster undershoots on tight curves/ellipses; suppress only when geometry
+        # clearly confirms ~8 px clearance. Require several near-minimum pairs so a
+        # single pinch point (real narrow spot) is not suppressed.
+        if (part_count >= 2 and math.isfinite(geom_gap) and
+                geom_gap >= _Q03_MIN_CLEAR - 0.02 and tight_pairs >= 8):
+            continue
+
+        # Borderline measurements (close to the 8 px limit) are sensitive to raster
+        # precision. Keep visible, but mark as REVIEW instead of FAIL.
+        status = Status.REVIEW if gap >= 7.0 else Status.FAIL
+
+        def _zone_info():
+            nonlocal zone_info
+            if zone_info is None:
+                mask = _get_raster(ctx)
+                dist = _q03_chebyshev_to_ink(mask)
+                comps, owner, bad = _q03_zone_index(mask, dist)
+                zone_info = (comps, owner, bad, dist)
+            return zone_info
+
+        def _has_near_no_fit_zone() -> bool:
+            comps, owner, bad, _dist = _zone_info()
+            cx = int(round(center[0] * _Q03_SCALE))
+            cy = int(round(center[1] * _Q03_SCALE))
+            if 0 <= cx < _Q03_W and 0 <= cy < _Q03_W:
+                cid = owner[cy * _Q03_W + cx]
+                if cid in bad:
+                    return True
+            r = 24  # ~8px in mask cells
+            x0 = max(0, cx - r); x1 = min(_Q03_W, cx + r + 1)
+            y0 = max(0, cy - r); y1 = min(_Q03_W, cy + r + 1)
+            for yy in range(y0, y1):
+                row = yy * _Q03_W
+                for xx in range(x0, x1):
+                    cid2 = owner[row + xx]
+                    if cid2 in bad:
+                        return True
+            return False
+
+
+
+        # Case 1: closed/self-contour (single-part) pocket.
+        # Real Q03 only when the closed figure has no 8x8 fit.
+        # Confirmed near no-fit 8x8 zone => FAIL. If 8x8 fits in this area => NONE.
+        if part_count < 2:
+            _geom20, part_count20, _tight20 = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+            if part_count20 < 2:
+                if _has_near_no_fit_zone():
+                    status = Status.FAIL
+                else:
+                    # No nearby no-fit zone, but the reported point itself may still be
+                    # a real narrowing (e.g. a neck where 8x8 cannot fit locally).
+                    _comps1, _owner1, _bad1, _dist1 = _zone_info()
+                    _cx1 = int(round(center[0] * _Q03_SCALE))
+                    _cy1 = int(round(center[1] * _Q03_SCALE))
+                    _c1 = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                           'xs': [_cx1], 'ys': [_cy1], 'd': gap / 2 * _Q03_SCALE,
+                           'px': _cx1, 'py': _cy1}
+                    _fit8_1 = _q03_best_fit_clearance(_get_raster(ctx), _dist1, _c1, 8.0)
+                    if _fit8_1 >= 2.0:
+                        # Closed/single-part area, but 8x8 clearly fits at this point.
+                        # Very borderline pockets can still be worth a manual look.
+                        if gap >= 7.5 and _fit8_1 <= 3.0:
+                            status = Status.REVIEW
+                        else:
+                            continue
+                    if _fit8_1 >= 1.0 and _fit8_1 < 2.0:
+                        # Borderline local fit: keep visible as REVIEW at most.
+                        status = Status.REVIEW
+                    # 8x8 does not fit at the point: keep as FAIL/REVIEW by gap.
+                    # Diverging single contour/apex: point is near the start of opening,
+                    # but the same white component quickly becomes clearly wide nearby.
+                    # Do not suppress real pockets: require no near no-fit zone and a
+                    # clearly wide fit in the same component within 16 SVG px.
+                    if status == Status.FAIL and gap < 6.0:
+                        _cid1 = _owner1[_cy1 * _Q03_W + _cx1] if 0 <= _cx1 < _Q03_W and 0 <= _cy1 < _Q03_W else -1
+                        _best_open1 = _fit8_1
+                        _lim1 = 32  # 16 SVG px
+                        _maxd16_1 = 0
+                        _cnt8_16_1 = 0
+                        for _dy1 in range(-_lim1, _lim1 + 1, 2):
+                            for _dx1 in range(-_lim1, _lim1 + 1, 2):
+                                _xx1 = _cx1 + _dx1
+                                _yy1 = _cy1 + _dy1
+                                if not (0 <= _xx1 < _Q03_W and 0 <= _yy1 < _Q03_W):
+                                    continue
+                                if _get_raster(ctx)[_yy1 * _Q03_W + _xx1]:
+                                    continue
+                                if _cid1 >= 0 and _owner1[_yy1 * _Q03_W + _xx1] != _cid1:
+                                    continue
+                                _d1n = _dist1[_yy1 * _Q03_W + _xx1]
+                                if _d1n > _maxd16_1:
+                                    _maxd16_1 = _d1n
+                                if _d1n >= 8:
+                                    _cnt8_16_1 += 1
+                                    _c1n = {'x': float(_xx1), 'y': float(_yy1),
+                                            'xs': [_xx1], 'ys': [_yy1], 'd': float(_d1n),
+                                            'px': _xx1, 'py': _yy1}
+                                    _f1n = _q03_best_fit_clearance(_get_raster(ctx), _dist1, _c1n, 8.0)
+                                    if _f1n > _best_open1:
+                                        _best_open1 = _f1n
+                        # Same component opens wide nearby: treat as diverging/opening.
+                        # REVIEW only (manual-safe), never NONE.
+                        if _best_open1 >= 14.0:
+                            status = Status.REVIEW
+                        elif gap < 5.0 and _maxd16_1 >= 12.0 and _cnt8_16_1 >= 100:
+                            # Opens clearly (wide same-component area) but 8x8 fit is
+                            # borderline because of local shape; keep as REVIEW.
+                            status = Status.REVIEW
+            elif math.isfinite(_geom20) and _geom20 < -1.0 and not _has_near_no_fit_zone():
+                # Single-part at 12px, but wider context shows clear overlap and no
+                # confirmed no-fit 8x8 zone: overlap artifact, not a white gap.
+                _comps1b, _owner1b, _bad1b, _dist1b = _zone_info()
+                _cx1b = int(round(center[0] * _Q03_SCALE))
+                _cy1b = int(round(center[1] * _Q03_SCALE))
+                _c1b = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                        'xs': [_cx1b], 'ys': [_cy1b], 'd': gap / 2 * _Q03_SCALE,
+                        'px': _cx1b, 'py': _cy1b}
+                _fit8_1b = _q03_best_fit_clearance(_get_raster(ctx), _dist1b, _c1b, 8.0)
+                if _fit8_1b >= 1.0:
+                    continue
+                # Real narrow pocket despite overlap-like wider geometry.
+
+
+        # Case 2: open diverging lines / corner opening (multi-part).
+        # No closed no-fit 8x8 zone nearby and an 8x8 square fits at the reported
+        # point itself => opening/divergence (the measured point is already wide
+        # enough for 8x8). Closed pockets keep FAIL/REVIEW via no-fit zone evidence.
+        if part_count >= 2 and not _has_near_no_fit_zone():
+            _parallel_dense = (math.isfinite(geom_gap) and geom_gap >= 0 and
+                               abs(geom_gap - gap) <= 2.0 and tight_pairs >= 20)
+            if not _parallel_dense and gap < 7.0 and tight_pairs <= 12 and (not math.isfinite(geom_gap) or geom_gap < 2.0):
+                _comps2, _owner2, _bad2, _dist2 = _zone_info()
+                _cx = int(round(center[0] * _Q03_SCALE))
+                _cy = int(round(center[1] * _Q03_SCALE))
+                _cid2 = _owner2[_cy * _Q03_W + _cx] if 0 <= _cx < _Q03_W and 0 <= _cy < _Q03_W else -1
+                _tb2 = False
+                _maxd2 = 0
+                if _cid2 >= 0:
+                    _cells2, _maxd2, _tb2 = _comps2[_cid2]
+                _c2 = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                       'xs': [_cx], 'ys': [_cy], 'd': gap / 2 * _Q03_SCALE,
+                       'px': _cx, 'py': _cy}
+                _fit8 = _q03_best_fit_clearance(_get_raster(ctx), _dist2, _c2, 8.0)
+                _big_tb2 = _tb2 and _maxd2 > 40
+                # fit8>=1.0 means an 8x8 fits at this point (with small slack/touch allowed
+                # by clearance grid). Keep dense border-touching layouts conservative.
+                if _fit8 >= 1.0 and not _big_tb2:
+                    continue
+                # Diverging corner/apex: the reported point can sit near the start of
+                # divergence while the same white zone quickly becomes wide enough.
+                # Look a bit around the point in the same component for a real 8x8 fit.
+                _best_fit8_near = _fit8
+                _lim2 = 32  # 16 SVG px
+                _maxd16_2 = 0
+                _cnt8_16_2 = 0
+                for _dy2 in range(-_lim2, _lim2 + 1, 2):
+                    for _dx2 in range(-_lim2, _lim2 + 1, 2):
+                        _xx2 = _cx + _dx2
+                        _yy2 = _cy + _dy2
+                        if not (0 <= _xx2 < _Q03_W and 0 <= _yy2 < _Q03_W):
+                            continue
+                        if _get_raster(ctx)[_yy2 * _Q03_W + _xx2]:
+                            continue
+                        if _cid2 >= 0 and _owner2[_yy2 * _Q03_W + _xx2] != _cid2:
+                            continue
+                        _d2n = _dist2[_yy2 * _Q03_W + _xx2]
+                        if _d2n > _maxd16_2:
+                            _maxd16_2 = _d2n
+                        if _d2n < 8:
+                            continue
+                        _cnt8_16_2 += 1
+                        _c2n = {'x': float(_xx2), 'y': float(_yy2),
+                                'xs': [_xx2], 'ys': [_yy2], 'd': float(_d2n),
+                                'px': _xx2, 'py': _yy2}
+                        _f2n = _q03_best_fit_clearance(_get_raster(ctx), _dist2, _c2n, 8.0)
+                        if _f2n > _best_fit8_near:
+                            _best_fit8_near = _f2n
+                # Same component opens wide nearby: treat as diverging/opening, not a
+                # sustained narrow pocket. Require a clearly wide fit to avoid masking
+                # real dense cases that only barely open.
+                if _best_fit8_near >= 8.0:
+                    if not _big_tb2:
+                        continue
+                    # Big border-touching zones used to stay conservative because a
+                    # wide fit somewhere can coexist with a real dense pocket.  Allow
+                    # suppression only for a sustained opening close to the apex:
+                    # several tight pairs, a clearly wider same-component area and
+                    # enough cells that actually place an 8x8 square.
+                    if (tight_pairs >= 4 and _maxd16_2 >= 9.0 and
+                            _cnt8_16_2 >= 10):
+                        continue
+                if not _big_tb2:
+                    # Zone opens by distance/area but 8x8 placement is borderline
+                    # (corner/shape constraints). Keep as REVIEW, not FAIL.
+                    if gap < 5.0 and _maxd16_2 >= 12.0 and _cnt8_16_2 >= 100:
+                        status = Status.REVIEW
+                    # Almost-open apex: 8x8 nearly fits nearby in same component.
+                    # Keep as REVIEW (borderline), not FAIL/NONE.
+                    elif gap < 5.0 and _best_fit8_near >= 7.0 and _cnt8_16_2 >= 10:
+                        status = Status.REVIEW
+
+        # Chord across a closed figure: the near contour pair bounds a face with
+        # enough room for 8x8, so the tight endpoint is not a Q03 problem.
+        if part_count >= 2 and not _has_near_no_fit_zone():
+            if _q03_closed_chord_has_fit(ctx.svg_doc, _get_raster(ctx),
+                                         _zone_info()[3], center):
+                continue
+
+        # Multi-part but ambiguous evidence: only a tiny pinch (<=2 near-min pairs)
+        # and no confirmed no-fit 8x8 zone nearby. Keep as REVIEW.
+        if status == Status.FAIL and part_count >= 2 and tight_pairs <= 2:
+            if not _has_near_no_fit_zone():
+                status = Status.REVIEW
+
+        # Multi-part overlap/tangent artifact: no confirmed no-fit 8x8 zone nearby
+        # and geometry indicates overlap/tangent rather than a real white gap.
+        if part_count >= 2 and math.isfinite(geom_gap) and not _has_near_no_fit_zone():
+            _geom20b, _pc20b, _tight20b = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+            _geom30b, _pc30b, _tight30b = _q03_geom_clearance(ctx.svg_doc, center, window=30.0)
+            _sustained_overlap = ((tight_pairs >= 8 and gap <= 7.0) or
+                                  (tight_pairs >= 5 and gap <= 6.5))
+            if geom_gap < 0.0:
+                # Clear overlap in both local/wider context, no no-fit zone.
+                # But keep as evidence when raster sees a real sustained narrow gap
+                # (manual Q03 density issue near an overlap/tangent), not a lone touch.
+                # gap>=7.0 stays borderline (REVIEW) by existing rule; still better than NONE for true ISSUES.
+                if math.isfinite(_geom20b) and _geom20b < -1.0:
+                    if not _sustained_overlap:
+                        if tight_pairs <= 2 and gap <= 7.0:
+                            status = Status.REVIEW
+                        else:
+                            continue
+                else:
+                    status = Status.REVIEW
+            if status == Status.FAIL:
+                if geom_gap < 1.0 and math.isfinite(_geom20b) and _geom20b < -1.0:
+                    # Sustained real narrow pocket near overlap: keep.
+                    if not _sustained_overlap:
+                        continue
+                # Small positive signed clearance at 12px but wider context overlaps.
+                if 0.0 <= geom_gap < 2.0 and tight_pairs >= 5 and math.isfinite(_geom20b) and _geom20b < -2.0:
+                    if not (gap <= 6.5):
+                        continue
+                if 0.0 <= geom_gap < 2.0 and tight_pairs >= 5 and math.isfinite(_geom20b) and _geom20b < 0.0:
+                    status = Status.REVIEW
+                # Positive geom at 12px but much smaller than measured raster gap and
+                # wider context becomes overlap/tangent; no confirmed no-fit zone.
+                # Catches overlaid/curved shapes that raster misreads as narrow pocket
+                # while preserving true dense parallel strokes (geom ~= gap).
+                if 0.0 <= geom_gap < 4.5 and geom_gap < gap - 1.0 and tight_pairs >= 5:
+                    if math.isfinite(_geom20b) and _geom20b < -2.0:
+                        if not (gap <= 6.5):
+                            continue
+                    if math.isfinite(_geom30b) and _geom30b < -1.0:
+                        if not (gap <= 6.5):
+                            continue
+                    if math.isfinite(_geom20b) and _geom20b < 0.0 or (math.isfinite(_geom30b) and _geom30b < 0.0):
+                        if gap > 6.5:
+                            status = Status.REVIEW
+            # Borderline REVIEW: clear overlap in both windows, no no-fit zone.
+            # Keep only when there's no sustained real narrow-gap evidence.
+            # For gap==7.0 with sustained tight pairs, keep REVIEW (borderline) rather than losing a real ISSUE.
+            if status == Status.REVIEW and geom_gap < 0.0 and math.isfinite(_geom20b) and _geom20b < -1.0:
+                if not _sustained_overlap and tight_pairs > 2:
+                    continue
+
+        return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
+                        {"gap": _fmt_size(gap),
+                         "x": _fmt_size(center[0]),
+                         "y": _fmt_size(center[1])},
+                        status)]
+
+    return []
 
 
 # --- Q04: visual alignment (shape-aware) ---
@@ -3167,6 +3830,9 @@ _Q04_SYMMETRY_NEAR = 0.3        # px: centroid~bbox; the mass justifies no shift
 _Q04_DRIFT_MIN = 0.75           # px: smaller drift is a rasterization artefact
 _Q04_DRIFT_MAX = 2.5            # px: larger drift is no longer a subtle case
 _Q04_TRACK_TOL = 2.1            # px: ink center still follows its own bbox
+_Q04_TRACK_TOL_LOOSE = 3.2      # px: wider tolerance, confirmed by a robust bbox
+_Q04_TRACK_ROBUST = 2.5         # px: robust bbox offset that supports the shift
+_Q04_TRACK_TRIM = 0.05          # share of ink trimmed on each side for the robust bbox
 _Q04_TRACK_OFFSET = 4.0         # px: bbox offset no longer excused when symmetric
 _Q04_TRACK_ASPECT = 0.85        # near-square silhouette (no wide/tall excuse)
 _Q04_FAR_OFFSET = 4.0           # px: bbox and ink both shifted the same way
@@ -3261,6 +3927,39 @@ def _q04_ink_center(mask: bytearray) -> Optional[tuple[float, float]]:
     return (sx / count / _Q02_SCALE, sy / count / _Q02_SCALE)
 
 
+def _q04_robust_center(mask: bytearray,
+                       trim: float = _Q04_TRACK_TRIM) -> Optional[tuple[float, float]]:
+    """Center of the bbox that keeps the middle (1 - 2 * trim) of the ink.
+
+    Thin appendages barely move it, so an offset of this bbox is a shift of the
+    icon body rather than of a protruding detail.
+    """
+    xs = [0] * _Q02_W
+    ys = [0] * _Q02_W
+    count = 0
+    for i, ink in enumerate(mask):
+        if not ink:
+            continue
+        xs[i % _Q02_W] += 1
+        ys[i // _Q02_W] += 1
+        count += 1
+    if not count:
+        return None
+    lo = int(count * trim)
+    hi = count - 1 - lo
+
+    def value_at(index: int, histogram: list) -> int:
+        seen = 0
+        for value, hits in enumerate(histogram):
+            seen += hits
+            if seen > index:
+                return value
+        return len(histogram) - 1
+
+    return ((value_at(lo, xs) + value_at(hi, xs)) / 2 / _Q02_SCALE - _Q04_CENTER,
+            (value_at(lo, ys) + value_at(hi, ys)) / 2 / _Q02_SCALE - _Q04_CENTER)
+
+
 def _q04_analyze(svg, mask: Optional[bytearray] = None) -> Optional[tuple[int, float, float]]:
     """Return (stage, dx, dy); stage 1 = hard error, stage 2 = needs a check."""
     whole = _q04_overall_bbox(svg)
@@ -3296,9 +3995,17 @@ def _q04_analyze(svg, mask: Optional[bytearray] = None) -> Optional[tuple[int, f
 
     # A near-square bbox whose ink stays centered inside it has no optical
     # reason to be shifted: the whole silhouette is simply off the center.
-    if (aspect >= _Q04_TRACK_ASPECT and offset >= _Q04_TRACK_OFFSET and
-            max(abs(rel_x), abs(rel_y)) <= _Q04_TRACK_TOL):
-        return 1, bx, by
+    if aspect >= _Q04_TRACK_ASPECT and offset >= _Q04_TRACK_OFFSET:
+        track = max(abs(rel_x), abs(rel_y))
+        if track <= _Q04_TRACK_TOL:
+            return 1, bx, by
+        # Slightly off-center ink can still be a real shift.  Accept it only
+        # when the robust bbox agrees: otherwise the offset comes from a small
+        # appendage (e.g. a badge on one side) while the body stays centered.
+        if track <= _Q04_TRACK_TOL_LOOSE:
+            robust = _q04_robust_center(mask)
+            if robust is not None and max(abs(robust[0]), abs(robust[1])) >= _Q04_TRACK_ROBUST:
+                return 1, bx, by
 
     # Both the bbox and the ink are far from the center in the same direction:
     # that is too much shift to pass as an optical correction.

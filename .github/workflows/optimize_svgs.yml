@@ -24,8 +24,13 @@ jobs:
       - name: Optimize SVGs
         run: |
           # Run SVGO optimization multiple times to ensure all optimizations are applied.
+          # Skip single-line (minified/one-line) SVGs.
           for i in {1..5}; do
-            svgo ./svgs
+            find ./svgs -name '*.svg' -print0 | while IFS= read -r -d '' file; do
+              if [ "$(awk 'END{print NR}' "$file")" -gt 1 ]; then
+                svgo "$file"
+              fi
+            done
           done
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
