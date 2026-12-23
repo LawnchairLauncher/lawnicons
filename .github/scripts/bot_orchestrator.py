@@ -115,21 +115,26 @@ def get_changed_svgs(base_ref: str) -> list[str]:
         for f in changed_files if f.endswith(".svg") and (DRAWABLES_DIR / Path(f).name).exists()
     ]
 
-def parse_appfilter_additions(lines: list[str] | tuple[str, ...]) -> tuple[list[str], list[str]]:
-    """Return (drawables, app IDs) found on added appfilter.xml lines."""
+def parse_appfilter_additions(
+    lines: list[str] | tuple[str, ...],
+) -> tuple[list[str], list[str], list[tuple[str, str]]]:
+    """Return (drawables, app IDs, drawable/app-ID pairs) found on added appfilter.xml lines."""
     drawables: list[str] = []
     app_ids: list[str] = []
+    entries: list[tuple[str, str]] = []
     for line in lines:
         # Only look at added lines (+ prefix, not the +++ header)
         if not line.startswith('+') or line.startswith('+++'):
             continue
         drawable_match = DRAWABLE_RE.search(line)
+        component_match = COMPONENT_RE.search(line)
         if drawable_match:
             drawables.append(drawable_match.group(1))
-        component_match = COMPONENT_RE.search(line)
         if component_match:
             app_ids.append(component_match.group(1))
-    return drawables, app_ids
+        if drawable_match and component_match:
+            entries.append((drawable_match.group(1), component_match.group(1)))
+    return drawables, app_ids, entries
 
 
 def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
@@ -140,7 +145,7 @@ def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
     return icons, links, updates
 
 
-def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str]]:
+def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], list[tuple[str, str]]]:
     """Extract drawable names and app IDs added in appfilter.xml by this PR."""
     cmd = ["git", "diff", f"origin/{base_ref}...HEAD", "--",
            str(APPFILTER_PATH.as_posix())]
@@ -154,7 +159,7 @@ def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str]]:
         cwd=DATA_REPO_ROOT,
     )
     if result.returncode != 0:
-        return [], []
+        return [], [], []
     return parse_appfilter_additions(result.stdout.splitlines())
 
 def run_linter(script_path: Path, args: list[str], accepted_exit_codes: set[int] | None = None) -> str:
@@ -259,10 +264,11 @@ def resolve_base_ref(explicit_base_ref: str | None) -> str:
 
 
 def collect_final_report(base_ref: str) -> tuple[
-    dict[str, list[dict[str, str]]], int, set[str], set[str]
+    dict[str, list[dict[str, str]]], int, set[str], set[str], set[str]
 ]:
     changed_svg_files = get_changed_svgs(base_ref)
     changed_svg_names = {Path(path).name for path in changed_svg_files}
+    changed_svg_drawables = {name.removesuffix(".svg").casefold() for name in changed_svg_names}
     final_file_messages: dict[str, list[dict[str, str]]] = {}
 
     # 1. Run SVG Linter
@@ -302,7 +308,12 @@ def collect_final_report(base_ref: str) -> tuple[
 
     # 2. Run Name Checker
     print("Checking appfilter.xml consistency...")
-    changed_drawables, changed_app_ids = get_added_appfilter_entries(base_ref)
+    changed_drawables, changed_app_ids, changed_entries = get_added_appfilter_entries(base_ref)
+    link_only_app_ids = {
+        app_id
+        for drawable, app_id in changed_entries
+        if drawable.casefold() not in changed_svg_drawables
+    }
     name_checker_args = [
         "--appfilter", str(APPFILTER_PATH),
         "--drawables-dir", str(DRAWABLES_DIR),
@@ -336,6 +347,7 @@ def collect_final_report(base_ref: str) -> tuple[
         len(changed_svg_files),
         changed_svg_names,
         set(changed_app_ids),
+        link_only_app_ids,
     )
 
 
@@ -622,6 +634,7 @@ def publish_to_github(
     icon_count: int,
     changed_svg_names: set[str],
     changed_app_ids: set[str],
+    link_only_app_ids: set[str],
 ) -> int:
     if not (REPO_NAME and GITHUB_TOKEN and PR_NUMBER is not None):
         print("Missing GitHub environment variables for GitHub mode.")
@@ -639,7 +652,8 @@ def publish_to_github(
     is_collaborator = author_login in COLLABORATORS
     is_trusted = author_login in TRUSTED_CONTRIBUTORS
     if not is_collaborator:
-        link_count = count_links_from_app_ids(changed_app_ids)
+        # Only count app IDs that link to icons not included as SVGs in this PR.
+        link_count = count_links_from_app_ids(link_only_app_ids)
         limit_warning = build_limit_warning(
             getattr(pr, "title", "") or "",
             is_trusted,
@@ -656,8 +670,8 @@ def publish_to_github(
 
     bot_comment = find_bot_comment(pr)
     # Trust the actual changes over the title: a links-only PR is one that
-    # touches no SVGs and only adds appfilter links.
-    links_only = (icon_count == 0 and bool(changed_app_ids)) or is_links_only_pr(
+    # touches no SVGs and only adds appfilter links to existing icons.
+    links_only = (icon_count == 0 and bool(link_only_app_ids)) or is_links_only_pr(
         getattr(pr, "title", "") or "", icon_count)
     comment_body = build_comment_body(
         file_messages,
@@ -738,7 +752,7 @@ if __name__ == "__main__":
 
     configure_paths(args.data_repo_dir, args.script_repo_dir)
     base_ref = resolve_base_ref(args.base_ref)
-    file_messages, icon_count, changed_svg_names, changed_app_ids = collect_final_report(base_ref)
+    file_messages, icon_count, changed_svg_names, changed_app_ids, link_only_app_ids = collect_final_report(base_ref)
 
     mode = args.mode
     if mode == "auto":
@@ -746,7 +760,7 @@ if __name__ == "__main__":
 
     if mode == "github":
         sys.exit(publish_to_github(
-            file_messages, icon_count, changed_svg_names, changed_app_ids
+            file_messages, icon_count, changed_svg_names, changed_app_ids, link_only_app_ids
         ))
 
     sys.exit(run_cli_output(file_messages, has_svgs=icon_count > 0))
