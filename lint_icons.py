@@ -3,6 +3,7 @@ import argparse
 import json
 import logging
 import math
+import heapq
 import os
 import re
 import sys
@@ -3058,6 +3059,7 @@ def _q03_closed_chord_has_fit(svg, mask: bytearray, dist: list,
     min_near = 30
     fit_step = 4
     min_fit_samples = 8
+    local_fit_radius = 20.0
 
     parts = []
     for el in svg.elements():
@@ -3084,6 +3086,7 @@ def _q03_closed_chord_has_fit(svg, mask: bytearray, dist: list,
         miny = min(p[1] for p in poly)
         maxy = max(p[1] for p in poly)
         count = 0
+        local = 0
         for y in range(int(miny) + fit_step, int(maxy) - fit_step + 1, fit_step):
             for x in range(int(minx) + fit_step, int(maxx) - fit_step + 1, fit_step):
                 if not _q03_point_in_polygon(x, y, poly):
@@ -3093,7 +3096,11 @@ def _q03_closed_chord_has_fit(svg, mask: bytearray, dist: list,
                 if 0 <= gx < _Q03_W and 0 <= gy < _Q03_W:
                     if dist[gy * _Q03_W + gx] >= _Q03_MIN_RADIUS_CELLS:
                         count += 1
-        return count
+                        if abs(x - cx) <= local_fit_radius and abs(y - cy) <= local_fit_radius:
+                            local += 1
+        # The wide pass must be near the reported endpoint; a fit far away in the
+        # same face is not evidence that this local chord endpoint is safe.
+        return count if local > 0 else 0
 
     for sw_l, pts_l, arc_l, closed_l in parts:
         if closed_l:
@@ -3164,6 +3171,75 @@ def _q03_geom_clearance(svg, center, window=12.0):
                             tight_pairs += 1
     return best, len(parts), tight_pairs
 
+
+
+def _q03_corridor_opens_to_fit(mask: bytearray, dist: list, owner: list,
+                               cid: int, center, max_steps: int = 40,
+                               min_fit: float = 2.0) -> bool:
+    """True when the same-component white corridor from center reaches a real 8x8 fit.
+
+    Local probe only: starts at the reported point and walks the connected
+    same-component corridor, preferring higher distance-to-ink cells (opening
+    direction). Bounded by max_steps; this is NOT a global "wide pass exists
+    somewhere in the zone" check.
+    """
+    w = _Q03_W
+    sx = int(round(center[0] * _Q03_SCALE))
+    sy = int(round(center[1] * _Q03_SCALE))
+    if not (0 <= sx < w and 0 <= sy < w):
+        return False
+    if cid >= 0 and owner[sy * w + sx] != cid:
+        return False
+    if mask[sy * w + sx]:
+        found = None
+        for rad in range(1, 8):
+            for dy in range(-rad, rad + 1):
+                for dx in range(-rad, rad + 1):
+                    if abs(dx) != rad and abs(dy) != rad:
+                        continue
+                    xx, yy = sx + dx, sy + dy
+                    if not (0 <= xx < w and 0 <= yy < w):
+                        continue
+                    if mask[yy * w + xx]:
+                        continue
+                    if cid >= 0 and owner[yy * w + xx] != cid:
+                        continue
+                    d = dist[yy * w + xx]
+                    if found is None or d > found[0]:
+                        found = (d, xx, yy)
+            if found:
+                break
+        if not found:
+            return False
+        _, sx, sy = found
+
+    seen = {(sx, sy)}
+    q = [(-dist[sy * w + sx], 0, sx, sy)]
+    while q:
+        nd, steps, x, y = heapq.heappop(q)
+        d = -nd
+        if d >= _Q03_MIN_RADIUS_CELLS:
+            c = {'x': float(x), 'y': float(y), 'xs': [x], 'ys': [y],
+                 'd': float(d), 'px': x, 'py': y}
+            if _q03_best_fit_clearance(mask, dist, c, 8.0) >= min_fit:
+                return True
+        if steps >= max_steps:
+            continue
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1),
+                       (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            nx, ny = x + dx, y + dy
+            if (nx, ny) in seen:
+                continue
+            if not (0 <= nx < w and 0 <= ny < w):
+                continue
+            if mask[ny * w + nx]:
+                continue
+            if cid >= 0 and owner[ny * w + nx] != cid:
+                continue
+            seen.add((nx, ny))
+            nd2 = dist[ny * w + nx]
+            heapq.heappush(q, (-nd2, steps + 1, nx, ny))
+    return False
 
 def _q03_apex_divergence_has_fit(svg, mask: bytearray, dist: list,
                                    center) -> bool:
@@ -3971,6 +4047,23 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
         if part_count >= 2 and math.isfinite(geom_gap) and not _has_near_no_fit_zone():
             _geom20b, _pc20b, _tight20b = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
             _geom30b, _pc30b, _tight30b = _q03_geom_clearance(ctx.svg_doc, center, window=30.0)
+            # Diverging-start / overlap-origin artifact (common CLEAN false positive):
+            # local geom is negative and keeps getting more negative in wider windows,
+            # while the same-component corridor from the reported point opens to a real
+            # 8x8 fit within a short local walk. This is a point-at-origin case, not a
+            # sustained narrow gap zone. Require actual deepening (not flat deep overlap
+            # like multi-stroke junctions where geom stays the same across windows).
+            if (geom_gap < 0.0 and
+                    math.isfinite(_geom20b) and _geom20b < -2.0 and
+                    math.isfinite(_geom30b) and _geom30b < -4.0 and
+                    (geom_gap - _geom20b) > 1.0):
+                _comps_o, _owner_o, _bad_o, _dist_o = _zone_info()
+                _cx_o = int(round(center[0] * _Q03_SCALE))
+                _cy_o = int(round(center[1] * _Q03_SCALE))
+                _cid_o = _owner_o[_cy_o * _Q03_W + _cx_o] if 0 <= _cx_o < _Q03_W and 0 <= _cy_o < _Q03_W else -1
+                if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist_o, _owner_o, _cid_o, center,
+                                              max_steps=40, min_fit=2.0):
+                    continue
             _sustained_overlap = ((tight_pairs >= 8 and gap <= 7.0) or
                                   (tight_pairs >= 5 and gap <= 6.5))
             if geom_gap < 0.0:
