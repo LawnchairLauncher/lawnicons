@@ -432,7 +432,7 @@ def collect_duplicate_lines(
             ):
                 candidate_svg_names.add(Path(filename).name)
             if filename.endswith("appfilter.xml") and getattr(file, "patch", None):
-                _, app_ids = parse_appfilter_additions(file.patch.splitlines())
+                _, app_ids, _ = parse_appfilter_additions(file.patch.splitlines())
                 candidate_app_ids.update(app_ids)
 
         matched_names = sorted(changed_svg_names & candidate_svg_names)
