@@ -4038,8 +4038,18 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
 
         # Multi-part but ambiguous evidence: only a tiny pinch (<=2 near-min pairs)
         # and no confirmed no-fit 8x8 zone nearby. Keep as REVIEW.
+        # Deep multi-part overlap with a sustained tight cluster in the 20px
+        # window: real dense junction (e.g. ISSUES triple_j at 74,88), even when
+        # the 12px window has <=2 near-min pairs.
+        _deep_dense_junction = False
+        if (status == Status.FAIL and part_count >= 2 and
+                math.isfinite(geom_gap) and geom_gap < -5.0 and
+                not _has_near_no_fit_zone()):
+            _gd20j, _pc20j, _tp20j = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+            _deep_dense_junction = (math.isfinite(_gd20j) and _pc20j >= 3 and _tp20j >= 5)
+
         if status == Status.FAIL and part_count >= 2 and tight_pairs <= 2:
-            if not _has_near_no_fit_zone():
+            if not _has_near_no_fit_zone() and not _deep_dense_junction:
                 status = Status.REVIEW
 
         # Multi-part overlap/tangent artifact: no confirmed no-fit 8x8 zone nearby
@@ -4061,9 +4071,59 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                 _cx_o = int(round(center[0] * _Q03_SCALE))
                 _cy_o = int(round(center[1] * _Q03_SCALE))
                 _cid_o = _owner_o[_cy_o * _Q03_W + _cx_o] if 0 <= _cx_o < _Q03_W and 0 <= _cy_o < _Q03_W else -1
+                # Extended walk only when geometry keeps deepening from 20px to 30px;
+                # flat deep overlap (g20 == g30) is a real narrow zone, not an origin
+                # (e.g. ISSUES triple_j).
+                _deep30_o = (math.isfinite(_geom20b) and math.isfinite(_geom30b) and
+                             (_geom20b - _geom30b) > 1.0)
                 if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist_o, _owner_o, _cid_o, center,
-                                              max_steps=40, min_fit=2.0):
+                                              max_steps=(120 if _deep30_o else 40), min_fit=2.0):
                     continue
+            # Open/diverging-start (pc2+, no closed-form needed): local geometry at
+            # 12px may still be slightly positive, but wider windows show strong
+            # overlap/crossing context while the same-component corridor from the
+            # reported point opens to a real 8x8 fit nearby. This is the origin of
+            # diverging lines, not a sustained narrow zone.
+            # Conservative extra guards: open shape (component touches raster border),
+            # large same-component wide area, and clearly deep opening by 20/30px.
+            # This avoids regressions on ISSUES where a real narrow problem sits inside
+            # a component that also opens elsewhere (crossy_road/e_segurnet/google_assistant_go/simpl).
+            _comp_white_o = 0
+            _comp_wide_o = 0
+            _touches_border_o = False
+            if 0 <= int(round(center[1] * _Q03_SCALE)) < _Q03_W and 0 <= int(round(center[0] * _Q03_SCALE)) < _Q03_W:
+                _cx_ob = int(round(center[0] * _Q03_SCALE))
+                _cy_ob = int(round(center[1] * _Q03_SCALE))
+                _comps_tmp, _owner_tmp, _bad_tmp, _dist_tmp = _zone_info()
+                _cid_ob = _owner_tmp[_cy_ob * _Q03_W + _cx_ob]
+                if _cid_ob >= 0:
+                    _r_ob = _get_raster(ctx)
+                    for _iob in range(_Q03_W * _Q03_W):
+                        if _owner_tmp[_iob] != _cid_ob or _r_ob[_iob]:
+                            continue
+                        _comp_white_o += 1
+                        if _dist_tmp[_iob] >= 8:
+                            _comp_wide_o += 1
+                    for _iob in range(_Q03_W):
+                        for _job in (0, _Q03_W - 1):
+                            if _owner_tmp[_job * _Q03_W + _iob] == _cid_ob and not _r_ob[_job * _Q03_W + _iob]:
+                                _touches_border_o = True
+                            if _owner_tmp[_iob * _Q03_W + _job] == _cid_ob and not _r_ob[_iob * _Q03_W + _job]:
+                                _touches_border_o = True
+            _wide_ratio_o = (_comp_wide_o / _comp_white_o) if _comp_white_o > 0 else 0.0
+            if (math.isfinite(geom_gap) and geom_gap < 5.5 and
+                    math.isfinite(_geom20b) and _geom20b < -3.5 and
+                    math.isfinite(_geom30b) and _geom30b < -9.0 and
+                    (geom_gap - _geom20b) > 2.0 and
+                    _touches_border_o and _wide_ratio_o >= 0.75):
+                _comps_o, _owner_o, _bad_o, _dist_o = _zone_info()
+                _cx_o = int(round(center[0] * _Q03_SCALE))
+                _cy_o = int(round(center[1] * _Q03_SCALE))
+                _cid_o = _owner_o[_cy_o * _Q03_W + _cx_o] if 0 <= _cx_o < _Q03_W and 0 <= _cy_o < _Q03_W else -1
+                if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist_o, _owner_o, _cid_o, center,
+                                              max_steps=120, min_fit=2.0):
+                    continue
+
             _sustained_overlap = ((tight_pairs >= 8 and gap <= 7.0) or
                                   (tight_pairs >= 5 and gap <= 6.5))
             if geom_gap < 0.0:
@@ -4072,7 +4132,7 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                 # (manual Q03 density issue near an overlap/tangent), not a lone touch.
                 # gap>=7.0 stays borderline (REVIEW) by existing rule; still better than NONE for true ISSUES.
                 if math.isfinite(_geom20b) and _geom20b < -1.0:
-                    if not _sustained_overlap:
+                    if not _sustained_overlap and not _deep_dense_junction:
                         if tight_pairs <= 2 and gap <= 7.0:
                             status = Status.REVIEW
                         else:
@@ -4082,7 +4142,7 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
             if status == Status.FAIL:
                 if geom_gap < 1.0 and math.isfinite(_geom20b) and _geom20b < -1.0:
                     # Sustained real narrow pocket near overlap: keep.
-                    if not _sustained_overlap:
+                    if not _sustained_overlap and not _deep_dense_junction:
                         continue
                 # Small positive signed clearance at 12px but wider context overlaps.
                 if 0.0 <= geom_gap < 2.0 and tight_pairs >= 5 and math.isfinite(_geom20b) and _geom20b < -2.0:
