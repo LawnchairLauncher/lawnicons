@@ -46,8 +46,26 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref || 'develop' }}
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE_REF" || true
-          count=$(git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- svgs/ | grep -c '\.svg$' || true)
+          if ! git fetch --no-tags --depth=1 origin "$BASE_REF"; then
+            echo "::error::Failed to fetch origin/$BASE_REF"
+            exit 1
+          fi
+
+          base="origin/$BASE_REF"
+          base_sha=$(git rev-parse --verify "${base}^{commit}")
+          head_sha=$(git rev-parse HEAD)
+          if ! merge_base=$(git merge-base "$base_sha" "$head_sha"); then
+            echo "::error::No common ancestor between $base ($base_sha) and HEAD ($head_sha)."
+            echo "::error::Cannot compute the PR diff. Rebase the PR branch onto $BASE_REF or recreate it from the current base."
+            exit 1
+          fi
+          echo "Base: $base_sha, merge-base: $merge_base, HEAD: $head_sha"
+
+          if ! diff_output=$(git diff --name-only --diff-filter=ACMR "${base_sha}...HEAD" -- svgs/); then
+            echo "::error::Failed to diff SVGs against $base"
+            exit 1
+          fi
+          count=$(printf '%s\n' "$diff_output" | grep -c '\.svg$' || true)
           echo "count=$count" >> "$GITHUB_OUTPUT"
           echo "Changed SVG icons: $count"
 

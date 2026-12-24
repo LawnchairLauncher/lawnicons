@@ -89,15 +89,9 @@ def configure_paths(data_repo_dir: str | None, script_repo_dir: str | None) -> N
     DRAWABLES_DIR = DATA_REPO_ROOT / "svgs/"
 
 
-def get_changed_svgs(base_ref: str) -> list[str]:
-    """
-    Finds SVG files changed in this PR compared to the target branch.
-    We use triple-dot here and in `get_added_appfilter_entries` to get only the changes
-    introduced by the PR branch relative to the common ancestor.
-    """
-    drawables_pathspec = DRAWABLES_DIR.relative_to(DATA_REPO_ROOT).as_posix()
-    cmd = ["git", "diff", "--name-only",
-           f"origin/{base_ref}...HEAD", "--", drawables_pathspec]
+def run_git_diff(base_ref: str, *extra_args: str) -> str:
+    """Run a triple-dot git diff against the base branch, failing loudly on git errors."""
+    cmd = ["git", "diff", f"origin/{base_ref}...HEAD", *extra_args]
     result = subprocess.run(
         cmd,
         capture_output=True,
@@ -108,8 +102,25 @@ def get_changed_svgs(base_ref: str) -> list[str]:
         cwd=DATA_REPO_ROOT,
     )
     if result.returncode != 0:
-        return []
-    changed_files = result.stdout.strip().splitlines()
+        details = (result.stderr or result.stdout).strip() or "no output"
+        message = f"git diff failed ({' '.join(cmd)}): {details}"
+        if os.getenv("GITHUB_ACTIONS"):
+            print(f"::error::{message}", file=sys.stderr)
+        raise RuntimeError(message)
+    return result.stdout
+
+
+def get_changed_svgs(base_ref: str) -> list[str]:
+    """
+    Finds SVG files changed in this PR compared to the target branch.
+    We use triple-dot here and in `get_added_appfilter_entries` to get only the changes
+    introduced by the PR branch relative to the common ancestor.
+    """
+    drawables_pathspec = DRAWABLES_DIR.relative_to(DATA_REPO_ROOT).as_posix()
+    diff_output = run_git_diff(
+        base_ref, "--name-only", "--diff-filter=ACMR", "--", drawables_pathspec
+    )
+    changed_files = diff_output.strip().splitlines()
     return [
         str(DRAWABLES_DIR / Path(f).name)
         for f in changed_files if f.endswith(".svg") and (DRAWABLES_DIR / Path(f).name).exists()
@@ -147,20 +158,8 @@ def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
 
 def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], list[tuple[str, str]]]:
     """Extract drawable names and app IDs added in appfilter.xml by this PR."""
-    cmd = ["git", "diff", f"origin/{base_ref}...HEAD", "--",
-           str(APPFILTER_PATH.as_posix())]
-    result = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-        cwd=DATA_REPO_ROOT,
-    )
-    if result.returncode != 0:
-        return [], [], []
-    return parse_appfilter_additions(result.stdout.splitlines())
+    diff_output = run_git_diff(base_ref, "--", str(APPFILTER_PATH.as_posix()))
+    return parse_appfilter_additions(diff_output.splitlines())
 
 def run_linter(script_path: Path, args: list[str], accepted_exit_codes: set[int] | None = None) -> str:
     """Runs a linter script and returns its stdout."""
@@ -481,20 +480,18 @@ def build_comment_body(
     lines.append("Thanks for your contribution!\n")
     if not file_messages and not duplicate_lines:
         lines.append("Please ensure Lawnicons builds correctly.\n")
-        lines.append(BOT_SIGNATURE)
-        return "\n".join(lines)
-
-    lines.append("Please fix all issues and ensure Lawnicons builds correctly.\n")
-
-    if not file_messages:
-        append_duplicates_section(lines, duplicate_lines)
-        lines.append(BOT_SIGNATURE)
-        return "\n".join(lines)
+    else:
+        lines.append("Please fix all issues and ensure Lawnicons builds correctly.\n")
 
     if has_svgs:
         lines.append("> [!TIP]")
         lines.append("> Aim to hold yourself to the highest quality standard. The review bot can't catch icons that fall apart, have lost recognizability without good reason, or have other significant quality issues. ")
         lines.append("")
+
+    if not file_messages:
+        append_duplicates_section(lines, duplicate_lines)
+        lines.append(BOT_SIGNATURE)
+        return "\n".join(lines)
 
     lines.append("## Bot-detected issues")
 
