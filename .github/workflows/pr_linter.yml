@@ -6,6 +6,7 @@ on:
     types: [ opened, synchronize, reopened ]
     paths:
       - svgs/*
+      - app/assets/appfilter.xml
   workflow_dispatch:
     inputs:
       pr_number:
@@ -39,15 +40,47 @@ jobs:
           fetch-depth: 0 # Needed to compare with base branch
           allow-unsafe-pr-checkout: true
 
+      - name: Count changed SVG icons
+        id: icon_count
+        working-directory: pr
+        env:
+          BASE_REF: ${{ github.base_ref || 'develop' }}
+        run: |
+          if ! git fetch --no-tags origin "$BASE_REF"; then
+            echo "::error::Failed to fetch origin/$BASE_REF"
+            exit 1
+          fi
+
+          base="origin/$BASE_REF"
+          base_sha=$(git rev-parse --verify "${base}^{commit}")
+          head_sha=$(git rev-parse HEAD)
+          if ! merge_base=$(git merge-base "$base_sha" "$head_sha"); then
+            echo "::error::No common ancestor between $base ($base_sha) and HEAD ($head_sha)."
+            echo "::error::Cannot compute the PR diff. Rebase the PR branch onto $BASE_REF or recreate it from the current base."
+            exit 1
+          fi
+          echo "Base: $base_sha, merge-base: $merge_base, HEAD: $head_sha"
+
+          if ! diff_output=$(git diff --name-only --diff-filter=ACMR "${merge_base}...HEAD" -- svgs/); then
+            echo "::error::Failed to diff SVGs against $base"
+            exit 1
+          fi
+          count=$(printf '%s\n' "$diff_output" | grep -c '\.svg$' || true)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Changed SVG icons: $count"
+
       - name: Set up Python
+        if: steps.icon_count.outputs.count <= 50
         uses: actions/setup-python@v7
         with:
           python-version: '3.15'
 
       - name: Install Dependencies
+        if: steps.icon_count.outputs.count <= 50
         run: pip install -r trusted/.github/scripts/requirements.txt
 
       - name: Run Linter and Post Comment
+        if: steps.icon_count.outputs.count <= 50
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ env.PR_ID }}

@@ -18,9 +18,7 @@
 
 Lawnicons is a free, community-driven, open-source icon pack built by the Lawnchair team and contributors worldwide. Originally an addon for Lawnchair 12 Alpha 5 and above to implement themed icons. Works with most third-party launchers — apply it in your launcher's settings.
 
-In Lawnchair, you can enable themed icons under `Home Settings` → `General` → `Icon Style`.
-
-[Try Lawnchair](https://github.com/LawnchairLauncher/lawnchair#download) • [Leave feedback](https://forms.gle/DLiBCVUtLz99GJzH9)
+[Try Lawnchair](https://github.com/LawnchairLauncher/lawnchair#download) • [Home screens featuring Lawnicons](https://lawnicons-requests.vercel.app/?tab=homescreens) 
 
 ## Download
 
@@ -43,40 +41,20 @@ Lawnicons on the Play Store will install as a different app from other sources.
 
 ## Support Lawnicons
 
-> [!Important]
-> Priority requests are available through the end of 2026 and may be extended to April 2027 if there's demand.
+> [!NOTE]
+> Priority requests are available through the end of 2026.
 
-Requests from Lawnchair supporters get fulfilled much faster than if you just wait. 
+[Support on Open Collective](https://opencollective.com/lawnchair) • [Become a sponsor on GitHub](https://github.com/sponsors/LawnchairLauncher) • [Submit supporter request](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=04_submit_supporter_request.yml)
 
-[Support on Open Collective](https://opencollective.com/lawnchair) • [Become a sponsor on GitHub](https://github.com/sponsors/LawnchairLauncher) • [Submit supporter request](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=submit_supporter_request.yml)
 
 ## Contributing
-<div align="left">
-    <a href="https://lawnicons-requests.vercel.app/">
-        <img alt="Lawnicons dashboard" src="https://img.shields.io/badge/Lawnicons%20dashboard-94009E?logo=vercel&logoColor=ffffff"></a>
-    <a href="CONTRIBUTING.md">
-        <img alt="Lawnicons guidelines" src="https://img.shields.io/badge/Lawnicons%20guidelines-3F9E00?logo=gitbook&logoColor=ffffff"></a>
-    <a href="https://lawnchair.crowdin.com/lawnicons">
-        <img alt="Lawnicons localization" src="https://img.shields.io/badge/Localization-3F9E00?logo=crowdin&logoColor=ffffff"></a>        
-</div> 
 
-### Development
-You're welcome to work on our issues. In exchange for resolving issues, we fulfill simple icon requests — yours or from the public queue.
+> [!IMPORTANT]
+> For new icon contributors, it's best to start with a single icon and see it through from idea to merge before adding more.
+> 
+> [Icon PR limits](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)
 
-[Developer wiki](https://github.com/LawnchairLauncher/lawnicons/wiki) • [Contribution quality](https://docs.lawnchair.app/community/about/quality-guidelines)
-
-### Icons
-
-> [!NOTE]
-> Reviews of icon PRs will resume in January, as we've reached this quarter's review limit.
-
-To add icons, you need to know the Lawnicons design guidelines, vector graphics, and some GitHub. Contribute up to 5 new icons per PR. If most icons in your latest merged PRs were flawless, you can submit up to 10. The maintainer does reviews around Saturday, with a limit of 100 icons per quarter.
-
-[Design guidelines](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md) • [Contributing icons](https://github.com/LawnchairLauncher/lawnicons/blob/develop/CONTRIBUTING.md#contributing-icons) • [Review stats](https://github.com/LawnchairLauncher/lawnicons/issues?q=is%3Aissue+state%3Aopen+review+stats)
-
-### Icon requests
-
-Open Lawnicons → Tap `Request icons` in the bottom toolbar menu → Select and request icons.
+[Guidelines](CONTRIBUTING.md) • [Developer wiki](https://github.com/LawnchairLauncher/lawnicons/wiki) • [Icons](docs/design_guidelines.md) • [Localization](https://lawnchair.crowdin.com/lawnicons)
 
 ## Hall of Fame
 
@@ -119,4 +97,8 @@ These people have made a significant contribution to Lawnicons.
     </tr>
   </tbody>
 </table>
+
+<a href="https://github.com/LawnchairLauncher/lawnicons/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=LawnchairLauncher/lawnicons&columns=20" width="1100" />
+</a>
 

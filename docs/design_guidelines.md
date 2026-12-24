@@ -1,11 +1,15 @@
 # Lawnicons design guidelines
 
-> [!TIP]
-> [View in Figma](https://www.figma.com/community/file/1544976260626797886)
+> [!IMPORTANT]
+> For new icon contributors, it's best to start with a single icon and see it through from idea to merge before adding more.
+> 
+> [Icon PR limits](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)
 
 Please read these guidelines carefully to avoid rework. The goal is to create high-quality icons that represent their apps, even if it means redesigning from scratch. Prioritize quality over exact reproduction, and make it pixel-perfect.
 
-The contributors who laid the foundations: [GrabsterTV](https://github.com/Grabstertv) and [Chefski](https://github.com/Chefski).
+To add icons, you should be able to create an SVG in a vector graphics editor, open a PR on GitHub, and follow this design guidelines.
+
+[View in Figma](https://www.figma.com/community/file/1544976260626797886) • [Contributing icons](https://github.com/LawnchairLauncher/lawnicons/blob/develop/CONTRIBUTING.md#contributing-icons) • [Lawnicons dashboard](https://lawnicons-requests.vercel.app/) • [Icon reviews](#icon-reviews)
 
 ## Naming
 
@@ -30,10 +34,12 @@ Repeat the app name, using `a–z`, `0–9`, and `_` for spaces. Insert `_` befo
 
 ## Fundamentals
 
-The best way to learn the design guidelines is to read them through once, then refer back to each point as you work on each icon.
-
 > [!TIP]
 > [View on YouTube](https://youtu.be/XO-5IwowonQ)
+
+The best way to learn the design guidelines is to read them through once, then refer back to each point as you work on each icon.
+
+The contributors who laid the foundations: [GrabsterTV](https://github.com/Grabstertv) and [Chefski](https://github.com/Chefski).
 
 ### 1 Canvas
 
@@ -113,7 +119,7 @@ Tips: move lines further apart or combine into one, and enlarge original icons t
 
 <img src="images/quality-4-alignment.png" alt="4 Alignment" height="200" />
 
-Icons should be centered, but shape-aware. Align them to the optical center as much as possible within the icon content area. The optical aligment is where your icon looks and feels centered.
+Icons should be centered, but shape-aware. Align them to the optical center as much as possible within the icon content area. The optical alignment is where your icon looks and feels centered.
 
 ## Special cases
 
@@ -147,27 +153,58 @@ Tips: cut lines around the badge, place it in the lower right corner when possib
 
 Minimal generic icons need distinctive features to aid recognition.
 
+## Icon reviews
+
+### Process
+
+1. The review bot gives feedback. Please fix all bot findings.
+2. Once the bot has nothing left to flag, a maintainer will review the icons for quality.
+3. Icons get added to Lawnicons when all issues are resolved. PRs with long-ignored issues are closed automatically.
+
+### Icon PR limits
+
+| Role | Icons per PR | Links per PR | Review priority |
+|---|---|---|---|
+| **Contributor** | 1–5 | In a separate PR | Medium |
+| **Trusted contributor** | 1–10 | 1–10 (11+ – all in a separate PR) | High |
+| **Collaborator candidate** | 20 (request via issues) | — | Critical |
+| **Collaborator** | Unlimited | Unlimited | Self-reviews and merges |
+
+Follow the limits to keep reviews manageable. Contributors can become trusted contributors when most icons in their PRs are flawless from the start.
+
+### Collaborator test
+
+| Result | Meaning |
+|---|---|
+| **Pass** | Review bot: ≤2 icons with issues. Maintainer: at most 1 icon needs fixes. Lawnicons builds correctly. |
+| **Fail** | The PR is treated as a regular PR for your current role. You can retake the test once per quarter. |
+
+The collaborator role is focused on icon PRs. For development changes, you'll still need to go through review by the Lawnchair team.
+
+To become a collaborator, apply for the test via issues. The maintainer assigns you 20 icons. Create them following the Lawnicons design guidelines and open a PR titled `Collaborator test`.
+
+[Apply for the collaborator role](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=03_apply_for_the_collaborator_role.yml)
+
 ## Review bot specs
 
 | ID | Rule | Spec |
 |---|---|---|
 | C01 | Canvas size | canvas: 192×192 px |
 | C02 | Icon size | icon size: 160 px (W or H, incl. stroke) |
-| C03 | Outside content | — |
-| C04 | Square size | square icon size: 154×154 px |
-| C05 | Effects | opacity: 100% |
-| C05 | Effects | shadow or effect: none |
-| C06 | Stroke weight | stroke: 12 px (core) |
-| C07 | Fill color | color: #000000 |
-| C07 | Fill color | fill: none |
-| C08 | Rounding caps | caps: rounded |
-| C09 | Rounding joints | joins: rounded |
-| C10 | Rounded corners | 90° corners: rounded (6+ px) |
-| Q01 | Visual balance | adjacent strokes: avoid drastic changes |
-| Q02 | Black spots | — |
-| Q03 | Excessive density | — |
-| Q04 | Alignment | — |
+| C03 | Square icon size | square icon size: 154×154 px |
+| C04 | Effects | opacity: 100% |
+| C04 | Effects | shadow or effect: none |
+| C05 | Stroke weight | stroke: 12 px (core) |
+| C06 | Color | color: #000000 |
+| C06 | Fill | fill: none |
+| C07 | Rounded caps | caps: rounded |
+| C08 | Rounded joints | joins: rounded |
+| C09 | Rounded 90° corners | 90° corners: rounded (6+ px) |
+| Q01 | Stroke weight jumps | stroke weight jumps: none |
+| Q02 | Black spots | black spots: minimal |
+| Q03 | Density | density: 8+ px between lines |
+| Q04 | Alignment | alignment: optical (shape-aware), within icon size bounds |
 | O01 | SVG size | size: max 3 KB |
-| NR01 | Orphaned file | — |
-| NR02 | Missing file | — |
-| NR03 | Naming mismatch | — |
+| NR01 | Orphaned file | naming: declared in appfilter.xml |
+| NR02 | Missing file | naming: file exists |
+| NR03 | Naming mismatch | naming: filename matches app |
