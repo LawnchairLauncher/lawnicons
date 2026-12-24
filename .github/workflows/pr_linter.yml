@@ -46,7 +46,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref || 'develop' }}
         run: |
-          if ! git fetch --no-tags --depth=1 origin "$BASE_REF"; then
+          if ! git fetch --no-tags origin "$BASE_REF"; then
             echo "::error::Failed to fetch origin/$BASE_REF"
             exit 1
           fi
@@ -61,7 +61,7 @@ jobs:
           fi
           echo "Base: $base_sha, merge-base: $merge_base, HEAD: $head_sha"
 
-          if ! diff_output=$(git diff --name-only --diff-filter=ACMR "${base_sha}...HEAD" -- svgs/); then
+          if ! diff_output=$(git diff --name-only --diff-filter=ACMR "${merge_base}...HEAD" -- svgs/); then
             echo "::error::Failed to diff SVGs against $base"
             exit 1
           fi
