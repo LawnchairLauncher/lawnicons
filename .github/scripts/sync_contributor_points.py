@@ -9,7 +9,7 @@ import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 LOGIN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])")
@@ -30,6 +30,7 @@ HEADER_KEYS = ("earned", "spent", "balance")
 SECTIONS = ("spends", "fulfilled", "awards")
 POINTS_PER_ICON = 5
 DEFAULT_REPO = "LawnchairLauncher/lawnicons"
+SYNC_LOOKBACK_DAYS = 180
 TEMPLATE_COMMENTS = {
     "spends": [
         "# Balance is recalculated automatically.",
@@ -353,17 +354,22 @@ def fetch_pulls_for_commit(repo: str, sha: str, token: str | None) -> list[dict]
     return pulls
 
 
+def parse_github_time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
 def fetch_merged_pulls(repo: str, token: str | None, since: str | None) -> list[dict]:
+    """Return merged PRs updated after `since`. When `since` is set, stop paging once
+    the page is entirely older than that cutoff (the endpoint is sorted by updated)."""
     pulls = []
     page = 1
     last_first = None
+    cutoff = parse_github_time(since) if since else None
     while True:
         path = (
             "/pulls?state=closed&sort=updated&direction=desc"
             f"&per_page=100&page={page}"
         )
-        if since:
-            path += f"&since={since}"
         batch = github_get(repo, path, token)
         if not isinstance(batch, list):
             raise ValueError("unexpected GitHub API response for pulls")
@@ -371,19 +377,26 @@ def fetch_merged_pulls(repo: str, token: str | None, since: str | None) -> list[
         first = batch[0].get("number") if batch else None
         if len(batch) < 100 or first == last_first:
             return pulls
+        if cutoff is not None:
+            oldest_updated = min(
+                (pull.get("updated_at") or pull.get("created_at") or "" for pull in batch),
+                default="",
+            )
+            if oldest_updated and parse_github_time(oldest_updated) < cutoff:
+                return pulls
         last_first = first
         page += 1
 
 
-def sync_cutoff(repo: str, max_award_pr: int | None, token: str | None) -> str | None:
-    """Only scan PRs merged after the last known award (with a safety margin)."""
-    if not max_award_pr:
-        return None
-    pull = fetch_pull(repo, max_award_pr, token)
-    merged_at = pull.get("merged_at")
-    if not merged_at:
-        return None
-    since = datetime.fromisoformat(merged_at.replace("Z", "+00:00")) - timedelta(days=7)
+def sync_cutoff(lookback_days: int) -> str:
+    """Only scan PRs merged in the recent lookback window.
+
+    Existing award records are never modified or removed; this only limits which
+    merged PRs are considered for adding new/missing awards.
+    """
+    if lookback_days < 0:
+        raise ValueError("lookback days must not be negative")
+    since = datetime.now(timezone.utc) - timedelta(days=lookback_days)
     return since.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -501,6 +514,15 @@ def main() -> int:
         "--repo", default=DEFAULT_REPO, help="GitHub repository for GitHub API lookups"
     )
     parser.add_argument(
+        "--lookback-days",
+        type=int,
+        default=SYNC_LOOKBACK_DAYS,
+        help=(
+            "when syncing, only credit PRs merged in the last N days "
+            f"(default: {SYNC_LOOKBACK_DAYS}, about 6 months); existing awards are kept"
+        ),
+    )
+    parser.add_argument(
         "--summary-file",
         type=Path,
         help="write a Markdown summary of point changes to this file",
@@ -532,9 +554,12 @@ def main() -> int:
     if args.sync:
         token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
         try:
-            since = sync_cutoff(args.repo, max(all_prs, default=None), token)
+            since = sync_cutoff(args.lookback_days)
             pulls = fetch_merged_pulls(args.repo, token, since)
+            cutoff = parse_github_time(since)
             for pull in sorted(pulls, key=lambda pull: pull["merged_at"]):
+                if parse_github_time(pull["merged_at"]) < cutoff:
+                    continue
                 credit_pull(contributors, all_prs, points_dir, pull, verbose=False)
             mark_fulfilled_requests(contributors, args.root)
         except (ValueError, OSError) as error:

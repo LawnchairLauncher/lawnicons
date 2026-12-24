@@ -54,33 +54,70 @@ jobs:
             const appfilterChanged = changedFiles.includes('app/assets/appfilter.xml');
             
             const { execFileSync } = require('child_process');
-            const baseSha = context.payload.pull_request.base.sha;            
+            const baseSha = context.payload.pull_request.base.sha;
+            const baseRepo = context.payload.pull_request.base.repo.full_name;
+            const headRepo = context.payload.pull_request.head.repo.full_name;
+            const headSha = context.payload.pull_request.head.sha;
             
             let addedEntries = [];
             let linkedEntries = [];
+            let appfilterAtBaseCache;
+            const getAppfilterAtBase = () => {
+              if (appfilterAtBaseCache === undefined) {
+                appfilterAtBaseCache = execFileSync(
+                  'git', ['show', `${baseSha}:app/assets/appfilter.xml`],
+                  { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+              }
+              return appfilterAtBaseCache;
+            };
             
             if (appfilterChanged) {
               const diff = execFileSync('git', ['diff', baseSha, '--', 'app/assets/appfilter.xml'], { encoding: 'utf8' });
               const lines = diff.split('\n');
               
               const addedLines = lines.filter(line => line.startsWith('+') && !line.startsWith('+++'));
-              
-              addedLines.forEach(line => {
+              const removedLines = lines.filter(line => line.startsWith('-') && !line.startsWith('---'));
+
+              const parseItemLine = (line) => {
                 const componentMatch = line.match(/component="ComponentInfo\{([^}]+)\}"/);
                 const drawableMatch = line.match(/drawable="([^"]+)"/);
                 const nameMatch = line.match(/name="([^"]+)"/);
-                
-                if (componentMatch && drawableMatch) {
-                  const package = componentMatch[1].split('/')[0];
-                  const drawable = drawableMatch[1];
-                  const name = nameMatch ? nameMatch[1] : package;
-                  
-                  const svgFile = `svgs/${drawable}.svg`;
-                  if (svgAdded.includes(svgFile)) {
-                    addedEntries.push({ name, package, drawable });
-                  } else {
-                    linkedEntries.push({ name, package, drawable });
-                  }
+                if (!componentMatch || !drawableMatch) return null;
+                return {
+                  component: componentMatch[1],
+                  package: componentMatch[1].split('/')[0],
+                  drawable: drawableMatch[1],
+                  name: nameMatch ? nameMatch[1] : componentMatch[1].split('/')[0]
+                };
+              };
+
+              const removedEntries = removedLines.map(parseItemLine).filter(Boolean);
+              const appfilterAtBase = getAppfilterAtBase();
+              
+              addedLines.forEach(line => {
+                const entry = parseItemLine(line);
+                if (!entry) return;
+
+                const { component, package, drawable, name } = entry;
+                const svgFile = `svgs/${drawable}.svg`;
+
+                // Skip metadata-only edits (same component+drawable existed before).
+                const isMetadataEdit = removedEntries.some(r => r.component === component && r.drawable === drawable);
+                if (isMetadataEdit) return;
+
+                const baseHasDrawable = appfilterAtBase.includes(`drawable="${drawable}"`);
+
+                if (svgAdded.includes(svgFile) && !baseHasDrawable) {
+                  addedEntries.push({ name, package, drawable });
+                } else if (baseHasDrawable && !svgAdded.includes(svgFile)) {
+                  // New mapping to an existing icon.
+                  linkedEntries.push({ name, package, drawable });
+                } else if (svgAdded.includes(svgFile)) {
+                  // SVG added in this PR and drawable already existed in base (rare) -> treat as added.
+                  addedEntries.push({ name, package, drawable });
+                } else {
+                  // Fallback: new mapping, but drawable wasn't in base and SVG wasn't added.
+                  linkedEntries.push({ name, package, drawable });
                 }
               });
             }
@@ -92,14 +129,11 @@ jobs:
                                      linkedEntries.some(e => e.drawable === drawable);
               
               if (!alreadyHandled) {
-                const appfilterAtBase = execFileSync(
-                  'git', ['show', `${baseSha}:app/assets/appfilter.xml`],
-                  { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
-                const baseHasDrawable = appfilterAtBase.includes(`drawable="${drawable}"`);
+                const baseHasDrawable = getAppfilterAtBase().includes(`drawable="${drawable}"`);
                 
                 if (!baseHasDrawable) {
                   const appfilterContent = require('fs').readFileSync('app/assets/appfilter.xml', 'utf8');
-                  const itemRegex = new RegExp(`<item[^>]*drawable="${drawable}"[^>]*/>`);
+                  const itemRegex = new RegExp(`<item[^>]*drawable="${drawable.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*/>`);
                   const itemMatch = appfilterContent.match(itemRegex);
                   
                   if (itemMatch) {
@@ -116,7 +150,7 @@ jobs:
                   }
                 }
               }
-            });        
+            });
 
             const updatedEntries = [];
             const allSvgChanges = [...svgAdded, ...svgModified];
@@ -128,7 +162,8 @@ jobs:
               
               if (!isAlreadyInAppfilter) {
                 const appfilterContent = require('fs').readFileSync('app/assets/appfilter.xml', 'utf8');
-                const itemRegex = new RegExp(`<item[^>]*drawable="${drawable}"[^>]*/>`, 'g');
+                const escapedDrawable = drawable.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const itemRegex = new RegExp(`<item[^>]*drawable="${escapedDrawable}"[^>]*/>`, 'g');
                 let itemMatch;
                 let bestMatch = null;
                 
@@ -181,9 +216,16 @@ jobs:
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map(entry => {
                   const imagesUrl = `https://www.google.com/search?udm=imgs&q=%22${encodeURIComponent(entry.package)}%22`;
+                  // Added/updated SVGs live in the PR head; linked SVGs already exist in the base repo.
+                  const svgFile = `svgs/${entry.drawable}.svg`;
+                  const isHeadSvg = svgAdded.includes(svgFile) || svgModified.includes(svgFile);
+                  const svgRepo = isHeadSvg ? headRepo : baseRepo;
+                  const svgRef = isHeadSvg ? headSha : baseSha;
+                  const svgUrl = `https://github.com/${svgRepo}/blob/${svgRef}/svgs/${encodeURIComponent(entry.drawable)}.svg`;
+                  const drawableLink = `[\`${entry.drawable}.svg\`](${svgUrl})`;
                   const line = showPackage
-                    ? `${entry.name} ([\`${entry.package}\`](${imagesUrl}) → \`${entry.drawable}.svg\`)`
-                    : `${entry.name} (\`${entry.drawable}.svg\`)`;
+                    ? `${entry.name} ([\`${entry.package}\`](${imagesUrl}) → ${drawableLink})`
+                    : `${entry.name} (${drawableLink})`;
                   
                   if (entry.count > 1) {
                     return `${entry.count} × ${line}`;

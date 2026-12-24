@@ -43,11 +43,12 @@ jobs:
       # Reconcile the full state on every run: create-pull-request rebuilds the
       # branch from the workspace diff, so incremental per-commit updates would
       # be wiped by the next run that has no changes of its own.
+      # Only scan the last ~6 months for new/missed awards; existing records stay intact.
       - name: Sync contributor points
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SUMMARY_FILE: ${{ runner.temp }}/contributor-points-body.md
-        run: python3 .github/scripts/sync_contributor_points.py --repo "$GITHUB_REPOSITORY" --sync --summary-file "$SUMMARY_FILE"
+        run: python3 .github/scripts/sync_contributor_points.py --repo "$GITHUB_REPOSITORY" --sync --lookback-days 180 --summary-file "$SUMMARY_FILE"
 
       - name: Validate
         run: python3 .github/scripts/sync_contributor_points.py --check
