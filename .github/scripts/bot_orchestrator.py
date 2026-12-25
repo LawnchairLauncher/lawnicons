@@ -126,25 +126,53 @@ def get_changed_svgs(base_ref: str) -> list[str]:
         for f in changed_files if f.endswith(".svg") and (DRAWABLES_DIR / Path(f).name).exists()
     ]
 
+def parse_appfilter_item(line: str) -> tuple[str, str] | None:
+    """Return (drawable, component/app ID) for an appfilter <item> line."""
+    drawable_match = DRAWABLE_RE.search(line)
+    component_match = COMPONENT_RE.search(line)
+    if not drawable_match or not component_match:
+        return None
+    return drawable_match.group(1), component_match.group(1)
+
+
 def parse_appfilter_additions(
     lines: list[str] | tuple[str, ...],
 ) -> tuple[list[str], list[str], list[tuple[str, str]]]:
-    """Return (drawables, app IDs, drawable/app-ID pairs) found on added appfilter.xml lines."""
+    """Return (drawables, app IDs, drawable/app-ID pairs) newly added in appfilter.xml.
+
+    Ignores changes that only reorder or remap an existing component entry, such as
+    moving the same line or changing the drawable/name for the same component.
+    """
+    added: list[tuple[str, str]] = []
+    removed: list[tuple[str, str]] = []
+    removed_components: dict[str, int] = {}
+
+    for line in lines:
+        if line.startswith('+++') or line.startswith('---'):
+            continue
+        if line.startswith('+'):
+            item = parse_appfilter_item(line)
+            if item:
+                added.append(item)
+        elif line.startswith('-'):
+            item = parse_appfilter_item(line)
+            if item:
+                removed.append(item)
+                component = item[1]
+                removed_components[component] = removed_components.get(component, 0) + 1
+
     drawables: list[str] = []
     app_ids: list[str] = []
     entries: list[tuple[str, str]] = []
-    for line in lines:
-        # Only look at added lines (+ prefix, not the +++ header)
-        if not line.startswith('+') or line.startswith('+++'):
+    for drawable, component in added:
+        # Same component was removed in this diff (reorder/remap/metadata edit) -> not a new link.
+        if removed_components.get(component, 0) > 0:
+            removed_components[component] -= 1
             continue
-        drawable_match = DRAWABLE_RE.search(line)
-        component_match = COMPONENT_RE.search(line)
-        if drawable_match:
-            drawables.append(drawable_match.group(1))
-        if component_match:
-            app_ids.append(component_match.group(1))
-        if drawable_match and component_match:
-            entries.append((drawable_match.group(1), component_match.group(1)))
+        drawables.append(drawable)
+        app_ids.append(component)
+        entries.append((drawable, component))
+
     return drawables, app_ids, entries
 
 

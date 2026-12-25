@@ -92,6 +92,13 @@ jobs:
               };
 
               const removedEntries = removedLines.map(parseItemLine).filter(Boolean);
+              const removedComponentCounts = new Map();
+              for (const removed of removedEntries) {
+                removedComponentCounts.set(
+                  removed.component,
+                  (removedComponentCounts.get(removed.component) || 0) + 1
+                );
+              }
               const appfilterAtBase = getAppfilterAtBase();
               
               addedLines.forEach(line => {
@@ -101,9 +108,13 @@ jobs:
                 const { component, package, drawable, name } = entry;
                 const svgFile = `svgs/${drawable}.svg`;
 
-                // Skip metadata-only edits (same component+drawable existed before).
-                const isMetadataEdit = removedEntries.some(r => r.component === component && r.drawable === drawable);
-                if (isMetadataEdit) return;
+                // Skip reorder/remap/metadata edits for an existing component entry.
+                // A real new link adds a component that did not exist before.
+                const removedCount = removedComponentCounts.get(component) || 0;
+                if (removedCount > 0) {
+                  removedComponentCounts.set(component, removedCount - 1);
+                  return;
+                }
 
                 const baseHasDrawable = appfilterAtBase.includes(`drawable="${drawable}"`);
 
