@@ -89,15 +89,9 @@ def configure_paths(data_repo_dir: str | None, script_repo_dir: str | None) -> N
     DRAWABLES_DIR = DATA_REPO_ROOT / "svgs/"
 
 
-def get_changed_svgs(base_ref: str) -> list[str]:
-    """
-    Finds SVG files changed in this PR compared to the target branch.
-    We use triple-dot here and in `get_added_appfilter_entries` to get only the changes
-    introduced by the PR branch relative to the common ancestor.
-    """
-    drawables_pathspec = DRAWABLES_DIR.relative_to(DATA_REPO_ROOT).as_posix()
-    cmd = ["git", "diff", "--name-only",
-           f"origin/{base_ref}...HEAD", "--", drawables_pathspec]
+def run_git_diff(base_ref: str, *extra_args: str) -> str:
+    """Run a triple-dot git diff against the base branch, failing loudly on git errors."""
+    cmd = ["git", "diff", f"origin/{base_ref}...HEAD", *extra_args]
     result = subprocess.run(
         cmd,
         capture_output=True,
@@ -108,32 +102,77 @@ def get_changed_svgs(base_ref: str) -> list[str]:
         cwd=DATA_REPO_ROOT,
     )
     if result.returncode != 0:
-        return []
-    changed_files = result.stdout.strip().splitlines()
+        details = (result.stderr or result.stdout).strip() or "no output"
+        message = f"git diff failed ({' '.join(cmd)}): {details}"
+        if os.getenv("GITHUB_ACTIONS"):
+            print(f"::error::{message}", file=sys.stderr)
+        raise RuntimeError(message)
+    return result.stdout
+
+
+def get_changed_svgs(base_ref: str) -> list[str]:
+    """
+    Finds SVG files changed in this PR compared to the target branch.
+    We use triple-dot here and in `get_added_appfilter_entries` to get only the changes
+    introduced by the PR branch relative to the common ancestor.
+    """
+    drawables_pathspec = DRAWABLES_DIR.relative_to(DATA_REPO_ROOT).as_posix()
+    diff_output = run_git_diff(
+        base_ref, "--name-only", "--diff-filter=ACMR", "--", drawables_pathspec
+    )
+    changed_files = diff_output.strip().splitlines()
     return [
         str(DRAWABLES_DIR / Path(f).name)
         for f in changed_files if f.endswith(".svg") and (DRAWABLES_DIR / Path(f).name).exists()
     ]
 
+def parse_appfilter_item(line: str) -> tuple[str, str] | None:
+    """Return (drawable, component/app ID) for an appfilter <item> line."""
+    drawable_match = DRAWABLE_RE.search(line)
+    component_match = COMPONENT_RE.search(line)
+    if not drawable_match or not component_match:
+        return None
+    return drawable_match.group(1), component_match.group(1)
+
+
 def parse_appfilter_additions(
     lines: list[str] | tuple[str, ...],
 ) -> tuple[list[str], list[str], list[tuple[str, str]]]:
-    """Return (drawables, app IDs, drawable/app-ID pairs) found on added appfilter.xml lines."""
+    """Return (drawables, app IDs, drawable/app-ID pairs) newly added in appfilter.xml.
+
+    Ignores changes that only reorder or remap an existing component entry, such as
+    moving the same line or changing the drawable/name for the same component.
+    """
+    added: list[tuple[str, str]] = []
+    removed: list[tuple[str, str]] = []
+    removed_components: dict[str, int] = {}
+
+    for line in lines:
+        if line.startswith('+++') or line.startswith('---'):
+            continue
+        if line.startswith('+'):
+            item = parse_appfilter_item(line)
+            if item:
+                added.append(item)
+        elif line.startswith('-'):
+            item = parse_appfilter_item(line)
+            if item:
+                removed.append(item)
+                component = item[1]
+                removed_components[component] = removed_components.get(component, 0) + 1
+
     drawables: list[str] = []
     app_ids: list[str] = []
     entries: list[tuple[str, str]] = []
-    for line in lines:
-        # Only look at added lines (+ prefix, not the +++ header)
-        if not line.startswith('+') or line.startswith('+++'):
+    for drawable, component in added:
+        # Same component was removed in this diff (reorder/remap/metadata edit) -> not a new link.
+        if removed_components.get(component, 0) > 0:
+            removed_components[component] -= 1
             continue
-        drawable_match = DRAWABLE_RE.search(line)
-        component_match = COMPONENT_RE.search(line)
-        if drawable_match:
-            drawables.append(drawable_match.group(1))
-        if component_match:
-            app_ids.append(component_match.group(1))
-        if drawable_match and component_match:
-            entries.append((drawable_match.group(1), component_match.group(1)))
+        drawables.append(drawable)
+        app_ids.append(component)
+        entries.append((drawable, component))
+
     return drawables, app_ids, entries
 
 
@@ -147,20 +186,8 @@ def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
 
 def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], list[tuple[str, str]]]:
     """Extract drawable names and app IDs added in appfilter.xml by this PR."""
-    cmd = ["git", "diff", f"origin/{base_ref}...HEAD", "--",
-           str(APPFILTER_PATH.as_posix())]
-    result = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-        cwd=DATA_REPO_ROOT,
-    )
-    if result.returncode != 0:
-        return [], [], []
-    return parse_appfilter_additions(result.stdout.splitlines())
+    diff_output = run_git_diff(base_ref, "--", str(APPFILTER_PATH.as_posix()))
+    return parse_appfilter_additions(diff_output.splitlines())
 
 def run_linter(script_path: Path, args: list[str], accepted_exit_codes: set[int] | None = None) -> str:
     """Runs a linter script and returns its stdout."""
@@ -481,20 +508,18 @@ def build_comment_body(
     lines.append("Thanks for your contribution!\n")
     if not file_messages and not duplicate_lines:
         lines.append("Please ensure Lawnicons builds correctly.\n")
-        lines.append(BOT_SIGNATURE)
-        return "\n".join(lines)
-
-    lines.append("Please fix all issues and ensure Lawnicons builds correctly.\n")
-
-    if not file_messages:
-        append_duplicates_section(lines, duplicate_lines)
-        lines.append(BOT_SIGNATURE)
-        return "\n".join(lines)
+    else:
+        lines.append("Please fix all issues and ensure Lawnicons builds correctly.\n")
 
     if has_svgs:
         lines.append("> [!TIP]")
         lines.append("> Aim to hold yourself to the highest quality standard. The review bot can't catch icons that fall apart, have lost recognizability without good reason, or have other significant quality issues. ")
         lines.append("")
+
+    if not file_messages:
+        append_duplicates_section(lines, duplicate_lines)
+        lines.append(BOT_SIGNATURE)
+        return "\n".join(lines)
 
     lines.append("## Bot-detected issues")
 
