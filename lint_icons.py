@@ -4032,6 +4032,26 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                         if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1, _owner1, _cid1o, center,
                                                       max_steps=120, min_fit=2.0, require_two_sided=True):
                             continue
+                        # Open/closed local zone where divergence starts at reported point:
+                        # corridor from reported point reaches a real 8x8 fit inside the
+                        # same local component. Guarded to avoid escaping into a large
+                        # background component (ISSUES gordon_now/hotlink/lovebox/mcon).
+                        _tb1o = False
+                        _maxd1o = 0
+                        _touches1o = False
+                        if _cid1o >= 0:
+                            _cells1o, _maxd1o, _tb1o = _comps1[_cid1o]
+                            _r1o = _get_raster(ctx)
+                            for _i1o in range(_Q03_W):
+                                for _j1o in (0, _Q03_W - 1):
+                                    if _owner1[_j1o * _Q03_W + _i1o] == _cid1o and not _r1o[_j1o * _Q03_W + _i1o]:
+                                        _touches1o = True
+                                    if _owner1[_i1o * _Q03_W + _j1o] == _cid1o and not _r1o[_i1o * _Q03_W + _j1o]:
+                                        _touches1o = True
+                        if (not _touches1o and not _tb1o and _maxd1o <= 40 and
+                                _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1, _owner1, _cid1o, center,
+                                                           max_steps=120, min_fit=2.0, require_two_sided=False)):
+                            continue
             else:
                 # Single-part at 12px but multi-part in wider context (or other pc20>=2 case).
                 # If the local channel from the reported point opens to a real 8x8 fit while
@@ -4041,6 +4061,18 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                     _cx1b = int(round(center[0] * _Q03_SCALE))
                     _cy1b = int(round(center[1] * _Q03_SCALE))
                     _cid1b = _owner1b[_cy1b * _Q03_W + _cx1b] if 0 <= _cx1b < _Q03_W and 0 <= _cy1b < _Q03_W else -1
+                    _tb1bo = False
+                    _maxd1bo = 0
+                    _touches1bo = False
+                    if _cid1b >= 0:
+                        _cells1bo, _maxd1bo, _tb1bo = _comps1b[_cid1b]
+                        _r1bo = _get_raster(ctx)
+                        for _i1bo in range(_Q03_W):
+                            for _j1bo in (0, _Q03_W - 1):
+                                if _owner1b[_j1bo * _Q03_W + _i1bo] == _cid1b and not _r1bo[_j1bo * _Q03_W + _i1bo]:
+                                    _touches1bo = True
+                                if _owner1b[_i1bo * _Q03_W + _j1bo] == _cid1b and not _r1bo[_i1bo * _Q03_W + _j1bo]:
+                                    _touches1bo = True
                     if math.isfinite(_geom20) and _geom20 < -1.0:
                         # Overlap-like wider geometry: only suppress when point already fits.
                         _c1b = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
@@ -4050,9 +4082,19 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                         if _fit8_1b >= 1.0:
                             continue
                         # Real narrow pocket despite overlap-like wider geometry.
+                        # But if it's a small/local open zone diverging from reported point,
+                        # same guarded plain-corridor fallback as pc1 case.
+                        if (status == Status.FAIL and not _touches1bo and not _tb1bo and _maxd1bo <= 40 and
+                                _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1b, _owner1b, _cid1b, center,
+                                                           max_steps=120, min_fit=2.0, require_two_sided=False)):
+                            continue
                     elif status == Status.FAIL:
                         if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1b, _owner1b, _cid1b, center,
                                                       max_steps=120, min_fit=2.0, require_two_sided=True):
+                            continue
+                        if (not _touches1bo and not _tb1bo and _maxd1bo <= 40 and
+                                _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1b, _owner1b, _cid1b, center,
+                                                           max_steps=120, min_fit=2.0, require_two_sided=False)):
                             continue
 
 
@@ -4166,6 +4208,25 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
         if part_count >= 2 and not _has_near_no_fit_zone():
             if _q03_closed_chord_has_fit(ctx.svg_doc, _get_raster(ctx),
                                          _zone_info()[3], center):
+                continue
+
+        # Two-sided bounded corridor from reported point reaches a real 8x8 fit:
+        # local proof the reported point is at divergence start (same channel opens).
+        # Applies even when component is big/touching border (corridor is bounded/local).
+        # corr2 itself is strong local evidence (walk stays two-sided then reaches fit),
+        # so do not require non-parallel_dense here.
+        if (status == Status.FAIL and part_count >= 2 and not _has_near_no_fit_zone() and
+                gap < 7.0 and tight_pairs <= 32):
+            _compsv, _ownerv, _badv, _distv = _zone_info()
+            _cxv = int(round(center[0] * _Q03_SCALE))
+            _cyv = int(round(center[1] * _Q03_SCALE))
+            _cidv = _ownerv[_cyv * _Q03_W + _cxv] if 0 <= _cxv < _Q03_W and 0 <= _cyv < _Q03_W else -1
+            _cv = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                   'xs': [_cxv], 'ys': [_cyv], 'd': gap / 2 * _Q03_SCALE,
+                   'px': _cxv, 'py': _cyv}
+            _fitv = _q03_best_fit_clearance(_get_raster(ctx), _distv, _cv, 8.0)
+            if _fitv < 2.0 and _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
+                                                          max_steps=120, min_fit=2.0, require_two_sided=True):
                 continue
 
         # Multi-part but ambiguous evidence: only a tiny pinch (<=2 near-min pairs)
@@ -4302,6 +4363,44 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
             if status == Status.REVIEW and geom_gap < 0.0 and math.isfinite(_geom20b) and _geom20b < -1.0:
                 if not _sustained_overlap and tight_pairs > 2:
                     continue
+
+        # Small local closed-like pocket: no near no-fit zone, but no 8x8-fit evidence
+        # in same component and no corridor-to-fit. User-marked borderline cases
+        # (drops/durak/rakuten-like): keep as REVIEW, not FAIL/NONE.
+        if status == Status.FAIL and not _has_near_no_fit_zone():
+            _compsr, _ownerr, _badr, _distr = _zone_info()
+            _cxr = int(round(center[0] * _Q03_SCALE))
+            _cyr = int(round(center[1] * _Q03_SCALE))
+            _cidr = _ownerr[_cyr * _Q03_W + _cxr] if 0 <= _cxr < _Q03_W and 0 <= _cyr < _Q03_W else -1
+            _tbr = False
+            _maxdr = 0
+            _touchr = False
+            _has_fit8_comp = False
+            if _cidr >= 0:
+                _cellsr, _maxdr, _tbr = _compsr[_cidr]
+                for _ir in range(_Q03_W):
+                    for _jr in (0, _Q03_W - 1):
+                        if _ownerr[_jr * _Q03_W + _ir] == _cidr and not _get_raster(ctx)[_jr * _Q03_W + _ir]:
+                            _touchr = True
+                        if _ownerr[_ir * _Q03_W + _jr] == _cidr and not _get_raster(ctx)[_ir * _Q03_W + _jr]:
+                            _touchr = True
+                for _ir in _cellsr:
+                    if _get_raster(ctx)[_ir]:
+                        continue
+                    _dr = _distr[_ir]
+                    if _dr < 8:
+                        continue
+                    _yyr = _ir // _Q03_W
+                    _xxr = _ir % _Q03_W
+                    _cr = {'x': float(_xxr), 'y': float(_yyr), 'xs': [_xxr], 'ys': [_yyr], 'd': float(_dr), 'px': _xxr, 'py': _yyr}
+                    if _q03_best_fit_clearance(_get_raster(ctx), _distr, _cr, 8.0) >= 2.0:
+                        _has_fit8_comp = True
+                        break
+            if (not _touchr and not _tbr and _maxdr <= 10 and not _has_fit8_comp and
+                    (_cidr < 0 or _cidr not in _badr) and
+                    not _q03_corridor_opens_to_fit(_get_raster(ctx), _distr, _ownerr, _cidr, center,
+                                                   max_steps=120, min_fit=2.0, require_two_sided=False)):
+                status = Status.REVIEW
 
         return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
                         {"gap": _fmt_size(gap),
