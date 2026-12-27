@@ -4983,14 +4983,14 @@ def _outcome_patterns(rule_def: RuleDefinition) -> List[re.Pattern]:
 def _rule_reported(result: CheckResult) -> bool:
     if not result.message:
         return False
-    if result.id in {"Q02", "Q04"}:
+    if result.id in {"Q02", "Q03", "Q04"}:
         return result.status in (Status.FAIL, Status.REVIEW)
     return result.status == Status.FAIL
 
 
 def _result_feedback(result: CheckResult) -> str:
     message = result.message or ""
-    if result.status == Status.REVIEW and result.id != "Q04":
+    if result.status == Status.REVIEW and result.id not in {"Q03", "Q04"}:
         return f"{message} (review)"
     return message
 

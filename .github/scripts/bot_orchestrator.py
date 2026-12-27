@@ -316,7 +316,7 @@ def collect_final_report(base_ref: str) -> tuple[
                             continue
                         if status == "FAIL":
                             advisory = False
-                        elif status == "REVIEW" and res.get("id") in ("Q02", "Q04"):
+                        elif status == "REVIEW" and res.get("id") in ("Q02", "Q03", "Q04"):
                             advisory = True
                         else:
                             # Other REVIEW findings stay in linter output only.
