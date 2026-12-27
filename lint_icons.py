@@ -2919,10 +2919,10 @@ def _q03_stage2_open(mask: bytearray, dist: list, c: dict, ink_info) -> bool:
         return False
     if plateau < 12 * _Q03_SCALE and span < 20 * _Q03_SCALE:
         return False
-    # Small-span but dense/deep pockets can still be real tight spots.
+    # Small-span but dense pockets can still be real tight spots.
     if span < 5 * _Q03_SCALE:
         return False
-    if span < 8 * _Q03_SCALE and plateau < 14 * _Q03_SCALE:
+    if span < 8 * _Q03_SCALE and (span >= 6 * _Q03_SCALE or plateau < 14 * _Q03_SCALE):
         return False
     if (plateau >= 40 * _Q03_SCALE and
             _q03_best_fit_clearance(mask, dist, c, 8.0) > 0):
@@ -3726,7 +3726,15 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
             cells, max_d, touches_border = comps[cid]
             if touches_border:
                 if 2 in _Q03_ENABLED_STAGES and _q03_stage2_open(mask, dist, c, ink_info):
-                    stage2_out.append((_q03_finding(c), cid))
+                    finding = _q03_finding(c)
+                    gap, center = finding
+                    geom_gap, part_count, tight_pairs = _q03_geom_clearance(svg, center)
+                    suppressible = (part_count >= 2 and math.isfinite(geom_gap) and
+                                    geom_gap >= _Q03_MIN_CLEAR - 0.02 and tight_pairs >= 8)
+                    if suppressible:
+                        stage2_out.append((finding, cid))
+                        continue
+                    return _q03_dedup([(finding, cid)])
             elif (3 in _Q03_ENABLED_STAGES and
                   _q03_stage3_enclosed(mask, dist, c, cells, max_d)):
                 return _q03_dedup([(_q03_finding(c), cid)])
@@ -3804,7 +3812,9 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                 if cid < 0 or cid in bad:
                     continue
                 cells, max_d, touches_border = comps[cid]
-                if touches_border or len(cells) <= 1500:
+                if touches_border:
+                    continue
+                if len(cells) <= 1500:
                     continue
                 if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
                         _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
@@ -3816,7 +3826,7 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                     if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
                 )
                 span = max(x1 - x0, y1 - y0)
-                if plateau < 12 * _Q03_SCALE or span < 8 * _Q03_SCALE:
+                if plateau < 10 * _Q03_SCALE or span < 8 * _Q03_SCALE:
                     continue
                 bf16 = _q03_best_fit_clearance(mask, dist, c, 8.0)
                 # Allow a borderline near-miss (bf16==1) only with strong
@@ -3826,11 +3836,15 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                 finding = _q03_finding(c)
                 gap, center = finding
                 geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, center)
+                axis_like = False
                 if bf16 > 0:
-                    # Allow a borderline near-miss (bf16==1) only with strong
-                    # geometric evidence of a real two-wall corridor (thunderbird-like).
-                    if not (part_count >= 2 and _tight_pairs >= 20 and plateau >= 40 and
-                            math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2):
+                    strong_near_miss = (part_count >= 2 and _tight_pairs >= 20 and plateau >= 40 and
+                                        math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2)
+                    axis_like = (part_count >= 2 and _tight_pairs >= 8 and
+                                 10 * _Q03_SCALE <= plateau < 12 * _Q03_SCALE and
+                                 math.isfinite(geom_gap) and 1.5 <= geom_gap < 7.0 and
+                                 bf16 == 1.0)
+                    if not strong_near_miss and not axis_like:
                         continue
                     # fall through to existing checks/reporting below
                 # Geometric sanity check: avoid raster-only artifacts where
@@ -3889,7 +3903,9 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                                     math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2 and
                                     plateau >= 40)
                     if not (opposite or parallel_run):
-                        continue
+                        if not (axis_like and best_pair is not None and
+                                _d >= 1.5 and _d <= 6.0):
+                            continue
                 out.append((finding, cid))
             if out:
                 return _q03_dedup(out)
@@ -4289,7 +4305,10 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
 
         if status == Status.FAIL and part_count >= 2 and tight_pairs <= 2:
             if not _has_near_no_fit_zone() and not _deep_dense_junction:
-                status = Status.REVIEW
+                # Positive local geometry with a real sub-7 gap is not a pure
+                # tangent/overlap pinch (meowdoku-like). Keep FAIL.
+                if not (math.isfinite(geom_gap) and geom_gap >= 2.0 and gap <= 6.5):
+                    status = Status.REVIEW
 
         # Multi-part overlap/tangent artifact: no confirmed no-fit 8x8 zone nearby
         # and geometry indicates overlap/tangent rather than a real white gap.
