@@ -92,6 +92,13 @@ jobs:
               };
 
               const removedEntries = removedLines.map(parseItemLine).filter(Boolean);
+              const removedComponentCounts = new Map();
+              for (const removed of removedEntries) {
+                removedComponentCounts.set(
+                  removed.component,
+                  (removedComponentCounts.get(removed.component) || 0) + 1
+                );
+              }
               const appfilterAtBase = getAppfilterAtBase();
               
               addedLines.forEach(line => {
@@ -100,23 +107,32 @@ jobs:
 
                 const { component, package, drawable, name } = entry;
                 const svgFile = `svgs/${drawable}.svg`;
+                const isSvgAdded = svgAdded.includes(svgFile);
+                const isSvgModified = svgModified.includes(svgFile);
 
-                // Skip metadata-only edits (same component+drawable existed before).
-                const isMetadataEdit = removedEntries.some(r => r.component === component && r.drawable === drawable);
-                if (isMetadataEdit) return;
+                // Skip reorder/remap/metadata edits for an existing component entry.
+                // A real new link adds a component that did not exist before.
+                const removedCount = removedComponentCounts.get(component) || 0;
+                if (removedCount > 0) {
+                  removedComponentCounts.set(component, removedCount - 1);
+                  return;
+                }
 
                 const baseHasDrawable = appfilterAtBase.includes(`drawable="${drawable}"`);
 
-                if (svgAdded.includes(svgFile) && !baseHasDrawable) {
+                if (isSvgAdded && !baseHasDrawable) {
                   addedEntries.push({ name, package, drawable });
-                } else if (baseHasDrawable && !svgAdded.includes(svgFile)) {
-                  // New mapping to an existing icon.
-                  linkedEntries.push({ name, package, drawable });
-                } else if (svgAdded.includes(svgFile)) {
+                } else if (isSvgAdded) {
                   // SVG added in this PR and drawable already existed in base (rare) -> treat as added.
                   addedEntries.push({ name, package, drawable });
+                } else if (isSvgModified) {
+                  // SVG was updated in this PR; a new/changed mapping for it should be reported as Updated.
+                  // Leave it for the SVG-changes pass below.
+                } else if (baseHasDrawable) {
+                  // New mapping to an existing icon (icon itself unchanged).
+                  linkedEntries.push({ name, package, drawable });
                 } else {
-                  // Fallback: new mapping, but drawable wasn't in base and SVG wasn't added.
+                  // Fallback: new mapping, but drawable wasn't in base and SVG wasn't added/modified.
                   linkedEntries.push({ name, package, drawable });
                 }
               });
@@ -245,15 +261,15 @@ jobs:
               iconDescription += '\n\n';
             }
 
-            if (linkedEntries.length > 0) {
-              iconDescription += '### Linked\n';
-              iconDescription += formatEntries(linkedEntries, true);
-              iconDescription += '\n\n';
-            }
-
             if (updatedEntries.length > 0) {
               iconDescription += '### Updated\n';
               iconDescription += formatEntries(updatedEntries, false);
+              iconDescription += '\n\n';
+            }
+
+            if (linkedEntries.length > 0) {
+              iconDescription += '### Linked\n';
+              iconDescription += formatEntries(linkedEntries, true);
               iconDescription += '\n\n';
             }
 

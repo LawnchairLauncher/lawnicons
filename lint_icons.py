@@ -2913,10 +2913,16 @@ def _q03_stage2_open(mask: bytearray, dist: list, c: dict, ink_info) -> bool:
         1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
         if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
     )
-    if plateau < 12 * _Q03_SCALE:
-        return False
     span = max(x1 - x0, y1 - y0)
-    if span < 8 * _Q03_SCALE:
+    # Long narrow channels can have a small plateau but are still real gaps.
+    if plateau < 8 * _Q03_SCALE:
+        return False
+    if plateau < 12 * _Q03_SCALE and span < 20 * _Q03_SCALE:
+        return False
+    # Small-span but dense pockets can still be real tight spots.
+    if span < 5 * _Q03_SCALE:
+        return False
+    if span < 8 * _Q03_SCALE and (span >= 6 * _Q03_SCALE or plateau < 14 * _Q03_SCALE):
         return False
     if (plateau >= 40 * _Q03_SCALE and
             _q03_best_fit_clearance(mask, dist, c, 8.0) > 0):
@@ -2926,8 +2932,13 @@ def _q03_stage2_open(mask: bytearray, dist: list, c: dict, ink_info) -> bool:
         return False
     ids, sizes, total_ink = ink_info()
     adjacent = _q03_adjacent_components(mask, ids, c)
-    if any(sizes[label] > 0.6 * total_ink for label in adjacent):
-        return False
+    dominant_adjacent = any(sizes[label] > 0.6 * total_ink for label in adjacent)
+    if dominant_adjacent:
+        # Small dense pocket with weak fit evidence can still be real even when
+        # one adjacent ink component dominates the local mask.
+        if not (span < 8 * _Q03_SCALE and plateau >= 14 * _Q03_SCALE and
+                len(adjacent) >= 2 and _q03_best_fit_clearance(mask, dist, c, 8.0) <= 1.0):
+            return False
     radii = [dist[y * _Q03_W + x] for x, y in zip(c['xs'], c['ys'])]
     if len(adjacent) == 1:
         if max(radii) - min(radii) > 1.0:
@@ -3175,13 +3186,18 @@ def _q03_geom_clearance(svg, center, window=12.0):
 
 def _q03_corridor_opens_to_fit(mask: bytearray, dist: list, owner: list,
                                cid: int, center, max_steps: int = 40,
-                               min_fit: float = 2.0) -> bool:
+                               min_fit: float = 2.0,
+                               require_two_sided: bool = False) -> bool:
     """True when the same-component white corridor from center reaches a real 8x8 fit.
 
     Local probe only: starts at the reported point and walks the connected
     same-component corridor, preferring higher distance-to-ink cells (opening
     direction). Bounded by max_steps; this is NOT a global "wide pass exists
     somewhere in the zone" check.
+
+    When require_two_sided is True, the narrow part of the path must stay
+    constrained by ink on both sides (same channel), preventing escapes into a
+    different wide part of the same component.
     """
     w = _Q03_W
     sx = int(round(center[0] * _Q03_SCALE))
@@ -3213,8 +3229,45 @@ def _q03_corridor_opens_to_fit(mask: bytearray, dist: list, owner: list,
             return False
         _, sx, sy = found
 
+    away = None
+    if require_two_sided:
+        dirs = []
+        for ang in range(0, 360, 10):
+            rad = math.radians(ang)
+            dxr, dyr = math.cos(rad), math.sin(rad)
+            hit_d = 20
+            for step in range(1, 21):
+                xi = int(round(sx + dxr * step))
+                yi = int(round(sy + dyr * step))
+                if not (0 <= xi < w and 0 <= yi < w):
+                    hit_d = step
+                    break
+                if mask[yi * w + xi]:
+                    hit_d = step
+                    break
+            dirs.append((hit_d, ang))
+        dirs.sort()
+        a1 = dirs[0][1]
+        a2 = None
+        for hit_d, ang in dirs[1:]:
+            diff = min((ang - a1) % 360, (a1 - ang) % 360)
+            if diff > 120:
+                a2 = ang
+                break
+        if a2 is None:
+            a2 = dirs[1][1]
+        v1 = (math.cos(math.radians(a1)), math.sin(math.radians(a1)))
+        v2 = (math.cos(math.radians(a2)), math.sin(math.radians(a2)))
+        av = (-(v1[0] + v2[0]), -(v1[1] + v2[1]))
+        an = math.hypot(*av)
+        if an == 0:
+            av = (-v1[1], v1[0])
+            an = 1.0
+        away = (av[0] / an, av[1] / an)
+
     seen = {(sx, sy)}
     q = [(-dist[sy * w + sx], 0, sx, sy)]
+    parent = {(sx, sy): None}
     while q:
         nd, steps, x, y = heapq.heappop(q)
         d = -nd
@@ -3222,7 +3275,59 @@ def _q03_corridor_opens_to_fit(mask: bytearray, dist: list, owner: list,
             c = {'x': float(x), 'y': float(y), 'xs': [x], 'ys': [y],
                  'd': float(d), 'px': x, 'py': y}
             if _q03_best_fit_clearance(mask, dist, c, 8.0) >= min_fit:
-                return True
+                if not require_two_sided:
+                    return True
+                path = []
+                cur = (x, y)
+                while cur is not None:
+                    path.append(cur)
+                    cur = parent[cur]
+                path.reverse()
+                ok = True
+                for i, (px, py) in enumerate(path):
+                    dd = dist[py * w + px]
+                    if dd >= _Q03_MIN_RADIUS_CELLS:
+                        break
+                    if i == 0:
+                        tvx, tvy = away
+                    else:
+                        tvx = px - path[i - 1][0]
+                        tvy = py - path[i - 1][1]
+                        tn = math.hypot(tvx, tvy)
+                        if tn == 0:
+                            continue
+                        tvx, tvy = tvx / tn, tvy / tn
+                    perp = (-tvy, tvx)
+                    side_ds = []
+                    for sgn in (1, -1):
+                        ang = math.degrees(math.atan2(perp[1] * sgn, perp[0] * sgn))
+                        rad = math.radians(ang)
+                        dxr, dyr = math.cos(rad), math.sin(rad)
+                        hit_d = 20
+                        hit = False
+                        for step_r in range(1, 21):
+                            xi = int(round(px + dxr * step_r))
+                            yi = int(round(py + dyr * step_r))
+                            if not (0 <= xi < w and 0 <= yi < w):
+                                hit_d = step_r
+                                hit = False
+                                break
+                            if mask[yi * w + xi]:
+                                hit_d = step_r
+                                hit = True
+                                break
+                        side_ds.append((hit_d, hit))
+                    limit = max(14, dd + 8)
+                    d1, h1 = side_ds[0]
+                    d2, h2 = side_ds[1]
+                    if (not h1 or d1 > limit) or (not h2 or d2 > limit):
+                        ok = False
+                        break
+                if ok:
+                    return True
+                # The nearest/first fit path wasn't the same two-sided channel.
+                # Don't keep searching alternate escapes from the same point.
+                return False
         if steps >= max_steps:
             continue
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1),
@@ -3237,6 +3342,7 @@ def _q03_corridor_opens_to_fit(mask: bytearray, dist: list, owner: list,
             if cid >= 0 and owner[ny * w + nx] != cid:
                 continue
             seen.add((nx, ny))
+            parent[(nx, ny)] = (x, y)
             nd2 = dist[ny * w + nx]
             heapq.heappush(q, (-nd2, steps + 1, nx, ny))
     return False
@@ -3612,6 +3718,7 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
             if out:
                 return _q03_dedup(out)
 
+        stage2_out = []
         for c in clusters:
             cid = owner[c['py'] * _Q03_W + c['px']]
             if cid < 0 or cid in bad:
@@ -3619,10 +3726,20 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
             cells, max_d, touches_border = comps[cid]
             if touches_border:
                 if 2 in _Q03_ENABLED_STAGES and _q03_stage2_open(mask, dist, c, ink_info):
-                    return _q03_dedup([(_q03_finding(c), cid)])
+                    finding = _q03_finding(c)
+                    gap, center = finding
+                    geom_gap, part_count, tight_pairs = _q03_geom_clearance(svg, center)
+                    suppressible = (part_count >= 2 and math.isfinite(geom_gap) and
+                                    geom_gap >= _Q03_MIN_CLEAR - 0.02 and tight_pairs >= 8)
+                    if suppressible:
+                        stage2_out.append((finding, cid))
+                        continue
+                    return _q03_dedup([(finding, cid)])
             elif (3 in _Q03_ENABLED_STAGES and
                   _q03_stage3_enclosed(mask, dist, c, cells, max_d)):
                 return _q03_dedup([(_q03_finding(c), cid)])
+        if stage2_out:
+            return _q03_dedup(stage2_out)
 
         # Stage 3b: medium enclosed zone with a no-fit pocket but with 8x8
         # clearance elsewhere in the same zone.  Keep only a sustained plateau
@@ -3695,7 +3812,9 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                 if cid < 0 or cid in bad:
                     continue
                 cells, max_d, touches_border = comps[cid]
-                if touches_border or len(cells) <= 1500:
+                if touches_border:
+                    continue
+                if len(cells) <= 1500:
                     continue
                 if (_q03_square_fits(mask, c['x'], c['y'], dist=dist)[0] or
                         _q03_square_fits(mask, c['px'], c['py'], dist=dist)[0]):
@@ -3707,7 +3826,7 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                     if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
                 )
                 span = max(x1 - x0, y1 - y0)
-                if plateau < 12 * _Q03_SCALE or span < 8 * _Q03_SCALE:
+                if plateau < 10 * _Q03_SCALE or span < 8 * _Q03_SCALE:
                     continue
                 bf16 = _q03_best_fit_clearance(mask, dist, c, 8.0)
                 # Allow a borderline near-miss (bf16==1) only with strong
@@ -3717,11 +3836,15 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                 finding = _q03_finding(c)
                 gap, center = finding
                 geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, center)
+                axis_like = False
                 if bf16 > 0:
-                    # Allow a borderline near-miss (bf16==1) only with strong
-                    # geometric evidence of a real two-wall corridor (thunderbird-like).
-                    if not (part_count >= 2 and _tight_pairs >= 20 and plateau >= 40 and
-                            math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2):
+                    strong_near_miss = (part_count >= 2 and _tight_pairs >= 20 and plateau >= 40 and
+                                        math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2)
+                    axis_like = (part_count >= 2 and _tight_pairs >= 8 and
+                                 10 * _Q03_SCALE <= plateau < 12 * _Q03_SCALE and
+                                 math.isfinite(geom_gap) and 1.5 <= geom_gap < 7.0 and
+                                 bf16 == 1.0)
+                    if not strong_near_miss and not axis_like:
                         continue
                     # fall through to existing checks/reporting below
                 # Geometric sanity check: avoid raster-only artifacts where
@@ -3780,7 +3903,9 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
                                     math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2 and
                                     plateau >= 40)
                     if not (opposite or parallel_run):
-                        continue
+                        if not (axis_like and best_pair is not None and
+                                _d >= 1.5 and _d <= 6.0):
+                            continue
                 out.append((finding, cid))
             if out:
                 return _q03_dedup(out)
@@ -3929,19 +4054,80 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                             # Opens clearly (wide same-component area) but 8x8 fit is
                             # borderline because of local shape; keep as REVIEW.
                             status = Status.REVIEW
-            elif math.isfinite(_geom20) and _geom20 < -1.0 and not _has_near_no_fit_zone():
-                # Single-part at 12px, but wider context shows clear overlap and no
-                # confirmed no-fit 8x8 zone: overlap artifact, not a white gap.
-                _comps1b, _owner1b, _bad1b, _dist1b = _zone_info()
-                _cx1b = int(round(center[0] * _Q03_SCALE))
-                _cy1b = int(round(center[1] * _Q03_SCALE))
-                _c1b = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
-                        'xs': [_cx1b], 'ys': [_cy1b], 'd': gap / 2 * _Q03_SCALE,
-                        'px': _cx1b, 'py': _cy1b}
-                _fit8_1b = _q03_best_fit_clearance(_get_raster(ctx), _dist1b, _c1b, 8.0)
-                if _fit8_1b >= 1.0:
-                    continue
-                # Real narrow pocket despite overlap-like wider geometry.
+                    # Reported point is at the start of divergence: the same local
+                    # white channel (constrained on both sides) opens to a real 8x8 fit.
+                    # Bounded/local to the reported point; not "wide pass somewhere".
+                    if status == Status.FAIL and not _has_near_no_fit_zone() and part_count < 2 and tight_pairs <= 24:
+                        _cid1o = _owner1[_cy1 * _Q03_W + _cx1] if 0 <= _cx1 < _Q03_W and 0 <= _cy1 < _Q03_W else -1
+                        if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1, _owner1, _cid1o, center,
+                                                      max_steps=120, min_fit=2.0, require_two_sided=True):
+                            continue
+                        # Open/closed local zone where divergence starts at reported point:
+                        # corridor from reported point reaches a real 8x8 fit inside the
+                        # same local component. Guarded to avoid escaping into a large
+                        # background component (ISSUES gordon_now/hotlink/lovebox/mcon).
+                        # Skip very tight gaps (<2px): those are real close pairs even if
+                        # the same component opens much later (meetup regression).
+                        _tb1o = False
+                        _maxd1o = 0
+                        _touches1o = False
+                        if _cid1o >= 0:
+                            _cells1o, _maxd1o, _tb1o = _comps1[_cid1o]
+                            _r1o = _get_raster(ctx)
+                            for _i1o in range(_Q03_W):
+                                for _j1o in (0, _Q03_W - 1):
+                                    if _owner1[_j1o * _Q03_W + _i1o] == _cid1o and not _r1o[_j1o * _Q03_W + _i1o]:
+                                        _touches1o = True
+                                    if _owner1[_i1o * _Q03_W + _j1o] == _cid1o and not _r1o[_i1o * _Q03_W + _j1o]:
+                                        _touches1o = True
+                        if (gap >= 2.0 and not _touches1o and not _tb1o and _maxd1o <= 40 and
+                                _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1, _owner1, _cid1o, center,
+                                                           max_steps=120, min_fit=2.0, require_two_sided=False)):
+                            continue
+            else:
+                # Single-part at 12px but multi-part in wider context (or other pc20>=2 case).
+                # If the local channel from the reported point opens to a real 8x8 fit while
+                # staying two-sided, it's a diverging-start false positive (reported at apex).
+                if not _has_near_no_fit_zone() and tight_pairs <= 24:
+                    _comps1b, _owner1b, _bad1b, _dist1b = _zone_info()
+                    _cx1b = int(round(center[0] * _Q03_SCALE))
+                    _cy1b = int(round(center[1] * _Q03_SCALE))
+                    _cid1b = _owner1b[_cy1b * _Q03_W + _cx1b] if 0 <= _cx1b < _Q03_W and 0 <= _cy1b < _Q03_W else -1
+                    _tb1bo = False
+                    _maxd1bo = 0
+                    _touches1bo = False
+                    if _cid1b >= 0:
+                        _cells1bo, _maxd1bo, _tb1bo = _comps1b[_cid1b]
+                        _r1bo = _get_raster(ctx)
+                        for _i1bo in range(_Q03_W):
+                            for _j1bo in (0, _Q03_W - 1):
+                                if _owner1b[_j1bo * _Q03_W + _i1bo] == _cid1b and not _r1bo[_j1bo * _Q03_W + _i1bo]:
+                                    _touches1bo = True
+                                if _owner1b[_i1bo * _Q03_W + _j1bo] == _cid1b and not _r1bo[_i1bo * _Q03_W + _j1bo]:
+                                    _touches1bo = True
+                    if math.isfinite(_geom20) and _geom20 < -1.0:
+                        # Overlap-like wider geometry: only suppress when point already fits.
+                        _c1b = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                                'xs': [_cx1b], 'ys': [_cy1b], 'd': gap / 2 * _Q03_SCALE,
+                                'px': _cx1b, 'py': _cy1b}
+                        _fit8_1b = _q03_best_fit_clearance(_get_raster(ctx), _dist1b, _c1b, 8.0)
+                        if _fit8_1b >= 1.0:
+                            continue
+                        # Real narrow pocket despite overlap-like wider geometry.
+                        # But if it's a small/local open zone diverging from reported point,
+                        # same guarded plain-corridor fallback as pc1 case.
+                        if (status == Status.FAIL and gap >= 2.0 and not _touches1bo and not _tb1bo and _maxd1bo <= 40 and
+                                _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1b, _owner1b, _cid1b, center,
+                                                           max_steps=120, min_fit=2.0, require_two_sided=False)):
+                            continue
+                    elif status == Status.FAIL:
+                        if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1b, _owner1b, _cid1b, center,
+                                                      max_steps=120, min_fit=2.0, require_two_sided=True):
+                            continue
+                        if (gap >= 2.0 and not _touches1bo and not _tb1bo and _maxd1bo <= 40 and
+                                _q03_corridor_opens_to_fit(_get_raster(ctx), _dist1b, _owner1b, _cid1b, center,
+                                                           max_steps=120, min_fit=2.0, require_two_sided=False)):
+                            continue
 
 
         # Case 2: open diverging lines / corner opening (multi-part).
@@ -3951,7 +4137,20 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
         if part_count >= 2 and not _has_near_no_fit_zone():
             _parallel_dense = (math.isfinite(geom_gap) and geom_gap >= 0 and
                                abs(geom_gap - gap) <= 2.0 and tight_pairs >= 20)
-            if not _parallel_dense and gap < 7.0 and tight_pairs <= 24 and (not math.isfinite(geom_gap) or geom_gap < 2.0):
+            _case2_geom_ok = (not math.isfinite(geom_gap) or geom_gap < 2.0)
+            if not _case2_geom_ok and not _parallel_dense and gap < 7.0 and tight_pairs <= 24 and math.isfinite(geom_gap) and geom_gap < 4.0:
+                _g20c, _pc20c, _tp20c = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+                # Narrow extension: slightly-positive 12px geom but 20px already opens/crosses,
+                # and the same local channel is two-sided to a real 8x8 fit.
+                if math.isfinite(_g20c) and _g20c < 2.0:
+                    _comps2c, _owner2c, _bad2c, _dist2c = _zone_info()
+                    _cx2c = int(round(center[0] * _Q03_SCALE))
+                    _cy2c = int(round(center[1] * _Q03_SCALE))
+                    _cid2c = _owner2c[_cy2c * _Q03_W + _cx2c] if 0 <= _cx2c < _Q03_W and 0 <= _cy2c < _Q03_W else -1
+                    if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist2c, _owner2c, _cid2c, center,
+                                                  max_steps=120, min_fit=2.0, require_two_sided=True):
+                        _case2_geom_ok = True
+            if not _parallel_dense and gap < 7.0 and tight_pairs <= 24 and _case2_geom_ok:
                 _comps2, _owner2, _bad2, _dist2 = _zone_info()
                 _cx = int(round(center[0] * _Q03_SCALE))
                 _cy = int(round(center[1] * _Q03_SCALE))
@@ -3969,6 +4168,13 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                 # by clearance grid). Keep dense border-touching layouts conservative.
                 if _fit8 >= 1.0 and not _big_tb2:
                     continue
+                # Start-of-divergence at reported point: 8x8 doesn't fit exactly here,
+                # but the same local two-sided channel opens to a real 8x8 fit nearby.
+                # Bounded/local corridor from reported point; no global wide-pass rule.
+                if _fit8 < 2.0 and not _big_tb2:
+                    if _q03_corridor_opens_to_fit(_get_raster(ctx), _dist2, _owner2, _cid2, center,
+                                                  max_steps=120, min_fit=2.0, require_two_sided=True):
+                        continue
                 # Diverging corner/apex: the reported point can sit near the start of
                 # divergence while the same white zone quickly becomes wide enough.
                 # Look a bit around the point in the same component for a real 8x8 fit.
@@ -4036,6 +4242,55 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                                          _zone_info()[3], center):
                 continue
 
+        # Two-sided bounded corridor from reported point reaches a real 8x8 fit:
+        # local proof the reported point is at divergence start (same channel opens).
+        # Applies even when component is big/touching border (corridor is bounded/local).
+        # corr2 itself is strong local evidence (walk stays two-sided then reaches fit),
+        # so do not require non-parallel_dense here.
+        if (status == Status.FAIL and part_count >= 2 and not _has_near_no_fit_zone() and
+                gap < 7.0 and tight_pairs <= 52):
+            _compsv, _ownerv, _badv, _distv = _zone_info()
+            _cxv = int(round(center[0] * _Q03_SCALE))
+            _cyv = int(round(center[1] * _Q03_SCALE))
+            _cidv = _ownerv[_cyv * _Q03_W + _cxv] if 0 <= _cxv < _Q03_W and 0 <= _cyv < _Q03_W else -1
+            _cv = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                   'xs': [_cxv], 'ys': [_cyv], 'd': gap / 2 * _Q03_SCALE,
+                   'px': _cxv, 'py': _cyv}
+            _fitv = _q03_best_fit_clearance(_get_raster(ctx), _distv, _cv, 8.0)
+            if _fitv < 2.0 and _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
+                                                          max_steps=120, min_fit=2.0, require_two_sided=True):
+                continue
+            # If two-sided proof fails but plain corridor reaches fit quickly and
+            # geometry clearly opens, treat as divergence-start (local) not a tight pocket.
+            # Guarded: no near no-fit, small/medium gap, opening geometry, short path.
+            _geom20v, _pc20v, _tp20v = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+            if (_fitv < 2.0 and gap >= 2.0 and gap <= 5.5 and tight_pairs <= 32 and
+                    math.isfinite(geom_gap) and geom_gap >= 1.0 and
+                    (not math.isfinite(_geom20v) or _geom20v <= geom_gap + 1.0)):
+                _tbv = False
+                _maxdv = 0
+                _touchv = False
+                if _cidv >= 0:
+                    _cellsv, _maxdv, _tbv = _compsv[_cidv]
+                    _rv = _get_raster(ctx)
+                    for _iv in range(_Q03_W):
+                        for _jv in (0, _Q03_W - 1):
+                            if _ownerv[_jv * _Q03_W + _iv] == _cidv and not _rv[_jv * _Q03_W + _iv]:
+                                _touchv = True
+                            if _ownerv[_iv * _Q03_W + _jv] == _cidv and not _rv[_iv * _Q03_W + _jv]:
+                                _touchv = True
+                _corrP_v = _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
+                                                      max_steps=80, min_fit=2.0, require_two_sided=False)
+                if _corrP_v and not _tbv and not _touchv and _maxdv <= 80:
+                    continue
+                # Border-touching/tb big component: only when corridor opens very quickly
+                # (local divergence start), not a far-away background escape.
+                if _corrP_v and (_tbv or _touchv) and _maxdv <= 140 and gap >= 3.0 and gap <= 5.5:
+                    # For larger/touching components require opening geometry but still short path.
+                    if _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
+                                                  max_steps=80, min_fit=2.0, require_two_sided=False):
+                        continue
+
         # Multi-part but ambiguous evidence: only a tiny pinch (<=2 near-min pairs)
         # and no confirmed no-fit 8x8 zone nearby. Keep as REVIEW.
         # Deep multi-part overlap with a sustained tight cluster in the 20px
@@ -4050,7 +4305,10 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
 
         if status == Status.FAIL and part_count >= 2 and tight_pairs <= 2:
             if not _has_near_no_fit_zone() and not _deep_dense_junction:
-                status = Status.REVIEW
+                # Positive local geometry with a real sub-7 gap is not a pure
+                # tangent/overlap pinch (meowdoku-like). Keep FAIL.
+                if not (math.isfinite(geom_gap) and geom_gap >= 2.0 and gap <= 6.5):
+                    status = Status.REVIEW
 
         # Multi-part overlap/tangent artifact: no confirmed no-fit 8x8 zone nearby
         # and geometry indicates overlap/tangent rather than a real white gap.
@@ -4115,7 +4373,8 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                     math.isfinite(_geom20b) and _geom20b < -3.5 and
                     math.isfinite(_geom30b) and _geom30b < -9.0 and
                     (geom_gap - _geom20b) > 2.0 and
-                    _touches_border_o and _wide_ratio_o >= 0.75):
+                    _touches_border_o and _wide_ratio_o >= 0.75 and
+                    not (tight_pairs >= 50 and geom_gap >= 2.0 and gap >= 6.5)):
                 _comps_o, _owner_o, _bad_o, _dist_o = _zone_info()
                 _cx_o = int(round(center[0] * _Q03_SCALE))
                 _cy_o = int(round(center[1] * _Q03_SCALE))
@@ -4171,14 +4430,49 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                 if not _sustained_overlap and tight_pairs > 2:
                     continue
 
+        # Small local closed-like pocket: no near no-fit zone, but no 8x8-fit evidence
+        # in same component and no corridor-to-fit. User-marked borderline cases
+        # (drops/durak/rakuten-like): keep as REVIEW, not FAIL/NONE.
+        if status == Status.FAIL and not _has_near_no_fit_zone():
+            _compsr, _ownerr, _badr, _distr = _zone_info()
+            _cxr = int(round(center[0] * _Q03_SCALE))
+            _cyr = int(round(center[1] * _Q03_SCALE))
+            _cidr = _ownerr[_cyr * _Q03_W + _cxr] if 0 <= _cxr < _Q03_W and 0 <= _cyr < _Q03_W else -1
+            _tbr = False
+            _maxdr = 0
+            _touchr = False
+            _has_fit8_comp = False
+            if _cidr >= 0:
+                _cellsr, _maxdr, _tbr = _compsr[_cidr]
+                for _ir in range(_Q03_W):
+                    for _jr in (0, _Q03_W - 1):
+                        if _ownerr[_jr * _Q03_W + _ir] == _cidr and not _get_raster(ctx)[_jr * _Q03_W + _ir]:
+                            _touchr = True
+                        if _ownerr[_ir * _Q03_W + _jr] == _cidr and not _get_raster(ctx)[_ir * _Q03_W + _jr]:
+                            _touchr = True
+                for _ir in _cellsr:
+                    if _get_raster(ctx)[_ir]:
+                        continue
+                    _dr = _distr[_ir]
+                    if _dr < 8:
+                        continue
+                    _yyr = _ir // _Q03_W
+                    _xxr = _ir % _Q03_W
+                    _cr = {'x': float(_xxr), 'y': float(_yyr), 'xs': [_xxr], 'ys': [_yyr], 'd': float(_dr), 'px': _xxr, 'py': _yyr}
+                    if _q03_best_fit_clearance(_get_raster(ctx), _distr, _cr, 8.0) >= 2.0:
+                        _has_fit8_comp = True
+                        break
+            if (not _touchr and not _tbr and _maxdr <= 10 and not _has_fit8_comp and
+                    (_cidr < 0 or _cidr not in _badr) and
+                    not _q03_corridor_opens_to_fit(_get_raster(ctx), _distr, _ownerr, _cidr, center,
+                                                   max_steps=120, min_fit=2.0, require_two_sided=False)):
+                status = Status.REVIEW
+
         return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
                         {"gap": _fmt_size(gap),
                          "x": _fmt_size(center[0]),
                          "y": _fmt_size(center[1])},
                         status)]
-
-    return []
-
 
 # --- Q04: visual alignment (shape-aware) ---
 _Q04_CENTER = 96.0
@@ -4708,14 +5002,14 @@ def _outcome_patterns(rule_def: RuleDefinition) -> List[re.Pattern]:
 def _rule_reported(result: CheckResult) -> bool:
     if not result.message:
         return False
-    if result.id in {"Q02", "Q04"}:
+    if result.id in {"Q02", "Q03", "Q04"}:
         return result.status in (Status.FAIL, Status.REVIEW)
     return result.status == Status.FAIL
 
 
 def _result_feedback(result: CheckResult) -> str:
     message = result.message or ""
-    if result.status == Status.REVIEW and result.id != "Q04":
+    if result.status == Status.REVIEW and result.id not in {"Q03", "Q04"}:
         return f"{message} (review)"
     return message
 
