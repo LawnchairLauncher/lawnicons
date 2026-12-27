@@ -9,6 +9,7 @@ import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 LOGIN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])")
@@ -29,6 +30,7 @@ HEADER_KEYS = ("earned", "spent", "balance")
 SECTIONS = ("spends", "fulfilled", "awards")
 POINTS_PER_ICON = 5
 DEFAULT_REPO = "LawnchairLauncher/lawnicons"
+SYNC_LOOKBACK_DAYS = 180
 TEMPLATE_COMMENTS = {
     "spends": [
         "# Balance is recalculated automatically.",
@@ -352,6 +354,63 @@ def fetch_pulls_for_commit(repo: str, sha: str, token: str | None) -> list[dict]
     return pulls
 
 
+def parse_github_time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def fetch_merged_pulls(repo: str, token: str | None, since: str | None) -> list[dict]:
+    """Return merged PRs updated after `since`. When `since` is set, stop paging once
+    the page is entirely older than that cutoff (the endpoint is sorted by updated)."""
+    pulls = []
+    page = 1
+    last_first = None
+    cutoff = parse_github_time(since) if since else None
+    while True:
+        path = (
+            "/pulls?state=closed&sort=updated&direction=desc"
+            f"&per_page=100&page={page}"
+        )
+        batch = github_get(repo, path, token)
+        if not isinstance(batch, list):
+            raise ValueError("unexpected GitHub API response for pulls")
+        pulls.extend(pull for pull in batch if pull.get("merged_at"))
+        first = batch[0].get("number") if batch else None
+        if len(batch) < 100 or first == last_first:
+            return pulls
+        if cutoff is not None:
+            oldest_updated = min(
+                (pull.get("updated_at") or pull.get("created_at") or "" for pull in batch),
+                default="",
+            )
+            if oldest_updated and parse_github_time(oldest_updated) < cutoff:
+                return pulls
+        last_first = first
+        page += 1
+
+
+def sync_cutoff(lookback_days: int) -> str:
+    """Only scan PRs merged in the recent lookback window.
+
+    Existing award records are never modified or removed; this only limits which
+    merged PRs are considered for adding new/missing awards.
+    """
+    if lookback_days < 0:
+        raise ValueError("lookback days must not be negative")
+    since = datetime.now(timezone.utc) - timedelta(days=lookback_days)
+    return since.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def mark_fulfilled_requests(contributors: list[ContributorFile], root: Path) -> None:
+    supported = appfilter_app_ids(root / "app/assets/appfilter.xml")
+    for contributor in contributors:
+        moved = [spend for spend in contributor.spends if spend.app_id in supported]
+        if moved:
+            contributor.spends = [
+                spend for spend in contributor.spends if spend.app_id not in supported
+            ]
+            contributor.fulfilled.extend(moved)
+
+
 def merged_pull_for_commit(pulls: list[dict]) -> dict | None:
     merged = [
         pull
@@ -368,14 +427,17 @@ def credit_pull(
     all_prs: dict[int, str],
     points_dir: Path,
     pull: dict,
+    verbose: bool = True,
 ) -> None:
     number = pull["number"]
     award_info = parse_pr_title(pull.get("title") or "")
     if award_info is None:
-        print(f"PR #{number}: no counted icons/updates in title, skipping award")
+        if verbose:
+            print(f"PR #{number}: no counted icons/updates in title, skipping award")
         return
     if number in all_prs:
-        print(f"PR #{number}: already credited to {all_prs[number]}, skipping award")
+        if verbose:
+            print(f"PR #{number}: already credited to {all_prs[number]}, skipping award")
         return
 
     points, count, noun = award_info
@@ -429,6 +491,11 @@ def main() -> int:
     )
     source = parser.add_mutually_exclusive_group()
     source.add_argument(
+        "--sync",
+        action="store_true",
+        help="credit all merged PRs not yet recorded and mark fulfilled requests",
+    )
+    source.add_argument(
         "--pr",
         type=int,
         help="credit a merged PR from the GitHub API and write its award to the author's file",
@@ -443,7 +510,18 @@ def main() -> int:
         action="store_true",
         help="move spends whose app ID is now in appfilter.xml to the fulfilled section",
     )
-    parser.add_argument("--repo", default=DEFAULT_REPO, help="GitHub repository for --pr/--commit")
+    parser.add_argument(
+        "--repo", default=DEFAULT_REPO, help="GitHub repository for GitHub API lookups"
+    )
+    parser.add_argument(
+        "--lookback-days",
+        type=int,
+        default=SYNC_LOOKBACK_DAYS,
+        help=(
+            "when syncing, only credit PRs merged in the last N days "
+            f"(default: {SYNC_LOOKBACK_DAYS}, about 6 months); existing awards are kept"
+        ),
+    )
     parser.add_argument(
         "--summary-file",
         type=Path,
@@ -464,14 +542,29 @@ def main() -> int:
                 errors.append(f"duplicate PR award #{award.pr} across contributor files")
             all_prs[award.pr] = contributor.login
 
-    if args.check and (args.pr is not None or args.commit or args.mark_fulfilled):
-        errors.append("--check cannot be combined with --pr, --commit or --mark-fulfilled")
+    if args.check and (args.sync or args.pr is not None or args.commit or args.mark_fulfilled):
+        errors.append(
+            "--check cannot be combined with --sync, --pr, --commit or --mark-fulfilled"
+        )
     if errors:
         for error in errors:
             print(f"error: {error}", file=sys.stderr)
         return 1
 
-    if args.pr is not None or args.commit:
+    if args.sync:
+        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+        try:
+            since = sync_cutoff(args.lookback_days)
+            pulls = fetch_merged_pulls(args.repo, token, since)
+            cutoff = parse_github_time(since)
+            for pull in sorted(pulls, key=lambda pull: pull["merged_at"]):
+                if parse_github_time(pull["merged_at"]) < cutoff:
+                    continue
+                credit_pull(contributors, all_prs, points_dir, pull, verbose=False)
+            mark_fulfilled_requests(contributors, args.root)
+        except (ValueError, OSError) as error:
+            errors.append(str(error))
+    elif args.pr is not None or args.commit:
         token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
         try:
             pull = None
@@ -489,17 +582,9 @@ def main() -> int:
             errors.append(str(error))
     elif args.mark_fulfilled:
         try:
-            supported = appfilter_app_ids(args.root / "app/assets/appfilter.xml")
+            mark_fulfilled_requests(contributors, args.root)
         except OSError as error:
             errors.append(str(error))
-        else:
-            for contributor in contributors:
-                moved = [spend for spend in contributor.spends if spend.app_id in supported]
-                if moved:
-                    contributor.spends = [
-                        spend for spend in contributor.spends if spend.app_id not in supported
-                    ]
-                    contributor.fulfilled.extend(moved)
 
     for contributor in contributors:
         validate_contributor(contributor, args.check, errors)
