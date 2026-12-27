@@ -261,15 +261,15 @@ jobs:
               iconDescription += '\n\n';
             }
 
-            if (linkedEntries.length > 0) {
-              iconDescription += '### Linked\n';
-              iconDescription += formatEntries(linkedEntries, true);
-              iconDescription += '\n\n';
-            }
-
             if (updatedEntries.length > 0) {
               iconDescription += '### Updated\n';
               iconDescription += formatEntries(updatedEntries, false);
+              iconDescription += '\n\n';
+            }
+
+            if (linkedEntries.length > 0) {
+              iconDescription += '### Linked\n';
+              iconDescription += formatEntries(linkedEntries, true);
               iconDescription += '\n\n';
             }
 
