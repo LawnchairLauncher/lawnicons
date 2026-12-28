@@ -17,7 +17,7 @@
     <!-- Accessibility label for the clear search button -->
     <string name="clear">Очистити</string>
     <!-- Text shown when there are no search results, with %s as the search query -->
-    <string name="no_items_found">%s не знайдено</string>
+    <string name="no_items_found">Не знайдено %s</string>
     <!-- Toolbar actions -->
     <!-- New icons button, with %1$s as the version name -->
     <string name="new_icons_in_version">Нові значки у версії %1$s</string>
@@ -106,11 +106,44 @@
     <!-- Toast shown when there is an error creating a zip file -->
     <string name="toast_file_zip_error">Не вдалося створити файл запиту</string>
     <!-- Toast shown when no app is found to handle an action -->
-    <string name="toast_no_app_available">Немає застосунка для виконання цієї дії</string>
+    <string name="toast_no_app_available">Немає застосунку для виконання цієї дії</string>
     <!-- Toast message shown when text is copied to the clipboard -->
     <string name="copied_text">Скопійований текст</string>
     <!-- New icons screen -->
     <!-- Label for the new icons section, with %1$s as the count of new icons -->
     <string name="new_icons">Нові значки (%1$s)</string>
     <string name="action_menu_overflow_description">Більше Опцій</string>
+    <!-- Bug report -->
+    <!-- Title shown for the bug report -->
+    <string name="bug_report">Звіт про помилку Lawnicons</string>
+    <!-- Notification title shown when %1$s crashes -->
+    <string name="crash_report_notif_title">%1$s завершив роботу</string>
+    <!-- Action to upload a crash log -->
+    <string name="action_upload">Завантажити журнал збоїв</string>
+    <!-- Action to copy text -->
+    <string name="action_copy">Копіювати</string>
+    <!-- Action to copy a link -->
+    <string name="action_copy_link">Скопіювати посилання</string>
+    <!-- Message shown when uploading fails -->
+    <string name="action_upload_error">Помилка завантаження</string>
+    <!-- Status shown while a bug report is being uploaded -->
+    <string name="dogbin_uploading">Завантаження…</string>
+    <!-- Name of the notification channel for bug reports -->
+    <string name="bugreport_channel_name">Звіти про помилки</string>
+    <!-- Name of the notification channel for upload status updates -->
+    <string name="status_channel_name">Статус завантаження</string>
+    <!-- Summary of a group of bug report notifications, with %d as the number of reports -->
+    <string name="bugreport_group_summary">%d нових звітів</string>
+    <!-- Summary shown for a group of multiple bug report notifications -->
+    <string name="bugreport_group_summary_multiple">Кілька нових звітів</string>
+    <!-- Label for the notification permission prompt -->
+    <string name="notification_permission_label">Потрібен дозвіл на сповіщення</string>
+    <!-- Explanation of why the app needs notification permission -->
+    <string name="notification_permission_desc">Щоб сповістити вас, коли %1$s стикається з
+проблемою, %1$s потрібен дозвіл на надсилання
+сповіщень</string>
+    <!-- Button to grant notification permission -->
+    <string name="notification_permission_grant">Дозволити</string>
+    <!-- Button to dismiss the notification permission prompt -->
+    <string name="notification_permission_dismiss">Не зараз</string>
 </resources>
