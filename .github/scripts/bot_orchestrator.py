@@ -189,6 +189,26 @@ def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], li
     diff_output = run_git_diff(base_ref, "--", str(APPFILTER_PATH.as_posix()))
     return parse_appfilter_additions(diff_output.splitlines())
 
+
+def get_added_or_removed_svg_names(base_ref: str) -> list[str]:
+    """
+    Returns the drawable names (file stems) of SVGs added to or deleted from the
+    drawables directory by this PR.
+
+    The name checker is otherwise driven only by `appfilter.xml` additions, so a PR
+    that adds an SVG without linking it (or deletes one that is still linked) would
+    never be checked. Renames are reported as a delete plus an add.
+    """
+    drawables_pathspec = DRAWABLES_DIR.relative_to(DATA_REPO_ROOT).as_posix()
+    diff_output = run_git_diff(
+        base_ref, "--name-only", "--no-renames", "--diff-filter=AD", "--", drawables_pathspec
+    )
+    return [
+        Path(f).stem
+        for f in diff_output.strip().splitlines() if f.endswith(".svg")
+    ]
+
+
 def run_linter(script_path: Path, args: list[str], accepted_exit_codes: set[int] | None = None) -> str:
     """Runs a linter script and returns its stdout."""
     if accepted_exit_codes is None:
@@ -341,6 +361,11 @@ def collect_final_report(base_ref: str) -> tuple[
         for drawable, app_id in changed_entries
         if drawable.casefold() not in changed_svg_drawables
     }
+    # Also check SVGs that were added or deleted without a matching appfilter.xml
+    # change, so unlinked icons are reported instead of silently skipped.
+    changed_drawables = list(dict.fromkeys(
+        changed_drawables + get_added_or_removed_svg_names(base_ref)
+    ))
     name_checker_args = [
         "--appfilter", str(APPFILTER_PATH),
         "--drawables-dir", str(DRAWABLES_DIR),
