@@ -3954,7 +3954,7 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
 
         # Borderline measurements (close to the 8 px limit) are sensitive to raster
         # precision. Keep visible, but mark as REVIEW instead of FAIL.
-        status = Status.REVIEW if gap >= 7.0 else Status.FAIL
+        status = Status.FAIL if gap <= 7.0 else Status.REVIEW
 
         def _zone_info():
             nonlocal zone_info
@@ -4414,12 +4414,28 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                 # Catches overlaid/curved shapes that raster misreads as narrow pocket
                 # while preserving true dense parallel strokes (geom ~= gap).
                 if 0.0 <= geom_gap < 4.5 and geom_gap < gap - 1.0 and tight_pairs >= 5:
+                    # Borderline 7.0 px pockets with strong overlap in both wider
+                    # windows and sustained tight geometry stay visible as REVIEW;
+                    # weaker 7.0 px candidates are still dropped as raster artifacts.
+                    _strong7 = (tight_pairs >= 20 and
+                                math.isfinite(_geom20b) and _geom20b < -5.0 and
+                                math.isfinite(_geom30b) and _geom30b < -5.0)
                     if math.isfinite(_geom20b) and _geom20b < -2.0:
-                        if not (gap <= 6.5):
+                        if gap > 7.0:
                             continue
+                        if gap > 6.5:
+                            if _strong7:
+                                status = Status.REVIEW
+                            else:
+                                continue
                     if math.isfinite(_geom30b) and _geom30b < -1.0:
-                        if not (gap <= 6.5):
+                        if gap > 7.0:
                             continue
+                        if gap > 6.5:
+                            if _strong7:
+                                status = Status.REVIEW
+                            else:
+                                continue
                     if math.isfinite(_geom20b) and _geom20b < 0.0 or (math.isfinite(_geom30b) and _geom30b < 0.0):
                         if gap > 6.5:
                             status = Status.REVIEW
