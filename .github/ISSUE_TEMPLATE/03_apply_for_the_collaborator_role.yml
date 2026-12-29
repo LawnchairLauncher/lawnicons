@@ -1,0 +1,21 @@
+name: Apply for the collaborator role
+description: Collaborators handle and merge icon PRs themselves.
+title: "Collaborator role application"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!NOTE]
+        > - You'll get **20 icon requests** assigned by the maintainer.
+        > - You can retake the test once per quarter.
+        > - The collaborator role is focused on icon PRs. For development changes, you'll still need to go through review by the Lawnchair team.
+        > 
+        > [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#collaborator-test)
+
+  - type: textarea
+    id: statement
+    attributes:
+      label: Statement
+      value: "I'm willing to create 20 flawless icons on the first try to get the Collaborator role."
+    validations:
+      required: true

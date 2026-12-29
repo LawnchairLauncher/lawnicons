@@ -7,6 +7,7 @@ on:
     paths:
       - app/src/main/res # Trigger only when there are changes in the res directory.
       - fastlane/metadata/android/en-US # Trigger when Fastlane source metadata changes.
+      - docs/store-callouts/en-US # Trigger when store callouts changes.
   workflow_dispatch:
 
 jobs:
@@ -17,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Upload Strings
-        uses: crowdin/github-action@v2
+        uses: crowdin/github-action@v3
         with:
           upload_translations: false
           upload_sources: true
