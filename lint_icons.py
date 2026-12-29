@@ -4484,6 +4484,43 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                                                    max_steps=120, min_fit=2.0, require_two_sided=False)):
                 status = Status.REVIEW
 
+        # Raster over-measurement on curved/overlapping strokes: an 8x8 square
+        # fits at the reported point with slack, the vector geometry shows a
+        # clearly smaller gap than the raster, and no enclosed no-fit zone is near.
+        if (gap > 7.0 and not _has_near_no_fit_zone() and
+                math.isfinite(geom_gap) and geom_gap < gap - 1.0):
+            _compsf, _ownerf, _badf, _distf = _zone_info()
+            _cxf = int(round(center[0] * _Q03_SCALE))
+            _cyf = int(round(center[1] * _Q03_SCALE))
+            _cf = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                   'xs': [_cxf], 'ys': [_cyf], 'd': gap / 2 * _Q03_SCALE,
+                   'px': _cxf, 'py': _cyf}
+            if _q03_best_fit_clearance(_get_raster(ctx), _distf, _cf, 8.0) >= 1.0:
+                continue
+
+        # Deep multi-part overlap inside a large open white component with a
+        # sub-7 px raster pocket is a real dense junction rather than a lone
+        # tangent artifact.
+        if (status == Status.REVIEW and gap <= 7.0 and part_count >= 2 and
+                math.isfinite(geom_gap) and geom_gap < 2.0 and
+                not _has_near_no_fit_zone()):
+            _compsj, _ownerj, _badj, _distj = _zone_info()
+            _cxj = int(round(center[0] * _Q03_SCALE))
+            _cyj = int(round(center[1] * _Q03_SCALE))
+            _cidj = (_ownerj[_cyj * _Q03_W + _cxj]
+                     if 0 <= _cxj < _Q03_W and 0 <= _cyj < _Q03_W else -1)
+            if _cidj >= 0 and _compsj[_cidj][1] >= 50.0:
+                status = Status.FAIL
+
+        # A sustained parallel gap confirmed by geometry below 8 px is a real
+        # narrow pocket even when raster quantization rounds gap above 7 px.
+        # Applied last so suppression logic is never bypassed.
+        if (status == Status.REVIEW and 7.0 < gap < _Q03_MIN_CLEAR and
+                part_count >= 2 and math.isfinite(geom_gap) and
+                abs(geom_gap - gap) <= 0.35 and tight_pairs >= 8 and
+                not _has_near_no_fit_zone()):
+            status = Status.FAIL
+
         return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
                         {"gap": _fmt_size(gap),
                          "x": _fmt_size(center[0]),
