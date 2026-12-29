@@ -24,7 +24,12 @@ val version = "2.19.0"
 val versionDisplayName = version + if (!isReleaseBuild) " $devReleaseName" else ""
 
 android {
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+
     namespace = "app.lawnchair.lawnicons"
 
     defaultConfig {
