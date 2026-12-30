@@ -40,9 +40,13 @@ fun Context.copyTextToClipboard(text: String, label: String = getString(R.string
  * @param url The URL to be opened.
  */
 fun Context.visitUrl(url: String) {
-    val webpage = url.toUri()
-    val intent = Intent(Intent.ACTION_VIEW, webpage)
-    if (intent.resolveActivity(packageManager) != null) {
-        startActivity(intent)
+    try {
+        val webpage = url.toUri()
+        val intent = Intent(Intent.ACTION_VIEW, webpage)
+        if (intent.resolveActivity(packageManager) != null) {
+            startActivity(intent)
+        }
+    } catch (_: SecurityException) {
+        // no-op, fix rare crash
     }
 }
