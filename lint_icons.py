@@ -4521,6 +4521,61 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                 not _has_near_no_fit_zone()):
             status = Status.FAIL
 
+        # Diverging-start artifact: the reported point is where two lines have
+        # only just begun to separate, while the same-component corridor reaches
+        # an 8x8 fit with slack within a short local walk.
+        if status == Status.REVIEW and not _has_near_no_fit_zone():
+            _compsc, _ownerc, _badc, _distc = _zone_info()
+            _cxc = int(round(center[0] * _Q03_SCALE))
+            _cyc = int(round(center[1] * _Q03_SCALE))
+            _cidc = (_ownerc[_cyc * _Q03_W + _cxc]
+                     if 0 <= _cxc < _Q03_W and 0 <= _cyc < _Q03_W else -1)
+            _fit8c = _q03_best_fit_clearance(
+                _get_raster(ctx), _distc,
+                {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                 'xs': [_cxc], 'ys': [_cyc], 'd': gap / 2 * _Q03_SCALE,
+                 'px': _cxc, 'py': _cyc}, 8.0)
+            if _fit8c < 1.0 and _q03_corridor_opens_to_fit(
+                    _get_raster(ctx), _distc, _ownerc, _cidc,
+                    center, max_steps=80, min_fit=2.0):
+                continue
+
+        # Sustained near-parallel gap (>=9 near-minimum pairs) with positive
+        # local clearance and no flat deep overlap is a real dense pocket.
+        if (status == Status.REVIEW and part_count >= 2 and
+                not _has_near_no_fit_zone() and
+                tight_pairs >= 9 and math.isfinite(geom_gap) and
+                geom_gap >= -1.0 and math.isfinite(_geom30b) and
+                _geom30b >= -10.0):
+            status = Status.FAIL
+
+        # A single stroked subpath with no parallel partner and only a tiny
+        # local white pocket is raster rounding of one curved stroke, not two
+        # lines close together.
+        if (status == Status.REVIEW and part_count == 1 and
+                not _has_near_no_fit_zone()):
+            _compss, _owners, _bads, _dists = _zone_info()
+            _cxs = int(round(center[0] * _Q03_SCALE))
+            _cys = int(round(center[1] * _Q03_SCALE))
+            _cids = (_owners[_cys * _Q03_W + _cxs]
+                     if 0 <= _cxs < _Q03_W and 0 <= _cys < _Q03_W else -1)
+            _maxds = _compss[_cids][1] if _cids >= 0 else 0.0
+            _fit8s = _q03_best_fit_clearance(
+                _get_raster(ctx), _dists,
+                {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                 'xs': [_cxs], 'ys': [_cys], 'd': gap / 2 * _Q03_SCALE,
+                 'px': _cxs, 'py': _cys}, 8.0)
+            if _fit8s < 1.0 and _maxds <= 10.0:
+                continue
+
+        # Multi-part junction whose wider vector context is flat deep overlap
+        # and whose local clearance has collapsed: crossing, not a narrow gap.
+        if (status == Status.REVIEW and part_count >= 2 and
+                not _has_near_no_fit_zone() and
+                math.isfinite(geom_gap) and geom_gap <= 1.0 and
+                math.isfinite(_geom30b) and _geom30b <= -10.5):
+            continue
+
         return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
                         {"gap": _fmt_size(gap),
                          "x": _fmt_size(center[0]),
