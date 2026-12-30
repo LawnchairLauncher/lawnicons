@@ -284,8 +284,7 @@ private fun PrioritizeIconRow(
                 placeholder = if (LocalInspectionMode.current) rememberVectorPainter(LawnIcons.AppIcon) else null,
                 modifier = Modifier
                     .requiredSize(48.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .clip(MaterialTheme.shapes.small),
             )
         },
         trailingContent = {

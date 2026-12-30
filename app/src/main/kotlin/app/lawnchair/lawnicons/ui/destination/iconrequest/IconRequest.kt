@@ -78,6 +78,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.lawnchair.lawnicons.R
+import app.lawnchair.lawnicons.data.model.Announcement
+import app.lawnchair.lawnicons.data.model.AnnouncementLocation
 import app.lawnchair.lawnicons.data.model.SystemIconInfo
 import app.lawnchair.lawnicons.ui.components.AnnouncementDefaults
 import app.lawnchair.lawnicons.ui.components.AnnouncementList
@@ -93,6 +95,9 @@ import app.lawnchair.lawnicons.ui.theme.icon.LawnIcons
 import app.lawnchair.lawnicons.ui.theme.icon.Save
 import app.lawnchair.lawnicons.ui.theme.icon.Share
 import app.lawnchair.lawnicons.ui.toContentKey
+import app.lawnchair.lawnicons.ui.util.PreviewLawnicons
+import app.lawnchair.lawnicons.ui.util.PreviewProviders
+import app.lawnchair.lawnicons.ui.util.SampleData
 import coil.compose.AsyncImage
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
@@ -117,6 +122,24 @@ fun EntryProviderScope<NavKey>.iconRequestDestination(
     }
 }
 
+private data class IconRequestUiState(
+    val isEnabled: Boolean,
+    val announcements: List<Announcement>,
+    val availableIcons: List<SystemIconInfo>,
+    val selectedIcons: List<SystemIconInfo>,
+    val isSavingInProgress: Boolean,
+)
+
+private data class IconRequestActions(
+    val selectAll: () -> Unit,
+    val clearSelection: () -> Unit,
+    val toggleSelection: (SystemIconInfo) -> Unit,
+    val requestIcons: () -> Unit,
+    val shareFile: () -> Unit,
+    val saveFile: () -> Unit,
+    val copyComponents: () -> Unit,
+)
+
 @Composable
 private fun IconRequest(
     isExpandedScreen: Boolean,
@@ -128,15 +151,10 @@ private fun IconRequest(
     val context = LocalContext.current
 
     val isEnabled by viewModel.isEnabled.collectAsStateWithLifecycle()
-
     val announcements by viewModel.announcements.collectAsStateWithLifecycle()
-
     val availableIcons by viewModel.availableIcons.collectAsStateWithLifecycle()
     val isSavingInProgress by viewModel.isSavingInProgress.collectAsStateWithLifecycle()
     val selectedIcons by viewModel.selectedIcons.collectAsStateWithLifecycle()
-    val selectedIconsCount = selectedIcons.size
-
-    val scrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
 
     val saveFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -146,6 +164,54 @@ private fun IconRequest(
         viewModel.saveFile(context = context, uri = uri, wasSuccessful = wasSuccessful)
     }
 
+    val uiState = IconRequestUiState(
+        isEnabled = isEnabled,
+        announcements = announcements,
+        availableIcons = availableIcons,
+        selectedIcons = selectedIcons,
+        isSavingInProgress = isSavingInProgress,
+    )
+
+    val actions = remember(viewModel, context, saveFileLauncher) {
+        IconRequestActions(
+            selectAll = viewModel::selectAll,
+            clearSelection = viewModel::clearSelection,
+            toggleSelection = viewModel::toggleSelection,
+            requestIcons = { viewModel.requestIcons(context) },
+            shareFile = { viewModel.shareFile(context) },
+            saveFile = {
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/zip"
+                    putExtra(Intent.EXTRA_TITLE, "lawnicons_request.zip")
+                }
+                saveFileLauncher.launch(intent)
+            },
+            copyComponents = { viewModel.copyComponents(context) },
+        )
+    }
+
+    IconRequestScreen(
+        uiState = uiState,
+        actions = actions,
+        isExpandedScreen = isExpandedScreen,
+        onBack = onBack,
+        onNavigateToPrioritization = onNavigateToPrioritization,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun IconRequestScreen(
+    uiState: IconRequestUiState,
+    actions: IconRequestActions,
+    isExpandedScreen: Boolean,
+    onBack: () -> Unit,
+    onNavigateToPrioritization: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedIconsCount = uiState.selectedIcons.size
+    val scrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LawniconsScaffold(
@@ -177,14 +243,15 @@ private fun IconRequest(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 val allSelected =
-                    availableIcons.isNotEmpty() && selectedIcons.containsAll(availableIcons)
+                    uiState.availableIcons.isNotEmpty() &&
+                        uiState.selectedIcons.containsAll(uiState.availableIcons)
 
                 OutlinedButton(
                     onClick = {
                         if (allSelected) {
-                            viewModel.clearSelection()
+                            actions.clearSelection()
                         } else {
-                            viewModel.selectAll()
+                            actions.selectAll()
                         }
                     },
                     shapes = buttonShapes,
@@ -205,14 +272,14 @@ private fun IconRequest(
                 )
 
                 IconRequestButton(
-                    enabled = selectedIconsCount > 0 && !isSavingInProgress,
+                    enabled = selectedIconsCount > 0 && !uiState.isSavingInProgress,
                     isExpandedScreen = isExpandedScreen,
                     requestLabel = requestLabel,
                     onRequest = {
                         if (prioritizeMode) {
                             onNavigateToPrioritization()
-                        } else if (isEnabled) {
-                            viewModel.requestIcons(context)
+                        } else if (uiState.isEnabled) {
+                            actions.requestIcons()
                         } else {
                             coroutineScope.launch {
                                 val result = snackbarHostState
@@ -226,20 +293,9 @@ private fun IconRequest(
                             }
                         }
                     },
-                    onShareFile = {
-                        viewModel.shareFile(context)
-                    },
-                    onSaveFile = {
-                        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                            addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "application/zip"
-                            putExtra(Intent.EXTRA_TITLE, "lawnicons_request.zip")
-                        }
-                        saveFileLauncher.launch(intent)
-                    },
-                    onCopyComponents = {
-                        viewModel.copyComponents(context)
-                    },
+                    onShareFile = actions.shareFile,
+                    onSaveFile = actions.saveFile,
+                    onCopyComponents = actions.copyComponents,
                 )
             }
         },
@@ -247,10 +303,10 @@ private fun IconRequest(
         LazyColumn(
             contentPadding = paddingValues,
         ) {
-            if (announcements.isNotEmpty()) {
+            if (uiState.announcements.isNotEmpty()) {
                 item {
                     AnnouncementList(
-                        announcements,
+                        uiState.announcements,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp),
@@ -263,12 +319,12 @@ private fun IconRequest(
             item {
                 Spacer(Modifier.height(4.dp))
             }
-            items(availableIcons) { systemIconInfo ->
+            items(uiState.availableIcons) { systemIconInfo ->
                 IconRequestRow(
                     systemIconInfo = systemIconInfo,
-                    checked = systemIconInfo in selectedIcons,
+                    checked = systemIconInfo in uiState.selectedIcons,
                     onCheckedChange = {
-                        viewModel.toggleSelection(systemIconInfo)
+                        actions.toggleSelection(systemIconInfo)
                     },
                 )
             }
@@ -481,4 +537,64 @@ fun IconRequestRow(
             )
         },
     )
+}
+
+@Composable
+private fun IconRequestScreenPreviewContent(
+    isExpandedScreen: Boolean,
+    initialSelectedIcons: List<SystemIconInfo> = emptyList(),
+) {
+    var selectedIcons by remember { mutableStateOf(initialSelectedIcons) }
+
+    IconRequestScreen(
+        uiState = IconRequestUiState(
+            isEnabled = true,
+            announcements = SampleData.announcements.filter {
+                it.location == AnnouncementLocation.IconRequest
+            },
+            availableIcons = SampleData.iconRequestList,
+            selectedIcons = selectedIcons,
+            isSavingInProgress = false,
+        ),
+        actions = IconRequestActions(
+            selectAll = { selectedIcons = SampleData.iconRequestList },
+            clearSelection = { selectedIcons = emptyList() },
+            toggleSelection = { icon ->
+                selectedIcons = if (icon in selectedIcons) {
+                    selectedIcons - icon
+                } else {
+                    selectedIcons + icon
+                }
+            },
+            requestIcons = {},
+            shareFile = {},
+            saveFile = {},
+            copyComponents = {},
+        ),
+        isExpandedScreen = isExpandedScreen,
+        onBack = {},
+        onNavigateToPrioritization = {},
+    )
+}
+
+@PreviewLawnicons
+@Composable
+private fun IconRequestScreenPreview() {
+    PreviewProviders {
+        IconRequestScreenPreviewContent(
+            isExpandedScreen = false,
+            initialSelectedIcons = listOf(SampleData.iconRequestList[0]),
+        )
+    }
+}
+
+@PreviewLawnicons
+@Composable
+private fun IconRequestScreenPreviewExpanded() {
+    PreviewProviders {
+        IconRequestScreenPreviewContent(
+            isExpandedScreen = true,
+            initialSelectedIcons = SampleData.iconRequestList.take(3),
+        )
+    }
 }
