@@ -135,34 +135,59 @@ internal object IconRequestBundler {
     }
 
     /**
-     * Normalizes a string to be suitable for use as a filename.
+     * Sanitizes a string to be suitable for use as a filename.
      *
      * This function performs the following steps:
-     * 1. Normalizes Unicode characters to their decomposed form (NFD).
-     * 2. Removes diacritics (marks) to approximate ASCII characters.
-     * 3. Replaces spaces with underscores.
-     * 4. Converts the string to lowercase.
-     * 5. Replaces any remaining non-alphanumeric characters with underscores.
-     * 6. If the resulting string is blank, it returns a default filename "unnamed_icon".
+     * 1. If the input contains "~~", removes everything before the first occurrence,
+     *    including the delimiter, and trims the remaining string.
+     * 2. Replaces ampersands (including HTML-encoded `&amp;`) with "and".
+     * 3. Removes apostrophes and backticks.
+     * 4. Normalizes Unicode characters to their decomposed form (NFD).
+     * 5. Removes diacritics and non-ASCII characters.
+     * 6. Converts the string to lowercase.
+     * 7. Replaces consecutive non-alphanumeric characters with a single underscore.
+     * 8. Trims leading and trailing underscores.
+     * 9. Prefixes an underscore if the resulting name starts with a digit.
+     * 10. Returns the default filename `unnamed_icon` if the result is empty.
      *
-     * @param label The input string to normalize.
-     * @return The normalized string suitable for use as a filename.
+     * @param label The input string to sanitize.
+     * @return The sanitized filename, or `unnamed_icon` if the result is empty.
      */
     @VisibleForTesting
     internal fun normalizeFileName(label: String): String {
-        val nfdNormalizedString = Normalizer.normalize(label, Normalizer.Form.NFD)
-        val asciiApproximation = Regex("\\p{Mn}+").replace(nfdNormalizedString, "")
-
-        // TODO: also trim duplicate underscores
-        val normalized = asciiApproximation
-            .lowercase()
-            .replace(Regex("[^a-z0-9_]"), "_")
-            .trim('_')
-
-        if (normalized.isBlank()) {
+        if (label.isEmpty()) {
             return "unnamed_icon"
         }
-        return normalized
+
+        // Remove everything before the first "~~", including the delimiter.
+        val tildeIndex = label.indexOf("~~")
+        val trimmedLabel = if (tildeIndex != -1) {
+            label.substring(tildeIndex + 2).trim()
+        } else {
+            label
+        }
+
+        val name = trimmedLabel
+            .replace("&amp;", " and ")
+            .replace("&", " and ")
+            .replace("'", "")
+            .replace("\u2019", "")
+            .replace("`", "")
+
+        val nfdNormalizedString = Normalizer.normalize(name, Normalizer.Form.NFD)
+        val asciiApproximation = Regex("\\p{Mn}+").replace(nfdNormalizedString, "")
+
+        var normalized = asciiApproximation
+            .lowercase()
+            .replace(Regex("[^a-z0-9]+"), "_")
+            .trim('_')
+
+        // Prefix an underscore if the name starts with a digit.
+        if (normalized.isNotEmpty() && normalized[0].isDigit()) {
+            normalized = "_$normalized"
+        }
+
+        return normalized.ifEmpty { "unnamed_icon" }
     }
 
     private fun Bitmap.toByteArray(): ByteArray {
