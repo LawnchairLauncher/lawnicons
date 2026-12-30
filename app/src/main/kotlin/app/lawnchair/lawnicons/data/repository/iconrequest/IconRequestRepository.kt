@@ -31,7 +31,6 @@ import dev.zacsweers.metro.SingleIn
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,40 +61,63 @@ class IconRequestRepositoryImpl(
     private val _isEnabled = MutableStateFlow(false)
     override val isEnabled = _isEnabled.asStateFlow()
 
+    private var cachedRawIcons: Pair<List<IconInfo>, List<SystemIconInfo>>? = null
+    private var cachedApiEnabled: Boolean = false
+
+    val disableUnthemedFilter = preferenceManager.disableUnthemedFilter.asFlow()
+
     init {
         coroutineScope.launch {
             refresh()
+        }
+        coroutineScope.launch {
+            disableUnthemedFilter.collect { disableUnthemedFilter ->
+                cachedRawIcons?.let { rawIcons ->
+                    updateIconRequestList(rawIcons.first, rawIcons.second, !disableUnthemedFilter)
+                }
+            }
+        }
+        coroutineScope.launch {
+            preferenceManager.forceEnableIconRequest.asFlow().collect { forceEnabled ->
+                _isEnabled.value = cachedApiEnabled || forceEnabled
+            }
         }
     }
 
     override suspend fun refresh() {
         withContext(Dispatchers.IO) {
-            val enabledDeferred = async {
-                val apiEnabled = try {
-                    api.getIconRequestSettings().enabled
-                } catch (_: Exception) {
-                    false
-                }
-                val forceEnabled = preferenceManager.forceEnableIconRequest.get()
-                apiEnabled || forceEnabled
+            val apiEnabled = try {
+                api.getIconRequestSettings().enabled
+            } catch (_: Exception) {
+                false
             }
+            cachedApiEnabled = apiEnabled
 
             val iconList = iconDataSource.getIconInfo()
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
-            val systemPackageList = application.getSystemIconInfo(iconList)
+            val allSystemPackages = application.getSystemIconInfo(emptyList())
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
 
-            _isEnabled.value = enabledDeferred.await()
+            cachedRawIcons = Pair(iconList, allSystemPackages)
 
-            updateIconRequestList(iconList, systemPackageList)
+            val forceEnabled = preferenceManager.forceEnableIconRequest.get()
+            _isEnabled.value = apiEnabled || forceEnabled
+
+            val disableUnthemedFilter = preferenceManager.disableUnthemedFilter.get()
+            updateIconRequestList(iconList, allSystemPackages, !disableUnthemedFilter)
         }
     }
 
     private suspend fun updateIconRequestList(
         lawniconsIconList: List<IconInfo>,
         systemPackageList: List<SystemIconInfo>,
+        filterIcons: Boolean = true,
     ) = withContext(Dispatchers.Default) {
-        val unthemedApps = filterUnthemedApps(lawniconsIconList, systemPackageList)
+        val unthemedApps = if (filterIcons) {
+            filterUnthemedApps(lawniconsIconList, systemPackageList)
+        } else {
+            systemPackageList
+        }
 
         _iconRequestList.value = IconRequestModel(
             list = unthemedApps,

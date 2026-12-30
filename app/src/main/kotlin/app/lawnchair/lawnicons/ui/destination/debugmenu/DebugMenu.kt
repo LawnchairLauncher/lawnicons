@@ -104,6 +104,7 @@ fun DebugMenu(
     val boolPrefs = listOf(
         prefs.forceEnableIconRequest,
         prefs.isFirstLaunch,
+        prefs.disableUnthemedFilter,
     )
 
     DebugMenuScreen(
@@ -181,7 +182,7 @@ private fun DebugMenuScreen(
                     modifier = Modifier.semantics {
                         toggleableState = ToggleableState(checked)
                         role = Role.Switch
-                    }
+                    },
                 ) {
                     pref.toggle()
                 }
