@@ -57,6 +57,7 @@ import app.lawnchair.lawnicons.ui.components.core.ListRow
 import app.lawnchair.lawnicons.ui.components.core.SimpleListRow
 import app.lawnchair.lawnicons.ui.theme.icon.Copy
 import app.lawnchair.lawnicons.ui.theme.icon.LawnIcons
+import app.lawnchair.lawnicons.ui.theme.iconButtonShapes
 import app.lawnchair.lawnicons.ui.util.PreviewLawnicons
 import app.lawnchair.lawnicons.ui.util.PreviewProviders
 import app.lawnchair.lawnicons.ui.util.SampleData
@@ -261,6 +262,7 @@ private fun ListHeader(
         Spacer(modifier = Modifier.weight(0.05f))
         IconButton(
             onClick = onCopy,
+            shapes = iconButtonShapes,
         ) {
             Icon(
                 imageVector = LawnIcons.Copy,

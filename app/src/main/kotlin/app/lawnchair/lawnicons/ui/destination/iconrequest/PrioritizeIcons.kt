@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.Icon
@@ -74,10 +75,12 @@ import app.lawnchair.lawnicons.ui.components.core.ListRowDefaults
 import app.lawnchair.lawnicons.ui.components.core.ListRowDescription
 import app.lawnchair.lawnicons.ui.theme.adaptiveSurfaceColor
 import app.lawnchair.lawnicons.ui.theme.adaptiveSurfaceContainerColor
+import app.lawnchair.lawnicons.ui.theme.buttonShapes
 import app.lawnchair.lawnicons.ui.theme.icon.AppIcon
 import app.lawnchair.lawnicons.ui.theme.icon.LawnIcons
 import app.lawnchair.lawnicons.ui.theme.icon.Minus
 import app.lawnchair.lawnicons.ui.theme.icon.Plus
+import app.lawnchair.lawnicons.ui.theme.iconButtonShapes
 import app.lawnchair.lawnicons.ui.toContentKey
 import app.lawnchair.lawnicons.ui.util.LocalSharedViewModelStoreOwner
 import app.lawnchair.lawnicons.ui.util.PreviewLawnicons
@@ -184,6 +187,8 @@ private fun PrioritizeIconsScreen(
             ) {
                 OutlinedButton(
                     onClick = onBack,
+                    shapes = buttonShapes,
+                    contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(stringResource(R.string.back))
                 }
@@ -191,6 +196,8 @@ private fun PrioritizeIconsScreen(
                 Button(
                     onClick = onRequest,
                     enabled = totalPoints == 10 && !isSavingInProgress,
+                    shapes = buttonShapes,
+                    contentPadding = ButtonDefaults.ContentPadding,
                 ) {
                     Text(stringResource(R.string.send_email))
                 }
@@ -289,6 +296,7 @@ private fun PrioritizeIconRow(
                 AnimatedVisibility(points > 0, enter = fadeIn(), exit = fadeOut()) {
                     FilledTonalIconButton(
                         onClick = onRemovePoint,
+                        shapes = iconButtonShapes,
                     ) {
                         Icon(
                             imageVector = LawnIcons.Minus,
@@ -298,6 +306,7 @@ private fun PrioritizeIconRow(
                 }
                 FilledTonalIconButton(
                     onClick = onAddPoint,
+                    shapes = iconButtonShapes,
                 ) {
                     Icon(
                         imageVector = LawnIcons.Plus,
