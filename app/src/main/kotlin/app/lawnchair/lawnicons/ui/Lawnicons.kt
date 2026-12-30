@@ -24,7 +24,9 @@ import app.lawnchair.lawnicons.ui.destination.debugmenu.debugMenuDestination
 import app.lawnchair.lawnicons.ui.destination.home.Home
 import app.lawnchair.lawnicons.ui.destination.home.homeDestination
 import app.lawnchair.lawnicons.ui.destination.iconrequest.IconRequest
+import app.lawnchair.lawnicons.ui.destination.iconrequest.PrioritizeIcons
 import app.lawnchair.lawnicons.ui.destination.iconrequest.iconRequestDestination
+import app.lawnchair.lawnicons.ui.destination.iconrequest.prioritizeIconsDestination
 import app.lawnchair.lawnicons.ui.destination.newicons.NewIcons
 import app.lawnchair.lawnicons.ui.destination.newicons.newIconsDestination
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
@@ -72,6 +74,11 @@ fun Lawnicons(
                 onBack = navigator::goBack,
             )
             iconRequestDestination(
+                isExpandedScreen = isExpandedScreen,
+                onBack = navigator::goBack,
+                onNavigateToPrioritization = { navigator.navigate(PrioritizeIcons) },
+            )
+            prioritizeIconsDestination(
                 isExpandedScreen = isExpandedScreen,
                 onBack = navigator::goBack,
             )

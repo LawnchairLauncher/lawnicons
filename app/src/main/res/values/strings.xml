@@ -101,6 +101,21 @@
 
     <!-- Title for the screen showing apps with missing icons -->
     <string name="missing_icons">Missing icons</string>
+    <!-- Title for the screen showing personal icon prioritization -->
+    <string name="icons_you_need_most">Icons you need most</string>
+    <!-- Subtitle explaining personal icon prioritization -->
+    <string name="spread_points_description">Distribute 10 points among the icons you’d like to see first. The more points an icon gets, the higher its priority.</string>
+    <!-- Snackbar message when point allocation limits are exceeded -->
+    <string name="prioritization_error_assigned_all">You\'ve already assigned all 10 points</string>
+    <string name="prioritization_error_exceed_point_limit">You can\'t put more than 5 points per icon</string>
+    <string name="prioritization_error_exceed_icon_count_limit">You\'ve already prioritized 5 icons</string>
+    <!-- Button to continue to prioritization screen -->
+    <string name="continue_button">Continue</string>
+    <!-- Points allocated to an icon -->
+    <plurals name="points_count">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
 
     <!-- Leftmost button, to control selection of state -->
 

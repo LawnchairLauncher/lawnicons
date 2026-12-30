@@ -23,6 +23,7 @@ import android.util.Log
 import android.util.Xml
 import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.drawable.toBitmap
+import app.lawnchair.lawnicons.data.model.Component
 import app.lawnchair.lawnicons.data.model.SystemIconInfo
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -34,12 +35,15 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.xmlpull.v1.XmlSerializer
 
 internal object IconRequestBundler {
     suspend fun createIconRequestZip(
         context: Context,
         iconRequestList: List<SystemIconInfo>,
+        pointsMap: Map<Component, Int>? = null,
         zipFileName: String = "lawnicons_request.zip",
     ): File? {
         if (iconRequestList.isEmpty()) {
@@ -52,12 +56,21 @@ internal object IconRequestBundler {
         val outputFile = File(outputDir, zipFileName)
         var listFile: File? = null
         var appfilterFile: File? = null
+        var pointsFile: File? = null
 
         return withContext(Dispatchers.IO) {
             try {
-                // ensure that all metadata files goes to the top of the list
+                // ensure that all metadata files go to the top of the list
                 listFile = File.createTempFile("list", ".txt", outputDir)
                 appfilterFile = File.createTempFile("appfilter", ".xml", outputDir)
+
+                val activePointsMap = pointsMap?.filterValues { it > 0 }
+                if (!activePointsMap.isNullOrEmpty()) {
+                    pointsFile = File.createTempFile("points", ".json", outputDir)
+                    FileWriter(pointsFile).use { writer ->
+                        writer.write(formatPointsJson(activePointsMap))
+                    }
+                }
 
                 runCatching {
                     FileWriter(listFile).use { writer ->
@@ -104,6 +117,9 @@ internal object IconRequestBundler {
 
                         addFileToZip(zos, listFile, "!icon_request_list.txt")
                         addFileToZip(zos, appfilterFile, "!appfilter.xml")
+                        pointsFile?.let {
+                            addFileToZip(zos, it, "!points.json")
+                        }
 
                         outputFile
                     }
@@ -112,6 +128,7 @@ internal object IconRequestBundler {
                     outputFile.delete()
                     listFile?.delete()
                     appfilterFile?.delete()
+                    pointsFile?.delete()
                     null
                 }
             } catch (e: Exception) {
@@ -120,8 +137,20 @@ internal object IconRequestBundler {
             } finally {
                 listFile?.delete()
                 appfilterFile?.delete()
+                pointsFile?.delete()
             }
         }
+    }
+
+    @VisibleForTesting
+    internal fun formatPointsJson(pointsMap: Map<Component, Int>): String {
+        val filteredPoints = pointsMap.filterValues { it > 0 }
+        val jsonObject = buildJsonObject {
+            filteredPoints.forEach { (component, points) ->
+                put(component.flattenToString(), points)
+            }
+        }
+        return jsonObject.toString()
     }
 
     private fun addFileToZip(zos: ZipOutputStream, file: File, name: String) {

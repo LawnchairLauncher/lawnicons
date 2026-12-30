@@ -19,6 +19,7 @@ package app.lawnchair.lawnicons.data.repository.iconrequest
 import android.app.Application
 import android.util.Log
 import app.lawnchair.lawnicons.data.api.IconRequestSettingsAPI
+import app.lawnchair.lawnicons.data.model.Component
 import app.lawnchair.lawnicons.data.model.IconInfo
 import app.lawnchair.lawnicons.data.model.IconRequestModel
 import app.lawnchair.lawnicons.data.model.SystemIconInfo
@@ -42,7 +43,10 @@ interface IconRequestRepository {
     val isEnabled: StateFlow<Boolean>
 
     suspend fun refresh()
-    suspend fun createIconRequestZip(currentIconRequests: List<SystemIconInfo>?): File?
+    suspend fun createIconRequestZip(
+        currentIconRequests: List<SystemIconInfo>?,
+        pointsMap: Map<Component, Int>? = null,
+    ): File?
 }
 
 @SingleIn(AppScope::class)
@@ -125,12 +129,15 @@ class IconRequestRepositoryImpl(
         )
     }
 
-    override suspend fun createIconRequestZip(currentIconRequests: List<SystemIconInfo>?): File? {
+    override suspend fun createIconRequestZip(
+        currentIconRequests: List<SystemIconInfo>?,
+        pointsMap: Map<Component, Int>?,
+    ): File? {
         if (currentIconRequests.isNullOrEmpty()) {
             Log.d("IconRequestRepo", "No icon requests to bundle.")
             return null
         }
-        return IconRequestBundler.createIconRequestZip(application, currentIconRequests)
+        return IconRequestBundler.createIconRequestZip(application, currentIconRequests, pointsMap)
     }
 }
 

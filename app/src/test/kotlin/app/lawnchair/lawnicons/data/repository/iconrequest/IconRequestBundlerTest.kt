@@ -298,4 +298,23 @@ class IconRequestBundlerTest {
         assertEquals(originalIcon, result[0].iconInfo)
         assertEquals("original", result[0].drawableName)
     }
+
+    @Test
+    fun `formatPointsJson formats points map correctly`() {
+        val component1 = Component("com.a", "com.a.MainActivity")
+        val component2 = Component("com.b", "com.b.MainActivity")
+        val component3 = Component("com.c", "com.c.ZeroActivity")
+
+        val pointsMap = mapOf(
+            component1 to 5,
+            component2 to 3,
+            component3 to 0,
+        )
+
+        val jsonString = IconRequestBundler.formatPointsJson(pointsMap)
+        assertEquals(
+            "{\"com.a/com.a.MainActivity\":5,\"com.b/com.b.MainActivity\":3}",
+            jsonString,
+        )
+    }
 }

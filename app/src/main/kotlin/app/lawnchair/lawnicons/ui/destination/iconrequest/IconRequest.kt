@@ -89,6 +89,7 @@ import app.lawnchair.lawnicons.ui.theme.icon.KeyboardArrowDown
 import app.lawnchair.lawnicons.ui.theme.icon.LawnIcons
 import app.lawnchair.lawnicons.ui.theme.icon.Save
 import app.lawnchair.lawnicons.ui.theme.icon.Share
+import app.lawnchair.lawnicons.ui.toContentKey
 import coil.compose.AsyncImage
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
@@ -100,10 +101,14 @@ data object IconRequest : NavKey
 fun EntryProviderScope<NavKey>.iconRequestDestination(
     isExpandedScreen: Boolean,
     onBack: () -> Unit,
+    onNavigateToPrioritization: () -> Unit,
 ) {
-    entry<IconRequest> {
+    entry<IconRequest>(
+        clazzContentKey = { key -> key.toContentKey() },
+    ) {
         IconRequest(
             onBack = onBack,
+            onNavigateToPrioritization = onNavigateToPrioritization,
             isExpandedScreen = isExpandedScreen,
         )
     }
@@ -112,9 +117,10 @@ fun EntryProviderScope<NavKey>.iconRequestDestination(
 @Composable
 private fun IconRequest(
     isExpandedScreen: Boolean,
+    onBack: () -> Unit,
+    onNavigateToPrioritization: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: IconRequestViewModel = metroViewModel(),
-    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -188,12 +194,19 @@ private fun IconRequest(
 
                 val coroutineScope = rememberCoroutineScope()
                 val string = stringResource(R.string.icon_requests_suspended)
+                val prioritizeMode = selectedIconsCount >= 3
+                val requestLabel = stringResource(
+                    if (prioritizeMode) R.string.continue_button else R.string.send_email,
+                )
 
                 IconRequestButton(
                     enabled = selectedIconsCount > 0 && !isSavingInProgress,
                     isExpandedScreen = isExpandedScreen,
+                    requestLabel = requestLabel,
                     onRequest = {
-                        if (isEnabled) {
+                        if (prioritizeMode) {
+                            onNavigateToPrioritization()
+                        } else if (isEnabled) {
                             viewModel.requestIcons(context)
                         } else {
                             coroutineScope.launch {
@@ -259,13 +272,14 @@ private fun IconRequest(
 }
 
 @Composable
-private fun IconRequestButton(
+fun IconRequestButton(
     enabled: Boolean,
     onRequest: () -> Unit,
     onShareFile: () -> Unit,
     onSaveFile: () -> Unit,
     onCopyComponents: () -> Unit,
     modifier: Modifier = Modifier,
+    requestLabel: String = stringResource(R.string.send_email),
     isExpandedScreen: Boolean = false,
 ) {
     var checked by remember { mutableStateOf(false) }
@@ -280,7 +294,7 @@ private fun IconRequestButton(
                     onClick = onRequest,
                     enabled = enabled,
                 ) {
-                    Text(stringResource(R.string.send_email))
+                    Text(requestLabel)
                 }
             },
             trailingButton = {
