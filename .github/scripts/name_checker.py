@@ -139,8 +139,8 @@ def slugify_app_name(app_name: str) -> str:
 
 
 class NamingOutcomes:
-    ORPHAN = Outcome("ORPHAN", "Orphaned file", "missing `appfilter.xml` entry: link this icon to the corresponding app's ID")
-    MISSING = Outcome("MISSING", "Missing file", "Declared in `appfilter.xml` but file not found")
+    ORPHAN = Outcome("ORPHAN", "Orphaned file", "missing: add an app ID for this icon to appfilter.xml")
+    MISSING = Outcome("MISSING", "Missing file", "missing: app ID in appfilter.xml, but no SVG file")
     MISMATCH = Outcome("MISMATCH", "Naming mismatch", "naming needs check: {app_name} ≠ {filename}.svg")
 
 @register_rule(id="NR01", name="Orphaned file", outcomes=NamingOutcomes)
