@@ -186,6 +186,7 @@ fun BoxScope.HomeBottomBar(
 
     if (showBottomSheet) {
         ModalBottomSheet(
+            sheetState = bottomSheetState,
             onDismissRequest = {
                 showBottomSheet = false
             },
