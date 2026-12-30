@@ -137,15 +137,17 @@ def parse_appfilter_item(line: str) -> tuple[str, str] | None:
 
 def parse_appfilter_additions(
     lines: list[str] | tuple[str, ...],
-) -> tuple[list[str], list[str], list[tuple[str, str]]]:
-    """Return (drawables, app IDs, drawable/app-ID pairs) newly added in appfilter.xml.
+) -> tuple[list[str], list[str], list[tuple[str, str]], list[str]]:
+    """Return (drawables, app IDs, drawable/app-ID pairs, removed drawables) from appfilter.xml diff.
 
-    Ignores changes that only reorder or remap an existing component entry, such as
-    moving the same line or changing the drawable/name for the same component.
+    Drawables/app IDs/entries describe *new* links (added and not a remap/reorder of the same
+    component). Removed drawables describe links removed in this diff that are not remaps/reorders,
+    so the orchestrator can catch icons left without an appfilter entry.
     """
     added: list[tuple[str, str]] = []
     removed: list[tuple[str, str]] = []
     removed_components: dict[str, int] = {}
+    added_components: dict[str, int] = {}
 
     for line in lines:
         if line.startswith('+++') or line.startswith('---'):
@@ -154,6 +156,8 @@ def parse_appfilter_additions(
             item = parse_appfilter_item(line)
             if item:
                 added.append(item)
+                component = item[1]
+                added_components[component] = added_components.get(component, 0) + 1
         elif line.startswith('-'):
             item = parse_appfilter_item(line)
             if item:
@@ -164,16 +168,27 @@ def parse_appfilter_additions(
     drawables: list[str] = []
     app_ids: list[str] = []
     entries: list[tuple[str, str]] = []
+    removed_components_for_added = removed_components.copy()
     for drawable, component in added:
         # Same component was removed in this diff (reorder/remap/metadata edit) -> not a new link.
-        if removed_components.get(component, 0) > 0:
-            removed_components[component] -= 1
+        if removed_components_for_added.get(component, 0) > 0:
+            removed_components_for_added[component] -= 1
             continue
         drawables.append(drawable)
         app_ids.append(component)
         entries.append((drawable, component))
 
-    return drawables, app_ids, entries
+    removed_drawables: list[str] = []
+    added_pairs = added.copy()
+    for drawable, component in removed:
+        # Same (drawable, component) was added back (reorder/metadata edit) -> not a real removal.
+        pair = (drawable, component)
+        if pair in added_pairs:
+            added_pairs.remove(pair)
+            continue
+        removed_drawables.append(drawable)
+
+    return drawables, app_ids, entries, removed_drawables
 
 
 def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
@@ -184,8 +199,8 @@ def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
     return icons, links, updates
 
 
-def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], list[tuple[str, str]]]:
-    """Extract drawable names and app IDs added in appfilter.xml by this PR."""
+def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], list[tuple[str, str]], list[str]]:
+    """Extract added drawables/app IDs and removed drawables from appfilter.xml diff."""
     diff_output = run_git_diff(base_ref, "--", str(APPFILTER_PATH.as_posix()))
     return parse_appfilter_additions(diff_output.splitlines())
 
@@ -355,7 +370,7 @@ def collect_final_report(base_ref: str) -> tuple[
 
     # 2. Run Name Checker
     print("Checking appfilter.xml consistency...")
-    changed_drawables, changed_app_ids, changed_entries = get_added_appfilter_entries(base_ref)
+    changed_drawables, changed_app_ids, changed_entries, removed_drawables = get_added_appfilter_entries(base_ref)
     link_only_app_ids = {
         app_id
         for drawable, app_id in changed_entries
@@ -363,8 +378,10 @@ def collect_final_report(base_ref: str) -> tuple[
     }
     # Also check SVGs that were added or deleted without a matching appfilter.xml
     # change, so unlinked icons are reported instead of silently skipped.
+    # Also check drawables whose appfilter entry was removed in this PR (but the SVG
+    # file was left behind) so the orphan is reported instead of silently skipped.
     changed_drawables = list(dict.fromkeys(
-        changed_drawables + get_added_or_removed_svg_names(base_ref)
+        changed_drawables + removed_drawables + get_added_or_removed_svg_names(base_ref)
     ))
     name_checker_args = [
         "--appfilter", str(APPFILTER_PATH),
@@ -484,7 +501,7 @@ def collect_duplicate_lines(
             ):
                 candidate_svg_names.add(Path(filename).name)
             if filename.endswith("appfilter.xml") and getattr(file, "patch", None):
-                _, app_ids, _ = parse_appfilter_additions(file.patch.splitlines())
+                _, app_ids, _, _ = parse_appfilter_additions(file.patch.splitlines())
                 candidate_app_ids.update(app_ids)
 
         matched_names = sorted(changed_svg_names & candidate_svg_names)
