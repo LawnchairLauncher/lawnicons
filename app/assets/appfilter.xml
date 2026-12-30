@@ -111,6 +111,8 @@
   <item drawableIgnore="true" component="ComponentInfo{org.onekash.kashcal/org.onekash.kashcal.MainActivityDay29}" drawable="themed_icon_calendar_29" name="KashCal" />
   <item drawableIgnore="true" component="ComponentInfo{org.onekash.kashcal/org.onekash.kashcal.MainActivityDay30}" drawable="themed_icon_calendar_30" name="KashCal" />
   <item drawableIgnore="true" component="ComponentInfo{org.onekash.kashcal/org.onekash.kashcal.MainActivityDay31}" drawable="themed_icon_calendar_31" name="KashCal" />
+  <!-- Dynamic Clocks -->
+  <dynamic-clock drawable="generic_clock" hourLayerIndex="1" minuteLayerIndex="2" secondLayerIndex="-1" defaultHour="0" defaultMinute="21" defaultSecond="0" />
   <!-- Lawnicons -->
   <item component="ComponentInfo{com.jd.jdsports/com.jd.jdsports.ChristmasIconAlias}" drawable="jd_sports" name=" JD Sports" />
   <item component="ComponentInfo{com.applicaster.il.ch1/com.redgalaxyportal.MainActivity}" drawable="kan_box" name=" כאן ~~ Kan BOX" />
