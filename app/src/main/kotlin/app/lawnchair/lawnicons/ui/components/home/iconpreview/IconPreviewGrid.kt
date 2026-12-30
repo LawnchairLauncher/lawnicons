@@ -93,7 +93,7 @@ fun IconPreviewGrid(
     startContent: (LazyGridScope.() -> Unit) = {},
 ) {
     val indexOfFirstItem by remember { derivedStateOf { gridState.firstVisibleItemIndex } }
-    val letter = iconInfo[indexOfFirstItem].label[0].uppercase()
+    val letter = iconInfo.getOrNull(indexOfFirstItem)?.label?.firstOrNull()?.uppercase() ?: ""
     var thumbSelected by remember { mutableStateOf(false) }
 
     Column(
@@ -118,7 +118,7 @@ fun IconPreviewGrid(
                     contentType = { "icon_preview" },
                 ) { iconInfo ->
                     val scale = animateFloatAsState(
-                        if (thumbSelected && iconInfo.label.first().toString() == letter) {
+                        if (thumbSelected && iconInfo.label.firstOrNull()?.uppercase() == letter) {
                             1.1f
                         } else {
                             1f
