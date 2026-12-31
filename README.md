@@ -41,10 +41,10 @@ Lawnicons on the Play Store will install as a different app from other sources.
 
 ## Support Lawnicons
 
-> [!NOTE]
-> Priority requests are available through the end of 2026.
-
-[Support on Open Collective](https://opencollective.com/lawnchair) • [Become a sponsor on GitHub](https://github.com/sponsors/LawnchairLauncher) • [Submit supporter request](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=04_submit_supporter_request.yml)
+> [!TIP]
+> Support if you're happy with Lawnicons. 
+>
+> [Support on Open Collective](https://opencollective.com/lawnchair) • [Become a sponsor on GitHub](https://github.com/sponsors/LawnchairLauncher)
 
 
 ## Contributing
