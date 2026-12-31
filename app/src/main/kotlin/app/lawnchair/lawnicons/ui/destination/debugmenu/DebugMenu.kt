@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -36,6 +35,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,12 +54,10 @@ import app.lawnchair.lawnicons.data.repository.InMemoryPreferenceStore
 import app.lawnchair.lawnicons.data.repository.PreferenceManager
 import app.lawnchair.lawnicons.ui.components.core.LawniconsScaffold
 import app.lawnchair.lawnicons.ui.components.core.ListRow
-import app.lawnchair.lawnicons.ui.components.core.ListRowDefaults
-import app.lawnchair.lawnicons.ui.components.core.ListRowLabel
 import app.lawnchair.lawnicons.ui.components.core.SimpleListRow
-import app.lawnchair.lawnicons.ui.theme.adaptiveSurfaceContainerColor
 import app.lawnchair.lawnicons.ui.theme.icon.Copy
 import app.lawnchair.lawnicons.ui.theme.icon.LawnIcons
+import app.lawnchair.lawnicons.ui.theme.iconButtonShapes
 import app.lawnchair.lawnicons.ui.util.PreviewLawnicons
 import app.lawnchair.lawnicons.ui.util.PreviewProviders
 import app.lawnchair.lawnicons.ui.util.SampleData
@@ -103,6 +105,7 @@ fun DebugMenu(
     val boolPrefs = listOf(
         prefs.forceEnableIconRequest,
         prefs.isFirstLaunch,
+        prefs.disableUnthemedFilter,
     )
 
     DebugMenuScreen(
@@ -145,6 +148,7 @@ private fun DebugMenuScreen(
                     onClick = {
                         throw RuntimeException("User triggered crash")
                     },
+                    background = true,
                 )
             }
             item {
@@ -164,29 +168,25 @@ private fun DebugMenuScreen(
                 Spacer(Modifier.height(4.dp))
             }
             itemsIndexed(boolPrefs) { index, pref ->
-                ListItem(
-                    checked = pref.asState().value,
-                    onCheckedChange = pref::set,
-                    content = {
-                        ListRowLabel(pref.key)
-                    },
-                    colors = ListItemDefaults.colors(
-                        containerColor = adaptiveSurfaceContainerColor,
-                    ),
-                    modifier = Modifier.padding(horizontal = ListRowDefaults.basePadding),
-                    trailingContent = {
+                val checked = pref.asState().value
+                SimpleListRow(
+                    label = pref.key,
+                    endIcon = {
                         Switch(
-                            checked = pref.asState().value,
+                            checked = checked,
                             onCheckedChange = pref::set,
                             interactionSource = null,
                         )
                     },
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index,
-                        boolPrefs.size,
-                        ListRowDefaults.singleItemShapes,
-                    ),
-                )
+                    background = true,
+                    shapes = ListItemDefaults.segmentedShapes(index, boolPrefs.size),
+                    modifier = Modifier.semantics {
+                        toggleableState = ToggleableState(checked)
+                        role = Role.Switch
+                    },
+                ) {
+                    pref.toggle()
+                }
             }
             item {
                 Spacer(Modifier.height(4.dp))
@@ -262,6 +262,7 @@ private fun ListHeader(
         Spacer(modifier = Modifier.weight(0.05f))
         IconButton(
             onClick = onCopy,
+            shapes = iconButtonShapes,
         ) {
             Icon(
                 imageVector = LawnIcons.Copy,

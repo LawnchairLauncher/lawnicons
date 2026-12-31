@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.lawnchair.lawnicons.ui.theme.icon.Close
 import app.lawnchair.lawnicons.ui.theme.icon.LawnIcons
+import app.lawnchair.lawnicons.ui.theme.iconButtonShapes
 import app.lawnchair.lawnicons.ui.util.PreviewLawnicons
 import app.lawnchair.lawnicons.ui.util.PreviewProviders
 
@@ -46,12 +48,11 @@ fun NavigationIconButton(
         state = rememberTooltipState(),
         modifier = modifier,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        IconButton(
+            shapes = iconButtonShapes,
+            onClick = onClick,
             modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .clickable(onClick = onClick),
+                .size(size),
         ) {
             Icon(
                 imageVector = imageVector,

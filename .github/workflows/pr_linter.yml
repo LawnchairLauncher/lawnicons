@@ -70,17 +70,14 @@ jobs:
           echo "Changed SVG icons: $count"
 
       - name: Set up Python
-        if: steps.icon_count.outputs.count <= 50
         uses: actions/setup-python@v7
         with:
           python-version: '3.15'
 
       - name: Install Dependencies
-        if: steps.icon_count.outputs.count <= 50
         run: pip install -r trusted/.github/scripts/requirements.txt
 
       - name: Run Linter and Post Comment
-        if: steps.icon_count.outputs.count <= 50
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ env.PR_ID }}

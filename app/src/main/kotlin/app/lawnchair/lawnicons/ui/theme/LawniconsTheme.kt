@@ -2,6 +2,8 @@ package app.lawnchair.lawnicons.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -267,3 +269,9 @@ val adaptiveSurfaceColor
 
 val adaptiveSurfaceContainerColor
     @Composable get() = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
+
+val iconButtonShapes
+    @Composable get() = IconButtonDefaults.shapes(pressedShape = MaterialTheme.shapes.small)
+
+val buttonShapes
+    @Composable get() = ButtonDefaults.shapes(pressedShape = MaterialTheme.shapes.small)

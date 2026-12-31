@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.lawnchair.lawnicons.R
+import app.lawnchair.lawnicons.ui.theme.buttonShapes
 import app.lawnchair.lawnicons.ui.util.PreviewLawnicons
 import app.lawnchair.lawnicons.ui.util.PreviewProviders
 
@@ -67,6 +68,7 @@ fun NotificationPermissionDialog(
                         onDismiss()
                     }
                 },
+                shapes = buttonShapes,
             ) {
                 Text(text = stringResource(R.string.notification_permission_grant))
             }
@@ -74,6 +76,7 @@ fun NotificationPermissionDialog(
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
+                shapes = buttonShapes,
             ) {
                 Text(text = stringResource(R.string.notification_permission_dismiss))
             }

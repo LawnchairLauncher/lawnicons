@@ -50,6 +50,7 @@ import app.lawnchair.lawnicons.ui.theme.icon.More
 import app.lawnchair.lawnicons.ui.theme.icon.NewIcons
 import app.lawnchair.lawnicons.ui.theme.icon.OpenCollective
 import app.lawnchair.lawnicons.ui.theme.icon.Search
+import app.lawnchair.lawnicons.ui.theme.iconButtonShapes
 import app.lawnchair.lawnicons.ui.util.Constants
 import app.lawnchair.lawnicons.ui.util.PreviewLawnicons
 import app.lawnchair.lawnicons.ui.util.PreviewProviders
@@ -157,7 +158,7 @@ fun BoxScope.HomeBottomBar(
                 SimpleTooltipBox(
                     label = item.label,
                 ) {
-                    IconButton(onClick = item.onClick) {
+                    IconButton(onClick = item.onClick, shapes = iconButtonShapes) {
                         Icon(
                             imageVector = item.icon,
                             contentDescription = item.contentDescription,
@@ -169,7 +170,7 @@ fun BoxScope.HomeBottomBar(
             SimpleTooltipBox(
                 label = stringResource(R.string.action_menu_overflow_description),
             ) {
-                IconButton(onClick = { showBottomSheet = true }) {
+                IconButton(onClick = { showBottomSheet = true }, shapes = iconButtonShapes) {
                     Icon(
                         imageVector = LawnIcons.More,
                         contentDescription = stringResource(R.string.action_menu_overflow_description),
@@ -186,6 +187,7 @@ fun BoxScope.HomeBottomBar(
 
     if (showBottomSheet) {
         ModalBottomSheet(
+            sheetState = bottomSheetState,
             onDismissRequest = {
                 showBottomSheet = false
             },

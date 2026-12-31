@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -103,93 +104,105 @@ fun IconInfoSheet(
         },
         modifier = modifier,
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    if (LocalInspectionMode.current) {
-                        Icon(
-                            iconInfo.fallbackImage,
-                            contentDescription = iconInfo.drawableName,
-                            modifier = Modifier.size(250.dp),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
-                    } else {
-                        Icon(
-                            painterResource(id = iconInfo.drawableId),
-                            contentDescription = iconInfo.drawableName,
-                            modifier = Modifier.size(250.dp),
-                            tint = MaterialTheme.colorScheme.onBackground,
+        SelectionContainer {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                item {
+                    DisableSelection {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            if (LocalInspectionMode.current) {
+                                Icon(
+                                    iconInfo.fallbackImage,
+                                    contentDescription = iconInfo.drawableName,
+                                    modifier = Modifier.size(250.dp),
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                )
+                            } else {
+                                Icon(
+                                    painterResource(id = iconInfo.drawableId),
+                                    contentDescription = iconInfo.drawableName,
+                                    modifier = Modifier.size(250.dp),
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
+                    DisableSelection {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            IconLink(
+                                imageVector = LawnIcons.Github,
+                                label = stringResource(id = R.string.view_on_github),
+                                url = "${Constants.GITHUB}?file=svgs/$githubName.svg",
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            IconLink(
+                                imageVector = LawnIcons.ShareIcon,
+                                label = stringResource(id = R.string.share),
+                                onClick = {
+                                    val intent = Intent().apply {
+                                        action = Intent.ACTION_SEND
+                                        putExtra(Intent.EXTRA_TEXT, shareContents)
+                                        type = "text/plain"
+                                    }
+
+                                    val shareIntent = Intent.createChooser(intent, null)
+                                    context.startActivity(shareIntent)
+                                },
+                            )
+                        }
+                    }
+                }
+                item {
+                    DisableSelection {
+                        LinkHeader(
+                            label = stringResource(id = R.string.drawable),
                         )
                     }
                 }
-            }
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    IconLink(
-                        imageVector = LawnIcons.Github,
-                        label = stringResource(id = R.string.view_on_github),
-                        url = "${Constants.GITHUB}?file=svgs/$githubName.svg",
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    IconLink(
-                        imageVector = LawnIcons.ShareIcon,
-                        label = stringResource(id = R.string.share),
-                        onClick = {
-                            val intent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                putExtra(Intent.EXTRA_TEXT, shareContents)
-                                type = "text/plain"
-                            }
-
-                            val shareIntent = Intent.createChooser(intent, null)
-                            context.startActivity(shareIntent)
-                        },
-                    )
-                }
-            }
-            item {
-                LinkHeader(
-                    label = stringResource(id = R.string.drawable),
-                )
-            }
-            item {
-                ListRow(
-                    label = {
-                        Text(githubName)
-                    },
-                    description = {
-                        Text(
-                            text = stringResource(R.string.icon_info_outdated_warning),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                item {
+                    DisableSelection {
+                        ListRow(
+                            label = {
+                                Text(githubName)
+                            },
+                            description = {
+                                Text(
+                                    text = stringResource(R.string.icon_info_outdated_warning),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
                         )
-                    },
-                )
-            }
-            item {
-                Spacer(Modifier.height(16.dp))
-            }
-            item {
-                LinkHeader(
-                    label = stringResource(id = R.string.mapped_components),
-                )
-            }
-            items(groupedComponents) { (label, componentName) ->
-                IconInfoListRow(label, componentName)
-            }
-            item {
-                Spacer(Modifier.height(24.dp))
-            }
-            item {
-                Spacer(Modifier.navigationBarsPadding())
+                    }
+                }
+                item {
+                    Spacer(Modifier.height(16.dp))
+                }
+                item {
+                    DisableSelection {
+                        LinkHeader(
+                            label = stringResource(id = R.string.mapped_components),
+                        )
+                    }
+                }
+                items(groupedComponents) { (label, componentName) ->
+                    IconInfoListRow(label, componentName)
+                }
+                item {
+                    Spacer(Modifier.height(24.dp))
+                }
+                item {
+                    Spacer(Modifier.navigationBarsPadding())
+                }
             }
         }
     }
@@ -227,7 +240,7 @@ private fun IconInfoListRow(
     label: String,
     componentNames: List<Component>,
 ) {
-    SelectionContainer {
+    Column {
         ListRow(
             label = {
                 Text(
@@ -251,7 +264,7 @@ private fun IconInfoListRow(
                 }
             },
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
     }
 }
 

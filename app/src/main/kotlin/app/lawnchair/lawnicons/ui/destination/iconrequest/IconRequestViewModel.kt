@@ -27,6 +27,7 @@ import androidx.lifecycle.viewModelScope
 import app.lawnchair.lawnicons.R
 import app.lawnchair.lawnicons.data.model.Announcement
 import app.lawnchair.lawnicons.data.model.AnnouncementLocation
+import app.lawnchair.lawnicons.data.model.Component
 import app.lawnchair.lawnicons.data.model.IconRequestData
 import app.lawnchair.lawnicons.data.model.SystemIconInfo
 import app.lawnchair.lawnicons.data.repository.home.AnnouncementsRepository
@@ -49,6 +50,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+enum class IconPriorityStatus(val errorMessageRes: Int?) {
+    AssignedAllPoints(R.string.prioritization_error_assigned_all),
+    ExceedPointLimitPerIcon(R.string.prioritization_error_exceed_point_limit),
+    ExceedPriorityIconCountLimit(R.string.prioritization_error_exceed_icon_count_limit),
+    Valid(null),
+}
 
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
@@ -91,13 +99,27 @@ class IconRequestViewModel(
     private val _selectedIcons = MutableStateFlow<List<SystemIconInfo>>(emptyList())
     val selectedIcons: StateFlow<List<SystemIconInfo>> = _selectedIcons.asStateFlow()
 
+    private val _iconPoints = MutableStateFlow<Map<Component, Int>>(emptyMap())
+    val iconPoints: StateFlow<Map<Component, Int>> = _iconPoints.asStateFlow()
+
+    val totalPoints: StateFlow<Int> = _iconPoints
+        .map { map -> map.values.sum() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0,
+        )
+
     private val _isSavingInProgress = MutableStateFlow(false)
     val isSavingInProgress: StateFlow<Boolean> = _isSavingInProgress.asStateFlow()
 
     fun toggleSelection(icon: SystemIconInfo) {
         _selectedIcons.update {
             val currentList = it.toMutableList()
-            if (!currentList.remove(icon)) {
+            val removed = currentList.remove(icon)
+            if (removed) {
+                _iconPoints.update { points -> points - icon.component }
+            } else {
                 currentList.add(icon)
             }
             currentList.sortedBy { systemIconInfo -> systemIconInfo.label }
@@ -111,6 +133,44 @@ class IconRequestViewModel(
 
     fun clearSelection() {
         _selectedIcons.update { emptyList() }
+        _iconPoints.update { emptyMap() }
+    }
+
+    fun addPoint(icon: SystemIconInfo): IconPriorityStatus {
+        val currentMap = _iconPoints.value
+        val currentTotal = currentMap.values.sum()
+        val currentIconPoints = currentMap[icon.component] ?: 0
+        val prioritizedCount = currentMap.count { it.value > 0 }
+
+        return when {
+            currentTotal >= 10 -> IconPriorityStatus.AssignedAllPoints
+
+            currentIconPoints >= 5 -> IconPriorityStatus.ExceedPointLimitPerIcon
+
+            (prioritizedCount >= 5 && currentIconPoints == 0) -> IconPriorityStatus.ExceedPriorityIconCountLimit
+
+            else -> {
+                _iconPoints.update { current ->
+                    current + (icon.component to currentIconPoints + 1)
+                }
+                IconPriorityStatus.Valid
+            }
+        }
+    }
+
+    fun removePoint(icon: SystemIconInfo) {
+        val currentMap = _iconPoints.value
+        val currentIconPoints = currentMap[icon.component] ?: 0
+        if (currentIconPoints > 0) {
+            _iconPoints.update { current ->
+                val newPoints = currentIconPoints - 1
+                if (newPoints == 0) {
+                    current - icon.component
+                } else {
+                    current + (icon.component to newPoints)
+                }
+            }
+        }
     }
 
     fun requestIcons(
@@ -193,9 +253,12 @@ class IconRequestViewModel(
         data object Error : ZipCreationResult()
     }
 
-    private suspend fun createIconRequestZipFile(icons: List<SystemIconInfo>): ZipCreationResult {
+    private suspend fun createIconRequestZipFile(
+        icons: List<SystemIconInfo>,
+        points: Map<Component, Int> = _iconPoints.value,
+    ): ZipCreationResult {
         return try {
-            val tempZipFile = iconRequestRepository.createIconRequestZip(icons)
+            val tempZipFile = iconRequestRepository.createIconRequestZip(icons, points)
             if (tempZipFile != null) {
                 ZipCreationResult.Success(tempZipFile)
             } else {

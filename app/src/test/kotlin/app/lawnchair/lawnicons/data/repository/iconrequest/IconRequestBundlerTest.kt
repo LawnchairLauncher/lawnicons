@@ -30,80 +30,138 @@ class IconRequestBundlerTest {
 
     @Test
     fun `normalizeFileName converts to lowercase`() {
-        val result = IconRequestBundler.normalizeFileName("MyApplication")
-
-        assertEquals("myapplication", result)
+        assertEquals(
+            "myapplication",
+            IconRequestBundler.normalizeFileName("MyApplication"),
+        )
     }
 
     @Test
     fun `normalizeFileName replaces spaces with underscores`() {
-        val result = IconRequestBundler.normalizeFileName("My App Name")
-
-        assertEquals("my_app_name", result)
+        assertEquals(
+            "my_app_name",
+            IconRequestBundler.normalizeFileName("My App Name"),
+        )
     }
 
     @Test
-    fun `normalizeFileName removes special characters`() {
-        val result = IconRequestBundler.normalizeFileName("App & Co. - Premium™")
+    fun `normalizeFileName replaces ampersands with and`() {
+        assertEquals(
+            "app_and_co_premium",
+            IconRequestBundler.normalizeFileName("App & Co. - Premium™"),
+        )
+    }
 
-        assertEquals("app___co____premium", result)
+    @Test
+    fun `normalizeFileName handles HTML encoded ampersands`() {
+        assertEquals(
+            "app_and_co",
+            IconRequestBundler.normalizeFileName("App &amp; Co"),
+        )
+    }
+
+    @Test
+    fun `normalizeFileName removes apostrophes and backticks`() {
+        assertEquals(
+            "its_my_app",
+            IconRequestBundler.normalizeFileName("It's My `App`"),
+        )
     }
 
     @Test
     fun `normalizeFileName removes diacritics`() {
-        val result = IconRequestBundler.normalizeFileName("Café Naïve")
-
-        assertEquals("cafe_naive", result)
+        assertEquals(
+            "cafe_naive",
+            IconRequestBundler.normalizeFileName("Café Naïve"),
+        )
     }
 
     @Test
-    fun `normalizeFileName handles digits correctly`() {
-        val result = IconRequestBundler.normalizeFileName("App 123")
+    fun `normalizeFileName handles leading digits`() {
+        assertEquals(
+            "_123_app",
+            IconRequestBundler.normalizeFileName("123 App"),
+        )
+    }
 
-        assertEquals("app_123", result)
+    @Test
+    fun `normalizeFileName does not prefix underscore for digits after letters`() {
+        assertEquals(
+            "app_123",
+            IconRequestBundler.normalizeFileName("App 123"),
+        )
     }
 
     @Test
     fun `normalizeFileName returns unnamed_icon for blank input`() {
-        val result = IconRequestBundler.normalizeFileName("   ")
-
-        assertEquals("unnamed_icon", result)
+        assertEquals(
+            "unnamed_icon",
+            IconRequestBundler.normalizeFileName("   "),
+        )
     }
 
     @Test
     fun `normalizeFileName returns unnamed_icon for empty string`() {
-        val result = IconRequestBundler.normalizeFileName("")
-
-        assertEquals("unnamed_icon", result)
+        assertEquals(
+            "unnamed_icon",
+            IconRequestBundler.normalizeFileName(""),
+        )
     }
 
     @Test
-    fun `normalizeFileName handles special symbols only string`() {
-        val result = IconRequestBundler.normalizeFileName("@#$%&*()")
-
-        assertEquals("unnamed_icon", result)
+    fun `normalizeFileName preserves and for ampersand`() {
+        assertEquals(
+            "and",
+            IconRequestBundler.normalizeFileName("@#$%&*()"),
+        )
     }
 
     @Test
     fun `normalizeFileName handles leading and trailing underscores`() {
-        val result = IconRequestBundler.normalizeFileName("__app_name__")
-
-        assertEquals("app_name", result)
+        assertEquals(
+            "app_name",
+            IconRequestBundler.normalizeFileName("__app_name__"),
+        )
     }
 
     @Test
-    fun `normalizeFileName handles consecutive underscores`() {
-        val result = IconRequestBundler.normalizeFileName("app___name")
-
-        assertEquals("app___name", result)
+    fun `normalizeFileName collapses consecutive underscores`() {
+        assertEquals(
+            "app_name",
+            IconRequestBundler.normalizeFileName("app___name"),
+        )
     }
 
     @Test
-    fun `normalizeFileName with Unicode characters`() {
-        val result = IconRequestBundler.normalizeFileName("Приложение")
+    fun `normalizeFileName removes prefix before double tilde`() {
+        assertEquals(
+            "my_app",
+            IconRequestBundler.normalizeFileName("some_prefix~~My App"),
+        )
+    }
 
-        // Unicode gets normalized to ASCII approximation
-        assertEquals("unnamed_icon", result)
+    @Test
+    fun `normalizeFileName trims whitespace after double tilde`() {
+        assertEquals(
+            "my_app",
+            IconRequestBundler.normalizeFileName("some_prefix~~  My App  "),
+        )
+    }
+
+    @Test
+    fun `normalizeFileName handles double tilde without remaining name`() {
+        assertEquals(
+            "unnamed_icon",
+            IconRequestBundler.normalizeFileName("some_prefix~~"),
+        )
+    }
+
+    @Test
+    fun `normalizeFileName with unsupported Unicode characters`() {
+        assertEquals(
+            "unnamed_icon",
+            IconRequestBundler.normalizeFileName("Приложение"),
+        )
     }
 
     @Test
@@ -239,5 +297,24 @@ class IconRequestBundlerTest {
 
         assertEquals(originalIcon, result[0].iconInfo)
         assertEquals("original", result[0].drawableName)
+    }
+
+    @Test
+    fun `formatPointsJson formats points map correctly`() {
+        val component1 = Component("com.a", "com.a.MainActivity")
+        val component2 = Component("com.b", "com.b.MainActivity")
+        val component3 = Component("com.c", "com.c.ZeroActivity")
+
+        val pointsMap = mapOf(
+            component1 to 5,
+            component2 to 3,
+            component3 to 0,
+        )
+
+        val jsonString = IconRequestBundler.formatPointsJson(pointsMap)
+        assertEquals(
+            "{\"com.a/com.a.MainActivity\":5,\"com.b/com.b.MainActivity\":3}",
+            jsonString,
+        )
     }
 }

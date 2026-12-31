@@ -163,12 +163,12 @@ Minimal generic icons need distinctive features to aid recognition.
 
 ### Icon PR limits
 
-| Role | Icons per PR | Links per PR | Review priority |
-|---|---|---|---|
-| **Contributor** | 1–5 | In a separate PR | Medium |
-| **Trusted contributor** | 1–10 | 1–10 (11+ – all in a separate PR) | High |
-| **Collaborator candidate** | 20 (request via issues) | — | Critical |
-| **Collaborator** | Unlimited | Unlimited | Self-reviews and merges |
+| Role | Concurrent PRs | Icons per PR | Links per PR | Review priority |
+|---|---|---|---|---|
+| **Contributor** | 2 | 1–5 | In a separate PR | Medium |
+| **Trusted contributor** | Unlimited | 1–10 | 1–10 | High |
+| **Collaborator candidate** | — | [20](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=03_apply_for_the_collaborator_role.yml) | — | Critical |
+| **Collaborator** | Unlimited | Unlimited | Unlimited | Self-reviews and merges |
 
 Follow the limits to keep reviews manageable. Contributors can become trusted contributors when most icons in their PRs are flawless from the start.
 
@@ -177,11 +177,11 @@ Follow the limits to keep reviews manageable. Contributors can become trusted co
 | Result | Meaning |
 |---|---|
 | **Pass** | Review bot: ≤2 icons with issues. Maintainer: at most 1 icon needs fixes. Lawnicons builds correctly. |
-| **Fail** | The PR is treated as a regular PR for your current role. You can retake the test once per quarter. |
+| **Fail** | The PR is treated as a regular PR for your current role. You can retake the test once per month. |
+
+Only trusted contributors can become collaborators. To get started, request the test via an issue. The maintainer assigns you 20 icons. Create them following the Lawnicons design guidelines and open a PR titled `Collaborator test`.
 
 The collaborator role is focused on icon PRs. For development changes, you'll still need to go through review by the Lawnchair team.
-
-To become a collaborator, apply for the test via issues. The maintainer assigns you 20 icons. Create them following the Lawnicons design guidelines and open a PR titled `Collaborator test`.
 
 [Apply for the collaborator role](https://github.com/LawnchairLauncher/lawnicons/issues/new?template=03_apply_for_the_collaborator_role.yml)
 
