@@ -60,7 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -93,7 +93,7 @@ fun IconPreviewGrid(
     startContent: (LazyGridScope.() -> Unit) = {},
 ) {
     val indexOfFirstItem by remember { derivedStateOf { gridState.firstVisibleItemIndex } }
-    val letter = iconInfo[indexOfFirstItem].label[0].uppercase()
+    val letter = iconInfo.getOrNull(indexOfFirstItem)?.label?.firstOrNull()?.uppercase() ?: ""
     var thumbSelected by remember { mutableStateOf(false) }
 
     Column(
@@ -117,8 +117,8 @@ fun IconPreviewGrid(
                     items = iconInfo,
                     contentType = { "icon_preview" },
                 ) { iconInfo ->
-                    val scale by animateFloatAsState(
-                        if (thumbSelected && iconInfo.label.first().toString() == letter) {
+                    val scale = animateFloatAsState(
+                        if (thumbSelected && iconInfo.label.firstOrNull()?.uppercase() == letter) {
                             1.1f
                         } else {
                             1f
@@ -129,7 +129,10 @@ fun IconPreviewGrid(
                     IconPreview(
                         iconInfo = iconInfo,
                         modifier = Modifier
-                            .scale(scale),
+                            .graphicsLayer {
+                                scaleX = scale.value
+                                scaleY = scale.value
+                            },
                         showSheet = isIconInfoShown.value,
                         onToggleSheet = { isIconInfoShown.value = it },
                     )

@@ -37,6 +37,8 @@ SVGS_PREFIX = "svgs/"
 MAX_ICONS_UNTRUSTED = 5
 MAX_ICONS_TRUSTED = 10
 MAX_LINKS_TRUSTED = 10
+MAX_CONCURRENT_PRS_UNTRUSTED = 2
+MAX_SVGS_FOR_LINT = 100
 COLLABORATORS = {"x9136"}
 TRUSTED_CONTRIBUTORS = {"Agroqirax", "airon-main", "asrieldashie", "Hamster45105"}
 
@@ -137,15 +139,17 @@ def parse_appfilter_item(line: str) -> tuple[str, str] | None:
 
 def parse_appfilter_additions(
     lines: list[str] | tuple[str, ...],
-) -> tuple[list[str], list[str], list[tuple[str, str]]]:
-    """Return (drawables, app IDs, drawable/app-ID pairs) newly added in appfilter.xml.
+) -> tuple[list[str], list[str], list[tuple[str, str]], list[str]]:
+    """Return (drawables, app IDs, drawable/app-ID pairs, removed drawables) from appfilter.xml diff.
 
-    Ignores changes that only reorder or remap an existing component entry, such as
-    moving the same line or changing the drawable/name for the same component.
+    Drawables/app IDs/entries describe *new* links (added and not a remap/reorder of the same
+    component). Removed drawables describe links removed in this diff that are not remaps/reorders,
+    so the orchestrator can catch icons left without an appfilter entry.
     """
     added: list[tuple[str, str]] = []
     removed: list[tuple[str, str]] = []
     removed_components: dict[str, int] = {}
+    added_components: dict[str, int] = {}
 
     for line in lines:
         if line.startswith('+++') or line.startswith('---'):
@@ -154,6 +158,8 @@ def parse_appfilter_additions(
             item = parse_appfilter_item(line)
             if item:
                 added.append(item)
+                component = item[1]
+                added_components[component] = added_components.get(component, 0) + 1
         elif line.startswith('-'):
             item = parse_appfilter_item(line)
             if item:
@@ -164,16 +170,27 @@ def parse_appfilter_additions(
     drawables: list[str] = []
     app_ids: list[str] = []
     entries: list[tuple[str, str]] = []
+    removed_components_for_added = removed_components.copy()
     for drawable, component in added:
         # Same component was removed in this diff (reorder/remap/metadata edit) -> not a new link.
-        if removed_components.get(component, 0) > 0:
-            removed_components[component] -= 1
+        if removed_components_for_added.get(component, 0) > 0:
+            removed_components_for_added[component] -= 1
             continue
         drawables.append(drawable)
         app_ids.append(component)
         entries.append((drawable, component))
 
-    return drawables, app_ids, entries
+    removed_drawables: list[str] = []
+    added_pairs = added.copy()
+    for drawable, component in removed:
+        # Same (drawable, component) was added back (reorder/metadata edit) -> not a real removal.
+        pair = (drawable, component)
+        if pair in added_pairs:
+            added_pairs.remove(pair)
+            continue
+        removed_drawables.append(drawable)
+
+    return drawables, app_ids, entries, removed_drawables
 
 
 def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
@@ -184,10 +201,30 @@ def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
     return icons, links, updates
 
 
-def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], list[tuple[str, str]]]:
-    """Extract drawable names and app IDs added in appfilter.xml by this PR."""
+def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], list[tuple[str, str]], list[str]]:
+    """Extract added drawables/app IDs and removed drawables from appfilter.xml diff."""
     diff_output = run_git_diff(base_ref, "--", str(APPFILTER_PATH.as_posix()))
     return parse_appfilter_additions(diff_output.splitlines())
+
+
+def get_added_or_removed_svg_names(base_ref: str) -> list[str]:
+    """
+    Returns the drawable names (file stems) of SVGs added to or deleted from the
+    drawables directory by this PR.
+
+    The name checker is otherwise driven only by `appfilter.xml` additions, so a PR
+    that adds an SVG without linking it (or deletes one that is still linked) would
+    never be checked. Renames are reported as a delete plus an add.
+    """
+    drawables_pathspec = DRAWABLES_DIR.relative_to(DATA_REPO_ROOT).as_posix()
+    diff_output = run_git_diff(
+        base_ref, "--name-only", "--no-renames", "--diff-filter=AD", "--", drawables_pathspec
+    )
+    return [
+        Path(f).stem
+        for f in diff_output.strip().splitlines() if f.endswith(".svg")
+    ]
+
 
 def run_linter(script_path: Path, args: list[str], accepted_exit_codes: set[int] | None = None) -> str:
     """Runs a linter script and returns its stdout."""
@@ -335,12 +372,19 @@ def collect_final_report(base_ref: str) -> tuple[
 
     # 2. Run Name Checker
     print("Checking appfilter.xml consistency...")
-    changed_drawables, changed_app_ids, changed_entries = get_added_appfilter_entries(base_ref)
+    changed_drawables, changed_app_ids, changed_entries, removed_drawables = get_added_appfilter_entries(base_ref)
     link_only_app_ids = {
         app_id
         for drawable, app_id in changed_entries
         if drawable.casefold() not in changed_svg_drawables
     }
+    # Also check SVGs that were added or deleted without a matching appfilter.xml
+    # change, so unlinked icons are reported instead of silently skipped.
+    # Also check drawables whose appfilter entry was removed in this PR (but the SVG
+    # file was left behind) so the orphan is reported instead of silently skipped.
+    changed_drawables = list(dict.fromkeys(
+        changed_drawables + removed_drawables + get_added_or_removed_svg_names(base_ref)
+    ))
     name_checker_args = [
         "--appfilter", str(APPFILTER_PATH),
         "--drawables-dir", str(DRAWABLES_DIR),
@@ -459,7 +503,7 @@ def collect_duplicate_lines(
             ):
                 candidate_svg_names.add(Path(filename).name)
             if filename.endswith("appfilter.xml") and getattr(file, "patch", None):
-                _, app_ids, _ = parse_appfilter_additions(file.patch.splitlines())
+                _, app_ids, _, _ = parse_appfilter_additions(file.patch.splitlines())
                 candidate_app_ids.update(app_ids)
 
         matched_names = sorted(changed_svg_names & candidate_svg_names)
@@ -498,6 +542,29 @@ def _pr_message(m: dict[str, str]) -> str:
     return message
 
 
+def build_concurrent_pr_warning(other_open_prs: list[int]) -> str | None:
+    """Warn when a contributor already has too many open icon PRs."""
+    if len(other_open_prs) < MAX_CONCURRENT_PRS_UNTRUSTED:
+        return None
+    pr_refs = ", ".join(f"#{n}" for n in other_open_prs[:MAX_CONCURRENT_PRS_UNTRUSTED])
+    extra = len(other_open_prs) - min(len(other_open_prs), MAX_CONCURRENT_PRS_UNTRUSTED)
+    more = f" (+{extra} more)" if extra > 0 else ""
+    return (
+        f"You already have {len(other_open_prs)} other open icon PR(s): {pr_refs}{more}. "
+        f"Please finish or close them before opening another icon PR."
+    )
+
+
+def build_too_many_svgs_warning(icon_count: int) -> str | None:
+    """Warn when a PR contains too many SVGs to lint safely."""
+    if icon_count <= MAX_SVGS_FOR_LINT:
+        return None
+    return (
+        f"The review bot doesn't check more than {MAX_SVGS_FOR_LINT} icons at a time. "
+        f"Please trim your PR to {MAX_SVGS_FOR_LINT} icons or fewer."
+    )
+
+
 def build_comment_body(
     file_messages: dict[str, list[dict[str, str]]],
     duplicate_lines: list[str] | None = None,
@@ -506,6 +573,21 @@ def build_comment_body(
 ) -> str:
     lines = []
     lines.append("Thanks for your contribution!\n")
+
+    # Pre-check warnings skip lint results and use a short standalone format.
+    precheck_keys = ("_concurrent_pr_limit", "_too_many_svgs")
+    for key in precheck_keys:
+        msgs = file_messages.get(key, [])
+        if msgs and len(file_messages) == 1 and not duplicate_lines:
+            msg = (msgs[0].get("message") or "").strip()
+            lines.append("> [!WARNING]")
+            lines.append("> **Icon PR limits** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)")
+            for line in msg.splitlines():
+                lines.append(f"> {line}" if line else ">")
+            lines.append("")
+            lines.append(BOT_SIGNATURE)
+            return "\n".join(lines)
+
     if not file_messages and not duplicate_lines:
         lines.append("Please ensure Lawnicons builds correctly.\n")
     else:
@@ -523,6 +605,18 @@ def build_comment_body(
 
     lines.append("## Bot-detected issues")
 
+    concurrent_msgs = file_messages.get("_concurrent_pr_limit", [])
+    if concurrent_msgs:
+        for m in concurrent_msgs:
+            msg = m.get("message", "").strip()
+            if not msg:
+                continue
+            msg_lines = msg.splitlines()
+            lines.append("> [!WARNING]")
+            lines.append("> **Concurrent icon PR limit** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)")
+            lines.extend(f"> {line}" if line else ">" for line in msg_lines)
+            lines.append("")
+
     limit_msgs = file_messages.get("_limit", [])
     if limit_msgs:
         for m in limit_msgs:
@@ -531,7 +625,7 @@ def build_comment_body(
                 continue
             msg_lines = msg.splitlines()
             lines.append("> [!WARNING]")
-            lines.append("> **PR limits** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)")
+            lines.append("> **Icon PR limits** [Docs](https://github.com/LawnchairLauncher/lawnicons/blob/develop/docs/design_guidelines.md#icon-pr-limits)")
             lines.extend(f"> {line}" if line else ">" for line in msg_lines)
             lines.append("")
 
@@ -561,7 +655,7 @@ def build_comment_body(
         lines.append("")
 
     for filename in sorted(file_messages.keys()):
-        if filename == "_limit":
+        if filename in {"_limit", "_concurrent_pr_limit"}:
             continue
 
         all_msgs = file_messages[filename]
@@ -623,6 +717,33 @@ def count_links_from_app_ids(app_ids: set[str] | list[str]) -> int:
     return len(packages)
 
 
+def collect_other_open_icon_pr_numbers(repo: Any, pr: Any) -> list[int]:
+    """Return other open PR numbers by the same author that have the 'icons' label."""
+    author = getattr(getattr(pr, "user", None), "login", None)
+    if not author:
+        return []
+
+    base_ref = getattr(getattr(pr, "base", None), "ref", None)
+    pulls, _sorted_by_created = get_open_pulls(repo, base_ref)
+    numbers: list[int] = []
+    for candidate in pulls:
+        if candidate.number == pr.number:
+            continue
+        candidate_author = getattr(getattr(candidate, "user", None), "login", None)
+        if candidate_author != author:
+            continue
+        try:
+            labels = [label.name.casefold() for label in candidate.get_labels()]
+        except Exception as e:
+            print(f"Cannot read labels of #{candidate.number} for PR-limit check: {e}")
+            continue
+        if "icons" in labels:
+            numbers.append(candidate.number)
+
+    # Show oldest/smallest numbers first for stable messaging.
+    return sorted(set(numbers))
+
+
 def build_limit_warning(
     title: str,
     is_trusted: bool,
@@ -652,6 +773,44 @@ def build_limit_warning(
     if over_link_limit:
         lines.append("- Please put new links for existing icons in a separate PR, and fix the PR title if needed.")
     return "\n".join(lines)
+
+
+def get_concurrent_pr_limit_warning_for_pr(repo: Any, pr: Any, icon_count: int) -> str | None:
+    """Return a warning when a regular contributor has too many open icon PRs."""
+    author_login = getattr(getattr(pr, "user", None), "login", None)
+    if not author_login or author_login in COLLABORATORS or author_login in TRUSTED_CONTRIBUTORS:
+        return None
+    if icon_count <= 0:
+        return None
+    try:
+        other_open_prs = collect_other_open_icon_pr_numbers(repo, pr)
+    except Exception as e:
+        print(f"Cannot check concurrent PR limit: {e}")
+        return None
+    return build_concurrent_pr_warning(other_open_prs)
+
+
+def publish_precheck_warning_only(repo: Any, pr: Any, key: str, warning: str, has_svgs: bool) -> int:
+    """Post only a pre-check warning and skip bot check results."""
+    file_messages = {
+        key: [{
+            "message": warning,
+            "category": "Core",
+        }]
+    }
+    comment_body = build_comment_body(file_messages, has_svgs=has_svgs)
+    bot_comment = find_bot_comment(pr)
+    if bot_comment:
+        print(f"Updating existing comment with {key} warning.")
+        bot_comment.edit(comment_body)
+    else:
+        print(f"Posting {key} warning.")
+        pr.create_issue_comment(comment_body)
+
+    current_labels = [label.name for label in pr.get_labels()]
+    if BOT_OK_LABEL in current_labels:
+        pr.remove_from_labels(BOT_OK_LABEL)
+    return 0
 
 
 def publish_to_github(
@@ -777,15 +936,42 @@ if __name__ == "__main__":
 
     configure_paths(args.data_repo_dir, args.script_repo_dir)
     base_ref = resolve_base_ref(args.base_ref)
-    file_messages, icon_count, changed_svg_names, changed_app_ids, link_only_app_ids = collect_final_report(base_ref)
 
     mode = args.mode
     if mode == "auto":
         mode = "github" if (REPO_NAME and GITHUB_TOKEN and PR_NUMBER is not None) else "cli"
 
     if mode == "github":
+        if not (REPO_NAME and GITHUB_TOKEN and PR_NUMBER is not None):
+            print("Missing GitHub environment variables for GitHub mode.")
+            sys.exit(2)
+
+        from github import Github, Auth
+
+        auth = Auth.Token(GITHUB_TOKEN)
+        g = Github(auth=auth)
+        repo = g.get_repo(REPO_NAME)
+        pr = repo.get_pull(PR_NUMBER)
+
+        changed_svg_files = get_changed_svgs(base_ref)
+        icon_count = len(changed_svg_files)
+
+        concurrent_warning = get_concurrent_pr_limit_warning_for_pr(repo, pr, icon_count)
+        if concurrent_warning:
+            sys.exit(publish_precheck_warning_only(
+                repo, pr, "_concurrent_pr_limit", concurrent_warning, has_svgs=True
+            ))
+
+        too_many_svgs_warning = build_too_many_svgs_warning(icon_count)
+        if too_many_svgs_warning:
+            sys.exit(publish_precheck_warning_only(
+                repo, pr, "_too_many_svgs", too_many_svgs_warning, has_svgs=True
+            ))
+
+        file_messages, icon_count, changed_svg_names, changed_app_ids, link_only_app_ids = collect_final_report(base_ref)
         sys.exit(publish_to_github(
             file_messages, icon_count, changed_svg_names, changed_app_ids, link_only_app_ids
         ))
 
+    file_messages, icon_count, changed_svg_names, changed_app_ids, link_only_app_ids = collect_final_report(base_ref)
     sys.exit(run_cli_output(file_messages, has_svgs=icon_count > 0))

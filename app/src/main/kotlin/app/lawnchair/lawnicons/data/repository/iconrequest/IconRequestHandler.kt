@@ -18,9 +18,9 @@ package app.lawnchair.lawnicons.data.repository.iconrequest
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.content.FileProvider
 import app.lawnchair.lawnicons.BuildConfig
+import app.lawnchair.lawnicons.R
 import app.lawnchair.lawnicons.data.model.IconRequestData
 import app.lawnchair.lawnicons.ui.util.Constants
 import dev.zacsweers.metro.AppScope
@@ -38,15 +38,14 @@ class ArcticonsDashboardHandler : IconRequestHandler {
         val authority = "${context.packageName}.fileprovider"
         val uri = FileProvider.getUriForFile(context, authority, requestData.zipFile)
 
-        // 1. Build the email body
-        val deviceInfo = getDeviceInfoForEmail()
-        val emailBody = "$deviceInfo\n\n${requestData.componentListString}"
+        val appName = context.resources.getString(R.string.app_name)
+        val lawniconsVersion = "$appName ${BuildConfig.VERSION_NAME}"
+        val emailBody = "$lawniconsVersion\n\n${requestData.componentListString}"
 
-        // 2. Create the email intent with all the data
         val emailIntent = Intent(Intent.ACTION_SEND).apply {
             type = "*/*"
             putExtra(Intent.EXTRA_EMAIL, arrayOf(Constants.ICON_REQUEST_EMAIL))
-            putExtra(Intent.EXTRA_SUBJECT, "Lawnicons icon request")
+            putExtra(Intent.EXTRA_SUBJECT, "$appName icon request")
             putExtra(Intent.EXTRA_TEXT, emailBody)
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -67,13 +66,4 @@ class ArcticonsDashboardHandler : IconRequestHandler {
             )
         }
     }
-}
-
-private fun getDeviceInfoForEmail(): String {
-    return """
-        Manufacturer: ${Build.MANUFACTURER}
-        Model: ${Build.MODEL}
-        Product: ${Build.PRODUCT}
-        App version: ${BuildConfig.VERSION_NAME}
-    """.trimIndent()
 }

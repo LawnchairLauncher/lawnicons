@@ -180,6 +180,7 @@ abstract class BasePreferenceManager(
 class PreferenceManager(
     store: PreferenceStore,
 ) : BasePreferenceManager(store) {
+    val disableUnthemedFilter = BoolPref("debug_disable_unthemed_filter", false)
     val forceEnableIconRequest = BoolPref("force_icon_request", false)
     val isFirstLaunch = BoolPref("first_launch", true)
 }

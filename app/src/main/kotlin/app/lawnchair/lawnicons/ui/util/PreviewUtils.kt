@@ -119,6 +119,14 @@ object SampleData {
             ),
             drawable = ColorDrawable(),
         ),
+        SystemIconInfo(
+            label = "Calendar",
+            component = Component(
+                "com.android.calendar",
+                "com.android.calendar/.ExampleActivity",
+            ),
+            drawable = ColorDrawable(),
+        ),
     )
 
     val ossLibraries = listOf(
