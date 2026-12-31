@@ -3681,11 +3681,14 @@ def _q03_stage5_geom(svg, mask, clusters):
     return out
 
 
-def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
+def _q03_analyze(svg, mask: Optional[bytearray] = None,
+                 dist: Optional[list] = None,
+                 clusters: Optional[list] = None) -> list:
     """Return Q03 pockets as (gap_px, (x_px, y_px)); all stages are active."""
     if mask is None:
         mask = _q02_rasterize(svg)
-    dist = _q03_chebyshev_to_ink(mask)
+    if dist is None:
+        dist = _q03_chebyshev_to_ink(mask)
 
     ids_cache = None
 
@@ -3695,8 +3698,9 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
             ids_cache = _q03_ink_components(mask)
         return ids_cache
 
-    clusters = [c for c in _q03_stage0_candidates(mask, dist)
-                if c['d'] < _Q03_MIN_RADIUS_CELLS]
+    if clusters is None:
+        clusters = [c for c in _q03_stage0_candidates(mask, dist)
+                    if c['d'] < _Q03_MIN_RADIUS_CELLS]
 
     if clusters:
         comps, owner, bad = _q03_zone_index(mask, dist)
@@ -3922,6 +3926,205 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None) -> list:
     return []
 
 
+def _q03_endpoint_pockets(svg, existing_centers=()) -> list:
+    """Detect tight near-parallel gaps between stroked subpath endpoints.
+
+    Raster stage0 can miss short parallel endpoints whose white pocket is
+    too small to form a cluster. Confirm both the measured 12 px and 20 px
+    geometry before reporting a candidate.
+    """
+    ends = []
+    for el in svg.elements():
+        for sw, pts in _q03_sample_subpaths(el, 0.5):
+            if len(pts) < 4 or sw <= 0:
+                continue
+            n = len(pts)
+            for idx in (0, n - 1):
+                i0 = max(0, idx - 1)
+                i1 = min(n - 1, idx + 1)
+                dx, dy = pts[i1][0] - pts[i0][0], pts[i1][1] - pts[i0][1]
+                length = math.hypot(dx, dy) or 1.0
+                ends.append((pts[idx][0], pts[idx][1], sw,
+                             dx / length, dy / length, id(pts)))
+    grid = {}
+    for idx, e in enumerate(ends):
+        grid.setdefault((int(e[0] // 16), int(e[1] // 16)), []).append(idx)
+    cands = []
+    seen = [tuple(c) for c in existing_centers]
+    for i, e in enumerate(ends):
+        ax, ay, swa, tax, tay, ida = e
+        gx, gy = int(ax // 16), int(ay // 16)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for j in grid.get((gx + dx, gy + dy), ()):
+                    if j <= i:
+                        continue
+                    f = ends[j]
+                    bx, by, swb, tbx, tby, idb = f
+                    if ida == idb:
+                        continue
+                    dist_c = math.hypot(ax - bx, ay - by)
+                    if dist_c <= 0:
+                        continue
+                    d = dist_c - swa / 2 - swb / 2
+                    if not (7.3 <= d < _Q03_MIN_CLEAR):
+                        continue
+                    dot = tax * tbx + tay * tby
+                    if abs(dot) < 0.90:
+                        continue
+                    nx, ny = (bx - ax) / dist_c, (by - ay) / dist_c
+                    da = nx * (-tay) + ny * tax
+                    db = -nx * (-tby) - ny * tby
+                    if abs(da) < 0.85 or abs(db) < 0.85:
+                        continue
+                    mx, my = (ax + bx) / 2, (ay + by) / 2
+                    center = (round(mx, 1), round(my, 1))
+                    if any(math.hypot(center[0] - sx, center[1] - sy) < 6.0
+                           for sx, sy in seen):
+                        continue
+                    g12, pc, _tp = _q03_geom_clearance(svg, center, 12.0)
+                    if pc < 2 or not (7.3 <= g12 < _Q03_MIN_CLEAR):
+                        continue
+                    g20, _, _ = _q03_geom_clearance(svg, center, 20.0)
+                    if not (math.isfinite(g20) and g20 >= 7.0 and g20 >= g12 - 0.5):
+                        continue
+                    seen.append(center)
+                    cands.append((round(g12, 1), center))
+    return cands
+
+
+def _q03_passage_pockets(svg, mask, dist, clusters) -> list:
+    """Detect narrow open passages with parallel walls missed by stage0.
+
+    Requires a white interior chord between two nearly parallel strokes,
+    local geometric confirmation, and no nearby two-sided corridor to an
+    8x8 fit (so diverging-start artifacts stay suppressed).
+    """
+    cand_cs = []
+    for c in clusters:
+        gap, center = _q03_finding(c)
+        if 4.5 <= gap <= 7.5:
+            cand_cs.append((c, gap, center))
+    if not cand_cs:
+        return []
+
+    comps, owner, bad = _q03_zone_index(mask, dist)
+    valid_c = []
+    for c, gap, center in cand_cs:
+        cx, cy = center
+        cid = owner[int(round(cy * _Q03_SCALE)) * _Q03_W + int(round(cx * _Q03_SCALE))]
+        if cid < 0 or cid in bad:
+            continue
+        if not comps[cid][2]:
+            continue
+        valid_c.append((gap, center))
+    if not valid_c:
+        return []
+
+    parts = []
+    pgrid = {}
+    for el in svg.elements():
+        for sw, pts in _q03_sample_subpaths(el, 0.5):
+            if len(pts) < 2:
+                continue
+            tans = []
+            for k in range(len(pts)):
+                i0, i1 = max(0, k - 1), min(len(pts) - 1, k + 1)
+                dx, dy = pts[i1][0] - pts[i0][0], pts[i1][1] - pts[i0][1]
+                n = math.hypot(dx, dy) or 1.0
+                tans.append((dx / n, dy / n))
+            pi = len(parts)
+            parts.append((sw, pts, tans))
+            for i, p in enumerate(pts):
+                pgrid.setdefault((int(p[0] // 11), int(p[1] // 11)), []).append((pi, i))
+
+    out = []
+    for gap, center in valid_c:
+        cx, cy = center
+        if any(math.hypot(cx - o[1][0], cy - o[1][1]) <= 8.0 for o in out):
+            continue
+        gx, gy = int(cx // 11), int(cy // 11)
+        cand_pts = []
+        for ax_g in (gx - 1, gx, gx + 1):
+            for ay_g in (gy - 1, gy, gy + 1):
+                cand_pts.extend(pgrid.get((ax_g, ay_g), ()))
+        r2 = 11.0 * 11.0
+        grouped = {}
+        for pi, i in cand_pts:
+            p = parts[pi][1][i]
+            if (p[0] - cx) ** 2 + (p[1] - cy) ** 2 < r2:
+                grouped.setdefault(pi, []).append(i)
+        grouped = {pi: loc for pi, loc in grouped.items() if len(loc) >= 2}
+        keys = sorted(grouped.keys())
+        if len(keys) < 2:
+            continue
+
+        best = None
+        for ai in range(len(keys)):
+            pi = keys[ai]
+            swa, pa, ta = parts[pi]
+            ia = grouped[pi]
+            for bi in range(ai + 1, len(keys)):
+                pj = keys[bi]
+                swb, pb, tb_list = parts[pj]
+                ib = grouped[pj]
+                off = swa / 2 + swb / 2
+                max_dc = off + 8.0
+                max_dc2 = max_dc * max_dc
+                for i in ia:
+                    ax, ay = pa[i]
+                    for j in ib:
+                        bx, by = pb[j]
+                        ddx, ddy = ax - bx, ay - by
+                        dc2 = ddx * ddx + ddy * ddy
+                        if dc2 >= max_dc2:
+                            continue
+                        d = math.sqrt(dc2) - off
+                        if d < 1.0 or d >= 8.0:
+                            continue
+                        if best is None or d < best[0]:
+                            best = (d, ax, ay, bx, by, ta[i], tb_list[j], swa, swb)
+        if best is None:
+            continue
+        d, ax, ay, bx, by, tva, tvb, swa, swb = best
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        if math.hypot(mx - cx, my - cy) > 2.5:
+            continue
+        dot = tva[0] * tvb[0] + tva[1] * tvb[1]
+        if abs(dot) < 0.85:
+            continue
+        abl = math.hypot(bx - ax, by - ay) or 1.0
+        nx, ny = (bx - ax) / abl, (by - ay) / abl
+        da = nx * (-tva[1]) + ny * tva[0]
+        db = -nx * (-tvb[1]) - ny * tvb[0]
+        if abs(da) < 0.80 or abs(db) < 0.80:
+            continue
+
+        e1x, e1y = ax + nx * (swa / 2.0), ay + ny * (swa / 2.0)
+        e2x, e2y = bx - nx * (swb / 2.0), by - ny * (swb / 2.0)
+        ok_w = True
+        for k in (1, 2, 3, 4, 5):
+            t = k / 6.0
+            xx = int(round((e1x + (e2x - e1x) * t) * _Q03_SCALE))
+            yy = int(round((e1y + (e2y - e1y) * t) * _Q03_SCALE))
+            if not (0 <= xx < _Q03_W and 0 <= yy < _Q03_W) or mask[yy * _Q03_W + xx]:
+                ok_w = False
+                break
+        if not ok_w:
+            continue
+
+        mcenter = (round(mx, 1), round(my, 1))
+        gg, pc, _tp = _q03_geom_clearance(svg, mcenter, 12.0)
+        if pc < 2 or not math.isfinite(gg) or gg < 1.0 or gg >= _Q03_MIN_CLEAR - 0.05:
+            continue
+        if _q03_corridor_opens_to_fit(mask, dist, owner, cid, mcenter,
+                                      max_steps=40, min_fit=2.0,
+                                      require_two_sided=True):
+            continue
+        out.append((7.0, mcenter))
+    return out
+
+
 class Q03Outcomes:
     LINES_TOO_CLOSE = Outcome("LINES_TOO_CLOSE", "Lines too close",
                               "density: lines too close")
@@ -3933,7 +4136,19 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
     if max_speed < Speed.SLOW or ctx.svg_doc is None:
         return []
 
-    pockets = _q03_analyze(ctx.svg_doc, _get_raster(ctx))
+    mask = _get_raster(ctx)
+    dist = _q03_chebyshev_to_ink(mask)
+    clusters = [c for c in _q03_stage0_candidates(mask, dist)
+                if c['d'] < _Q03_MIN_RADIUS_CELLS]
+    base_pockets = list(_q03_analyze(ctx.svg_doc, mask, dist, clusters))
+    pockets = list(base_pockets)
+    # Extra candidate generators are appended last so existing pocket
+    # suppression and FAIL/REVIEW points stay unchanged. Gate on raster
+    # tight clusters so PASS icons pay no vector sampling cost.
+    if any(4.5 <= _q03_finding(c)[0] <= 7.5 for c in clusters):
+        pockets.extend(_q03_passage_pockets(ctx.svg_doc, mask, dist, clusters))
+        if not base_pockets:
+            pockets.extend(_q03_endpoint_pockets(ctx.svg_doc, base_pockets))
     if not pockets:
         return []
 
@@ -4538,7 +4753,14 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
             if _fit8c < 1.0 and _q03_corridor_opens_to_fit(
                     _get_raster(ctx), _distc, _ownerc, _cidc,
                     center, max_steps=80, min_fit=2.0):
-                continue
+                # Sustained dense multi-part parallel runs (e.g. papercraft)
+                # are real pockets even though a local corridor opens to a fit.
+                if not (part_count >= 2 and tight_pairs >= 40 and
+                        math.isfinite(geom_gap) and geom_gap >= 2.0 and
+                        math.isfinite(_geom20b) and _geom20b < -5.0 and
+                        math.isfinite(_geom30b) and -10.0 <= _geom30b and
+                        _geom30b <= _geom20b + 1.0):
+                    continue
 
         # Sustained near-parallel gap (>=9 near-minimum pairs) with positive
         # local clearance and no flat deep overlap is a real dense pocket.
