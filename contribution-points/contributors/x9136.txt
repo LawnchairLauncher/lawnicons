@@ -7,9 +7,6 @@ spends
 # Points: 1, 2, 3, 4, 5 or a multiple of 5 for higher priority.
 # Example: app.lawnchair.lawnicons/app.lawnchair.lawnicons.MainActivity 3
 # To spend points, add app IDs below: appID points
-
-fulfilled
-# Filled automatically when the request is added to appfilter.xml
 br.com.mobicare.clarofree/com.akross.rewardapps.MainActivity 50
 br.com.mobicare.clarofree/br.com.mobicare.clarofree.modules.launch.CFLaunchScreenActivity 50
 br.com.ctncardoso.ctncar/br.com.ctncardoso.ctncar.StartActivity 50
@@ -23,6 +20,9 @@ br.gov.caixa.trabalhador/br.gov.caixa.trabalhador.MainActivity 50
 br.gov.caixa.trabalhador/br.gov.caixa.trabalhador.ui.forkCompose.start.LauncherScreenActivity 50
 br.com.usezapay.app/br.com.usezapay.app.MainActivity 50
 br.gov.prodemge.projetosocialminas/br.gov.prodemge.projetosocialminas.ui.Splash 50
+
+fulfilled
+# Filled automatically when the request is added to appfilter.xml
 
 awards
 # Filled automatically from merged PR titles
