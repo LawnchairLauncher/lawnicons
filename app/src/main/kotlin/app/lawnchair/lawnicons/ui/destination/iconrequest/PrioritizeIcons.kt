@@ -321,7 +321,7 @@ private fun PrioritizeIconRow(
                     ) {
                         Icon(
                             imageVector = LawnIcons.Minus,
-                            contentDescription = stringResource(R.string.clear),
+                            contentDescription = stringResource(R.string.remove_point),
                         )
                     }
                 }
@@ -331,7 +331,7 @@ private fun PrioritizeIconRow(
                 ) {
                     Icon(
                         imageVector = LawnIcons.Plus,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.add_point),
                     )
                 }
             }

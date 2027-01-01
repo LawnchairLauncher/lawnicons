@@ -118,6 +118,10 @@
         <item quantity="one">%d point</item>
         <item quantity="other">%d points</item>
     </plurals>
+    <!-- Accessibility action when adding a point to an icon -->
+    <string name="add_point">Add point</string>
+    <!-- Accessibility action when removing a point to an icon -->
+    <string name="remove_point">Remove point</string>
 
     <!-- Leftmost button, to control selection of state -->
 
