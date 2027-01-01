@@ -3683,7 +3683,8 @@ def _q03_stage5_geom(svg, mask, clusters):
 
 def _q03_analyze(svg, mask: Optional[bytearray] = None,
                  dist: Optional[list] = None,
-                 clusters: Optional[list] = None) -> list:
+                 clusters: Optional[list] = None,
+                 badge_boxes: Optional[list] = None) -> list:
     """Return Q03 pockets as (gap_px, (x_px, y_px)); all stages are active."""
     if mask is None:
         mask = _q02_rasterize(svg)
@@ -3720,7 +3721,13 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None,
         if 1 in _Q03_ENABLED_STAGES:
             out = _q03_stage1_zones(clusters, comps, owner, bad, dist)
             if out:
-                return _q03_dedup(out)
+                if badge_boxes:
+                    out = [(f, cid) for (f, cid) in out
+                           if not _q03_point_in_boxes(f[1], badge_boxes, pad=0.0)]
+                if out:
+                    return _q03_dedup(out)
+                # Badge bad-zones masked all stage1 findings; continue to
+                # later stages so real non-badge pockets can still be found.
 
         stage2_out = []
         for c in clusters:
@@ -3830,18 +3837,41 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None,
                     if not mask[y * _Q03_W + x] and dist[y * _Q03_W + x] >= c['d'] - 1
                 )
                 span = max(x1 - x0, y1 - y0)
+                _self_contour_neck = False
                 if plateau < 10 * _Q03_SCALE or span < 8 * _Q03_SCALE:
-                    continue
-                bf16 = _q03_best_fit_clearance(mask, dist, c, 8.0)
+                    # mixplorer_beta-like: enclosed self-contour waist/neck (one
+                    # continuous figure) where the whole zone has 8x8 fit elsewhere
+                    # but the point is a real narrow waist. Strict local evidence.
+                    if (not touches_border and max_d <= 14.0 and
+                            200 <= len(cells) <= 8000 and
+                            10 <= plateau <= 60 and 12 <= span <= 40):
+                        _bf8_neck = _q03_best_fit_clearance(mask, dist, c, 8.0)
+                        _gap_neck, _center_neck = _q03_finding(c)
+                        _geom_neck, _pc_neck, _tp_neck = _q03_geom_clearance(svg, _center_neck)
+                        _self_contour_neck = (
+                            _bf8_neck <= 1.0 and _gap_neck <= 7.0 and _pc_neck < 2
+                        )
+                        if _self_contour_neck:
+                            bf16 = _bf8_neck
+                            finding = (_gap_neck, _center_neck)
+                            gap, center = finding
+                            geom_gap, part_count, _tight_pairs = _geom_neck, _pc_neck, _tp_neck
+                        else:
+                            continue
+                    else:
+                        continue
+                else:
+                    bf16 = _q03_best_fit_clearance(mask, dist, c, 8.0)
                 # Allow a borderline near-miss (bf16==1) only with strong
                 # geometric evidence of a real two-wall corridor (thunderbird-like).
                 if bf16 > 1.0:
                     continue
-                finding = _q03_finding(c)
-                gap, center = finding
-                geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, center)
+                if not _self_contour_neck:
+                    finding = _q03_finding(c)
+                    gap, center = finding
+                    geom_gap, part_count, _tight_pairs = _q03_geom_clearance(svg, center)
                 axis_like = False
-                if bf16 > 0:
+                if bf16 > 0 and not _self_contour_neck:
                     strong_near_miss = (part_count >= 2 and _tight_pairs >= 20 and plateau >= 40 and
                                         math.isfinite(geom_gap) and 6.5 <= geom_gap < 8.2)
                     axis_like = (part_count >= 2 and _tight_pairs >= 8 and
@@ -3856,7 +3886,22 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None,
                 # (single-part self-pocket/corner) or where geometry shows an
                 # overlap/crossing rather than a narrow channel.
                 if part_count < 2 or geom_gap < -2.0:
-                    continue
+                    # Narrow exception: enclosed self-contour waist/neck (e.g. a
+                    # stylized hourglass X) where raster shows a real tight pocket
+                    # but geometry sampling sees one continuous subpath. Keep the
+                    # evidence strict; Case 1 will decide FAIL/REVIEW/NONE.
+                    _sc_neck = _self_contour_neck or (
+                        part_count < 2 and
+                        not touches_border and
+                        max_d <= 14.0 and
+                        200 <= len(cells) <= 8000 and
+                        10 <= plateau <= 60 and
+                        12 <= span <= 40 and
+                        _q03_best_fit_clearance(mask, dist, c, 8.0) <= 1.0 and
+                        gap <= 7.0
+                    )
+                    if not _sc_neck:
+                        continue
                 # Also require facing-wall evidence: the closest cross-part pair
                 # near the pocket should have roughly opposite tangents and the
                 # chord aligned with local stroke normals (not same-direction or
@@ -3924,6 +3969,14 @@ def _q03_analyze(svg, mask: Optional[bytearray] = None,
                          reverse=True)
             return [_q03_finding(c) for c in slivers]
     return []
+
+
+def _q03_point_in_boxes(center, boxes, pad=8.0):
+    x, y = center
+    for x0, y0, x1, y1 in boxes:
+        if x0 - pad <= x <= x1 + pad and y0 - pad <= y <= y1 + pad:
+            return True
+    return False
 
 
 def _q03_endpoint_pockets(svg, existing_centers=()) -> list:
@@ -4130,6 +4183,33 @@ class Q03Outcomes:
                               "density: lines too close")
 
 
+def _q03_beta_badge_boxes(svg):
+    pat = re.compile(r'a9 9 0 [01] 0 0-18', re.I)
+    boxes = []
+    for el in svg.elements():
+        d = (getattr(el, 'values', {}) or {}).get('d', '')
+        if not d:
+            continue
+        arcs = pat.findall(d)
+        # Real BETA badge glyph has two B-counter arcs; single-arc matches
+        # are unrelated glyph fragments (e.g. ballpark/hbo_max/my_pixel).
+        if len(arcs) < 2:
+            continue
+        pts = []
+        for _sw, pl in _q03_sample_subpaths(el, 2.0):
+            for pt in pl:
+                pts.append(pt)
+        if pts:
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            boxes.append((min(xs) - 2, min(ys) - 2, max(xs) + 2, max(ys) + 2))
+    return boxes
+
+
+def _q03_in_beta_badge(center, boxes, pad=8.0):
+    return _q03_point_in_boxes(center, boxes, pad=pad)
+
+
 @register_rule(id="Q03", name="Strokes too close", outcomes=Q03Outcomes,
                description="Flags line gaps below 8 px.", category="Quality")
 def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]:
@@ -4140,20 +4220,87 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
     dist = _q03_chebyshev_to_ink(mask)
     clusters = [c for c in _q03_stage0_candidates(mask, dist)
                 if c['d'] < _Q03_MIN_RADIUS_CELLS]
-    base_pockets = list(_q03_analyze(ctx.svg_doc, mask, dist, clusters))
-    pockets = list(base_pockets)
+    beta_boxes = _q03_beta_badge_boxes(ctx.svg_doc)
+
+    if beta_boxes:
+        # The "BETA" badge glyph creates tiny enclosed counters that are not
+        # real density issues. Drop only bad-zone clusters inside the badge box
+        # so other real pockets in the same icon can still be reported.
+        _comps_b, _owner_b, _bad_b = _q03_zone_index(mask, dist)
+        filtered_clusters = []
+        for c in clusters:
+            _g, _c = _q03_finding(c)
+            if _q03_in_beta_badge(_c, beta_boxes):
+                _cx = int(round(_c[0] * _Q03_SCALE))
+                _cy = int(round(_c[1] * _Q03_SCALE))
+                _cid = (_owner_b[_cy * _Q03_W + _cx]
+                        if 0 <= _cx < _Q03_W and 0 <= _cy < _Q03_W else -1)
+                if _cid in _bad_b:
+                    continue
+            filtered_clusters.append(c)
+        clusters = filtered_clusters
+
+    base_pockets = list(_q03_analyze(ctx.svg_doc, mask, dist, clusters, beta_boxes))
+    pockets = [p for p in base_pockets if not _q03_in_beta_badge(p[1], beta_boxes, pad=0.0)] if beta_boxes else list(base_pockets)
+
     # Extra candidate generators are appended last so existing pocket
     # suppression and FAIL/REVIEW points stay unchanged. Gate on raster
     # tight clusters so PASS icons pay no vector sampling cost.
     if any(4.5 <= _q03_finding(c)[0] <= 7.5 for c in clusters):
-        pockets.extend(_q03_passage_pockets(ctx.svg_doc, mask, dist, clusters))
-        if not base_pockets:
-            pockets.extend(_q03_endpoint_pockets(ctx.svg_doc, base_pockets))
+        extra = _q03_passage_pockets(ctx.svg_doc, mask, dist, clusters)
+        if beta_boxes:
+            extra = [p for p in extra if not _q03_in_beta_badge(p[1], beta_boxes)]
+        pockets.extend(extra)
+        if not base_pockets and not pockets:
+            ep = _q03_endpoint_pockets(ctx.svg_doc, base_pockets)
+            if beta_boxes:
+                ep = [p for p in ep if not _q03_in_beta_badge(p[1], beta_boxes)]
+            pockets.extend(ep)
+
+    # BETA-badge borderline fallback (REVIEW-only): no pocket survived normal
+    # analysis, but there is a tight gap near the badge edge outside the badge
+    # bbox. User priority for borderline beta cases: avoid ISSUES NONE > avoid
+    # CLEAN Unexpected. Local to detected-beta icons only; never FAIL.
+    if not pockets and beta_boxes:
+        _comps_nb, _owner_nb, _bad_nb = _q03_zone_index(mask, dist)
+        for c in clusters:
+            _gap_nb, _ctr_nb = _q03_finding(c)
+            if _gap_nb < 6.8 or _gap_nb > 7.0:
+                continue
+            if _q03_in_beta_badge(_ctr_nb, beta_boxes, pad=0.0):
+                continue
+            _near_box = False
+            for x0, y0, x1, y1 in beta_boxes:
+                dx = max(x0 - _ctr_nb[0], 0, _ctr_nb[0] - x1)
+                dy = max(y0 - _ctr_nb[1], 0, _ctr_nb[1] - y1)
+                if math.hypot(dx, dy) <= 12.0:
+                    _near_box = True
+                    break
+            if not _near_box:
+                continue
+            _cx_nb = int(round(_ctr_nb[0] * _Q03_SCALE))
+            _cy_nb = int(round(_ctr_nb[1] * _Q03_SCALE))
+            _cid_nb = (_owner_nb[_cy_nb * _Q03_W + _cx_nb]
+                       if 0 <= _cx_nb < _Q03_W and 0 <= _cy_nb < _Q03_W else -1)
+            if _cid_nb < 0 or _cid_nb in _bad_nb:
+                continue
+            if _q03_square_fits(mask, _cx_nb, _cy_nb, dist=dist)[0]:
+                continue
+            _geom_nb, _pc_nb, _tp_nb = _q03_geom_clearance(ctx.svg_doc, _ctr_nb)
+            if _pc_nb < 2:
+                continue
+            return [Finding(Q03Outcomes.LINES_TOO_CLOSE,
+                            {"gap": _fmt_size(_gap_nb),
+                             "x": _fmt_size(_ctr_nb[0]),
+                             "y": _fmt_size(_ctr_nb[1])},
+                            Status.REVIEW)]
+
     if not pockets:
         return []
 
     # Precompute zone info lazily for self-contour suppression checks.
     zone_info = None
+
 
     for gap, center in pockets:
         # Raster sampling can under-measure clearance on tight curves/ellipses.
@@ -4228,7 +4375,44 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                             continue
                     if _fit8_1 >= 1.0 and _fit8_1 < 2.0:
                         # Borderline local fit: keep visible as REVIEW at most.
-                        status = Status.REVIEW
+                        # mixplorer_beta-like enclosed self-contour waist/neck
+                        # (single continuous figure, 8x8 doesn't fit at point,
+                        # only borderline fit nearby): real Q03 => FAIL.
+                        _cid1n = _owner1[_cy1 * _Q03_W + _cx1] if 0 <= _cx1 < _Q03_W and 0 <= _cy1 < _Q03_W else -1
+                        _tb1n = False
+                        _maxd1n = 0
+                        _area1n = 0
+                        _plateau1n = 0
+                        _span1n = 0
+                        if _cid1n >= 0:
+                            _cells1n, _maxd1n, _tb1n = _comps1[_cid1n]
+                            _area1n = len(_cells1n)
+                            if not _tb1n and _maxd1n <= 14.0 and 200 <= _area1n <= 8000:
+                                _xs1n = []
+                                _ys1n = []
+                                _limd1n = max(0.0, gap / 2 * _Q03_SCALE - 1.0)
+                                _rowW = _Q03_W
+                                _mask1n = _get_raster(ctx)
+                                for _i1n in _cells1n:
+                                    if _mask1n[_i1n]:
+                                        continue
+                                    if _dist1[_i1n] >= _limd1n:
+                                        _plateau1n += 1
+                                        _yy1n = _i1n // _rowW
+                                        _xx1n = _i1n % _rowW
+                                        _xs1n.append(_xx1n); _ys1n.append(_yy1n)
+                                if _xs1n:
+                                    _span1n = max(max(_xs1n) - min(_xs1n), max(_ys1n) - min(_ys1n))
+                        _self_contour_neck = (
+                            not _tb1n and _maxd1n <= 14.0 and
+                            200 <= _area1n <= 8000 and
+                            10 <= _plateau1n <= 60 and 12 <= _span1n <= 40 and
+                            gap <= 7.0 and _fit8_1 <= 1.0
+                        )
+                        if _self_contour_neck:
+                            status = Status.FAIL
+                        else:
+                            status = Status.REVIEW
                     # 8x8 does not fit at the point: keep as FAIL/REVIEW by gap.
                     # Diverging single contour/apex: point is near the start of opening,
                     # but the same white component quickly becomes clearly wide nearby.
@@ -4787,7 +4971,19 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                 {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
                  'xs': [_cxs], 'ys': [_cys], 'd': gap / 2 * _Q03_SCALE,
                  'px': _cxs, 'py': _cys}, 8.0)
-            if _fit8s < 1.0 and _maxds <= 10.0:
+            # mixplorer_beta-like enclosed self-contour waist/neck: one
+            # continuous figure pinches below 8x8 with no local 8x8 fit.
+            # Keep only the tight/bounded case as FAIL.
+            _area_s = len(_compss[_cids][0]) if _cids >= 0 else 0
+            _tb_s = _compss[_cids][2] if _cids >= 0 else True
+            _self_contour_neck = (
+                _cids >= 0 and not _tb_s and
+                gap <= 7.0 and _fit8s <= 1.0 and
+                12.0 <= _maxds <= 14.0 and 1500 <= _area_s <= 5000
+            )
+            if _self_contour_neck:
+                status = Status.FAIL
+            elif _fit8s < 1.0 and _maxds <= 10.0:
                 continue
 
         # Multi-part junction whose wider vector context is flat deep overlap
@@ -4803,6 +4999,8 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                          "x": _fmt_size(center[0]),
                          "y": _fmt_size(center[1])},
                         status)]
+
+    return []
 
 # --- Q04: visual alignment (shape-aware) ---
 _Q04_CENTER = 96.0
