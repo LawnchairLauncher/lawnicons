@@ -18,6 +18,7 @@ package app.lawnchair.lawnicons.ui.destination.iconrequest
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
@@ -51,11 +52,37 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class IconPriorityStatus(val errorMessageRes: Int?) {
-    AssignedAllPoints(R.string.prioritization_error_assigned_all),
-    ExceedPointLimitPerIcon(R.string.prioritization_error_exceed_point_limit),
-    ExceedPriorityIconCountLimit(R.string.prioritization_error_exceed_icon_count_limit),
-    Valid(null),
+object IconPriorityConfig {
+    const val MAX_TOTAL_POINTS = 10
+    const val MAX_POINTS_PER_ICON = 5
+    const val MAX_PRIORITIZED_ICONS = 5
+}
+
+enum class IconPriorityStatus {
+    AssignedAllPoints,
+    ExceedPointLimitPerIcon,
+    ExceedPriorityIconCountLimit,
+    Valid,
+    ;
+
+    fun getErrorMessage(resources: Resources): String? = when (this) {
+        AssignedAllPoints -> resources.getString(
+            R.string.prioritization_error_assigned_all,
+            IconPriorityConfig.MAX_TOTAL_POINTS,
+        )
+
+        ExceedPointLimitPerIcon -> resources.getString(
+            R.string.prioritization_error_exceed_point_limit,
+            IconPriorityConfig.MAX_POINTS_PER_ICON,
+        )
+
+        ExceedPriorityIconCountLimit -> resources.getString(
+            R.string.prioritization_error_exceed_icon_count_limit,
+            IconPriorityConfig.MAX_PRIORITIZED_ICONS,
+        )
+
+        Valid -> null
+    }
 }
 
 @ViewModelKey
@@ -143,11 +170,17 @@ class IconRequestViewModel(
         val prioritizedCount = currentMap.count { it.value > 0 }
 
         return when {
-            currentTotal >= 10 -> IconPriorityStatus.AssignedAllPoints
+            currentTotal >= IconPriorityConfig.MAX_TOTAL_POINTS -> {
+                IconPriorityStatus.AssignedAllPoints
+            }
 
-            currentIconPoints >= 5 -> IconPriorityStatus.ExceedPointLimitPerIcon
+            currentIconPoints >= IconPriorityConfig.MAX_POINTS_PER_ICON -> {
+                IconPriorityStatus.ExceedPointLimitPerIcon
+            }
 
-            (prioritizedCount >= 5 && currentIconPoints == 0) -> IconPriorityStatus.ExceedPriorityIconCountLimit
+            prioritizedCount >= IconPriorityConfig.MAX_PRIORITIZED_ICONS && currentIconPoints == 0 -> {
+                IconPriorityStatus.ExceedPriorityIconCountLimit
+            }
 
             else -> {
                 _iconPoints.update { current ->

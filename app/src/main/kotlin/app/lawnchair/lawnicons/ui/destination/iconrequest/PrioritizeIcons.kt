@@ -19,13 +19,9 @@ package app.lawnchair.lawnicons.ui.destination.iconrequest
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
@@ -195,7 +190,7 @@ private fun PrioritizeIconsScreen(
             ) {
                 Button(
                     onClick = onRequest,
-                    enabled = totalPoints == 10 && !isSavingInProgress,
+                    enabled = totalPoints == IconPriorityConfig.MAX_TOTAL_POINTS && !isSavingInProgress,
                     shapes = buttonShapes,
                     contentPadding = ButtonDefaults.ContentPadding,
                     modifier = Modifier.fillMaxWidth(),
@@ -220,10 +215,17 @@ private fun PrioritizeIconsScreen(
                 }
 
                 SegmentedListItem(
-                    content = { ListRowDescription(stringResource(R.string.spread_points_description)) },
+                    content = {
+                        ListRowDescription(
+                            stringResource(
+                                R.string.spread_points_description,
+                                IconPriorityConfig.MAX_TOTAL_POINTS,
+                            ),
+                        )
+                    },
                     leadingContent = {
                         Text(
-                            (10 - totalPoints).toString(),
+                            (IconPriorityConfig.MAX_TOTAL_POINTS - totalPoints).toString(),
                             textAlign = TextAlign.Center,
                             style = textStyle,
                             modifier = Modifier.padding(horizontal = 2.dp).width(maxWidth),
@@ -249,7 +251,7 @@ private fun PrioritizeIconsScreen(
                     points = points,
                     onAddPoint = {
                         val status = onAddPoint(systemIconInfo)
-                        val error = status.errorMessageRes?.let { resources.getString(it) }
+                        val error = status.getErrorMessage(resources)
                         if (error != null && snackbarHostState.currentSnackbarData == null) {
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(
@@ -355,15 +357,23 @@ private fun PrioritizeIconsScreenPreviewContent(
             val currentPoints = iconPoints[icon.component] ?: 0
             val currentTotal = iconPoints.values.sum()
             val prioritizedCount = iconPoints.count { it.value > 0 }
-            if (currentTotal >= 10) {
-                IconPriorityStatus.AssignedAllPoints
-            } else if (currentPoints >= 5) {
-                IconPriorityStatus.ExceedPointLimitPerIcon
-            } else if (prioritizedCount >= 5 && currentPoints == 0) {
-                IconPriorityStatus.ExceedPriorityIconCountLimit
-            } else {
-                iconPoints = iconPoints + (icon.component to currentPoints + 1)
-                IconPriorityStatus.Valid
+            when {
+                currentTotal >= IconPriorityConfig.MAX_TOTAL_POINTS -> {
+                    IconPriorityStatus.AssignedAllPoints
+                }
+
+                currentPoints >= IconPriorityConfig.MAX_POINTS_PER_ICON -> {
+                    IconPriorityStatus.ExceedPointLimitPerIcon
+                }
+
+                prioritizedCount >= IconPriorityConfig.MAX_PRIORITIZED_ICONS && currentPoints == 0 -> {
+                    IconPriorityStatus.ExceedPriorityIconCountLimit
+                }
+
+                else -> {
+                    iconPoints = iconPoints + (icon.component to currentPoints + 1)
+                    IconPriorityStatus.Valid
+                }
             }
         },
         onRemovePoint = { icon ->
@@ -398,7 +408,7 @@ private fun PrioritizeIconsScreenPreviewExpanded() {
         PrioritizeIconsScreenPreviewContent(
             initialPoints = mapOf(
                 SampleData.iconRequestList[0].component to 5,
-                SampleData.iconRequestList[1].component to 5,
+                SampleData.iconRequestList[1].component to 3,
             ),
             isExpandedScreen = true,
         )
