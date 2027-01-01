@@ -21,11 +21,16 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.BottomAppBarDefaults
@@ -58,10 +63,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -185,19 +193,12 @@ private fun PrioritizeIconsScreen(
             FlexibleBottomAppBar(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
-                OutlinedButton(
-                    onClick = onBack,
-                    shapes = buttonShapes,
-                    contentPadding = ButtonDefaults.ContentPadding,
-                ) {
-                    Text(stringResource(R.string.back))
-                }
-
                 Button(
                     onClick = onRequest,
                     enabled = totalPoints == 10 && !isSavingInProgress,
                     shapes = buttonShapes,
                     contentPadding = ButtonDefaults.ContentPadding,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.send_email))
                 }
@@ -208,12 +209,31 @@ private fun PrioritizeIconsScreen(
             contentPadding = paddingValues,
         ) {
             item {
+                val textMeasurer = rememberTextMeasurer()
+                val density = LocalDensity.current
+                val textStyle = MaterialTheme.typography.headlineLarge
+
+                val maxWidth = remember(textStyle) {
+                    with(density) {
+                        textMeasurer.measure("11", textStyle).size.width.toDp()
+                    }
+                }
+
                 SegmentedListItem(
                     content = { ListRowDescription(stringResource(R.string.spread_points_description)) },
+                    leadingContent = {
+                        Text(
+                            (10 - totalPoints).toString(),
+                            textAlign = TextAlign.Center,
+                            style = textStyle,
+                            modifier = Modifier.padding(horizontal = 2.dp).width(maxWidth),
+                        )
+                    },
                     colors = ListItemDefaults.segmentedColors(
                         containerColor = adaptiveSurfaceContainerColor,
                     ),
                     shapes = ListItemDefaults.segmentedShapes(1, 1),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = ListRowDefaults.basePadding),
                 )
             }
