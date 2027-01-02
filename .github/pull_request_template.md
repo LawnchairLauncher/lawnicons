@@ -1,6 +1,6 @@
 <!-- ICON ADDITIONS
 - The bot will automatically list detected icon and app ID changes below your description.
-- You can add extra notes or attach original icons that are hard to find.
+- You can add non-trivial notes or attach original icons that are hard to find.
 - Please make sure the title is correct — it's parsed for the Nightly changelog stats.
 - Title examples: "+1 icon", "+2 links", "+2 icons, +3 updates".
   +1 icon = +1 brand new SVG (related links aren't considered).
