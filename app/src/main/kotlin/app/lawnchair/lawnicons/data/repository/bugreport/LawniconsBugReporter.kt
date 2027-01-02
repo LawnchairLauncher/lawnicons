@@ -18,7 +18,8 @@ import java.util.Date
 
 @SingleIn(AppScope::class)
 @ContributesIntoSet(AppScope::class)
-class LawniconsBugReporter @Inject constructor(
+@Inject
+class LawniconsBugReporter(
     private val context: Application,
 ) : AppInitializer {
 

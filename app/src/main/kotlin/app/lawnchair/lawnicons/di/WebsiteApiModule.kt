@@ -22,6 +22,7 @@ import app.lawnchair.lawnicons.data.api.IconRequestSettingsAPI
 import app.lawnchair.lawnicons.data.kotlinxJson
 import app.lawnchair.lawnicons.ui.util.Constants
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -34,11 +35,10 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
 
 @ContributesTo(AppScope::class)
-interface WebsiteApiModule {
+@BindingContainer
+object WebsiteApiModule {
 
-    // Inside WebsiteApiModule
     @Provides
-    @SingleIn(AppScope::class)
     fun providesOkHttpClient(application: Application): OkHttpClient {
         val cacheSize = 5L * 1024 * 1024 // 5 MB
         val cache = Cache(File(application.cacheDir, "http_cache"), cacheSize)
