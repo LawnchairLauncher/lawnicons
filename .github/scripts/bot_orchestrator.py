@@ -30,6 +30,7 @@ BOT_OK_LABEL = "bot: ok"
 
 DRAWABLE_RE = re.compile(r'drawable="([^"]+)"')
 COMPONENT_RE = re.compile(r'component="(?:ComponentInfo[({])?([^}")]+)(?:[})])?"')
+NAME_RE = re.compile(r'name="([^"]+)"')
 DUPLICATES_HEADING = "## Duplicates"
 SVGS_PREFIX = "svgs/"
 
@@ -128,26 +129,28 @@ def get_changed_svgs(base_ref: str) -> list[str]:
         for f in changed_files if f.endswith(".svg") and (DRAWABLES_DIR / Path(f).name).exists()
     ]
 
-def parse_appfilter_item(line: str) -> tuple[str, str] | None:
-    """Return (drawable, component/app ID) for an appfilter <item> line."""
+def parse_appfilter_item(line: str) -> tuple[str, str, str] | None:
+    """Return (drawable, component/app ID, name) for an appfilter <item> line."""
     drawable_match = DRAWABLE_RE.search(line)
     component_match = COMPONENT_RE.search(line)
     if not drawable_match or not component_match:
         return None
-    return drawable_match.group(1), component_match.group(1)
+    name_match = NAME_RE.search(line)
+    return drawable_match.group(1), component_match.group(1), (name_match.group(1) if name_match else "")
 
 
 def parse_appfilter_additions(
     lines: list[str] | tuple[str, ...],
-) -> tuple[list[str], list[str], list[tuple[str, str]], list[str]]:
-    """Return (drawables, app IDs, drawable/app-ID pairs, removed drawables) from appfilter.xml diff.
+) -> tuple[list[str], list[str], list[tuple[str, str]], list[str], list[tuple[str, str]]]:
+    """Return (drawables, app IDs, drawable/app-ID pairs, removed drawables, changed drawable/name pairs).
 
     Drawables/app IDs/entries describe *new* links (added and not a remap/reorder of the same
     component). Removed drawables describe links removed in this diff that are not remaps/reorders,
-    so the orchestrator can catch icons left without an appfilter entry.
+    so the orchestrator can catch icons left without an appfilter entry. Changed drawable/name pairs
+    cover every added or edited item (including remaps), excluding pure reorders of an identical line.
     """
-    added: list[tuple[str, str]] = []
-    removed: list[tuple[str, str]] = []
+    added: list[tuple[str, str, str]] = []
+    removed: list[tuple[str, str, str]] = []
     removed_components: dict[str, int] = {}
     added_components: dict[str, int] = {}
 
@@ -171,7 +174,7 @@ def parse_appfilter_additions(
     app_ids: list[str] = []
     entries: list[tuple[str, str]] = []
     removed_components_for_added = removed_components.copy()
-    for drawable, component in added:
+    for drawable, component, _ in added:
         # Same component was removed in this diff (reorder/remap/metadata edit) -> not a new link.
         if removed_components_for_added.get(component, 0) > 0:
             removed_components_for_added[component] -= 1
@@ -181,8 +184,8 @@ def parse_appfilter_additions(
         entries.append((drawable, component))
 
     removed_drawables: list[str] = []
-    added_pairs = added.copy()
-    for drawable, component in removed:
+    added_pairs = [(drawable, component) for drawable, component, _ in added]
+    for drawable, component, _ in removed:
         # Same (drawable, component) was added back (reorder/metadata edit) -> not a real removal.
         pair = (drawable, component)
         if pair in added_pairs:
@@ -190,7 +193,19 @@ def parse_appfilter_additions(
             continue
         removed_drawables.append(drawable)
 
-    return drawables, app_ids, entries, removed_drawables
+    # Every item added or edited in this PR is relevant to the naming check,
+    # including remaps/metadata edits; pure reorders of an identical line are not.
+    removed_triples = removed.copy()
+    added_names: list[tuple[str, str]] = []
+    for drawable, component, name in added:
+        triple = (drawable, component, name)
+        if triple in removed_triples:
+            removed_triples.remove(triple)
+            continue
+        if name:
+            added_names.append((drawable, name))
+
+    return drawables, app_ids, entries, removed_drawables, added_names
 
 
 def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
@@ -201,8 +216,10 @@ def parse_pr_title_stats(title: str) -> tuple[int, int, int]:
     return icons, links, updates
 
 
-def get_added_appfilter_entries(base_ref: str) -> tuple[list[str], list[str], list[tuple[str, str]], list[str]]:
-    """Extract added drawables/app IDs and removed drawables from appfilter.xml diff."""
+def get_added_appfilter_entries(
+    base_ref: str,
+) -> tuple[list[str], list[str], list[tuple[str, str]], list[str], list[tuple[str, str]]]:
+    """Extract added drawables/app IDs/names and removed drawables from appfilter.xml diff."""
     diff_output = run_git_diff(base_ref, "--", str(APPFILTER_PATH.as_posix()))
     return parse_appfilter_additions(diff_output.splitlines())
 
@@ -372,7 +389,9 @@ def collect_final_report(base_ref: str) -> tuple[
 
     # 2. Run Name Checker
     print("Checking appfilter.xml consistency...")
-    changed_drawables, changed_app_ids, changed_entries, removed_drawables = get_added_appfilter_entries(base_ref)
+    changed_drawables, changed_app_ids, changed_entries, removed_drawables, added_names = (
+        get_added_appfilter_entries(base_ref)
+    )
     link_only_app_ids = {
         app_id
         for drawable, app_id in changed_entries
@@ -385,6 +404,11 @@ def collect_final_report(base_ref: str) -> tuple[
     changed_drawables = list(dict.fromkeys(
         changed_drawables + removed_drawables + get_added_or_removed_svg_names(base_ref)
     ))
+    # Only names added/edited in this PR are checked for naming mismatches.
+    changed_items: dict[str, list[str]] = {}
+    for drawable, name in added_names:
+        changed_items.setdefault(drawable, []).append(name)
+
     name_checker_args = [
         "--appfilter", str(APPFILTER_PATH),
         "--drawables-dir", str(DRAWABLES_DIR),
@@ -392,8 +416,20 @@ def collect_final_report(base_ref: str) -> tuple[
     ]
     if changed_drawables:
         drawable_flag_args = name_checker_args + ["--changed-drawables"]
-        for drawable_chunk in chunk_for_command(changed_drawables, drawable_flag_args):
-            raw_json = run_linter(NAME_CHECKER_PATH, drawable_flag_args + drawable_chunk, accepted_exit_codes={0, 1})
+        items_payload_len = len(json.dumps(changed_items, ensure_ascii=False)) + len("--changed-items") + 2
+        for drawable_chunk in chunk_for_command(
+            changed_drawables, drawable_flag_args, max_chars=max(1000, 7000 - items_payload_len)
+        ):
+            chunk_drawables = set(drawable_chunk)
+            chunk_items = {
+                drawable: names
+                for drawable, names in changed_items.items()
+                if drawable in chunk_drawables
+            }
+            cmd_args = drawable_flag_args + drawable_chunk + [
+                "--changed-items", json.dumps(chunk_items, ensure_ascii=False)
+            ]
+            raw_json = run_linter(NAME_CHECKER_PATH, cmd_args, accepted_exit_codes={0, 1})
             if not raw_json:
                 continue
             try:
@@ -431,6 +467,11 @@ def has_hard_errors(file_messages: dict[str, list[dict[str, str]]]) -> bool:
             if m.get("category") != "Naming":
                 return True
     return False
+
+
+def has_blocking_errors(file_messages: dict[str, list[dict[str, str]]]) -> bool:
+    """True if any finding prevents the bot: ok label."""
+    return has_hard_errors(file_messages) or "_limit" in file_messages
 
 
 def was_created_before(candidate: Any, current: Any) -> bool:
@@ -503,7 +544,7 @@ def collect_duplicate_lines(
             ):
                 candidate_svg_names.add(Path(filename).name)
             if filename.endswith("appfilter.xml") and getattr(file, "patch", None):
-                _, app_ids, _, _ = parse_appfilter_additions(file.patch.splitlines())
+                _, app_ids, _, _, _ = parse_appfilter_additions(file.patch.splitlines())
                 candidate_app_ids.update(app_ids)
 
         matched_names = sorted(changed_svg_names & candidate_svg_names)
@@ -593,7 +634,7 @@ def build_comment_body(
     else:
         lines.append("Please fix all issues and ensure Lawnicons builds correctly.\n")
 
-    if has_svgs:
+    if has_svgs and not has_blocking_errors(file_messages):
         lines.append("> [!TIP]")
         lines.append("> Aim to hold yourself to the highest quality standard. The review bot can't catch icons that fall apart, have lost recognizability without good reason, or have other significant quality issues. ")
         lines.append("")
@@ -865,7 +906,7 @@ def publish_to_github(
     )
 
     # Duplicate reports are informational: they must not affect the bot: ok label.
-    has_errors = has_hard_errors(file_messages) or "_limit" in file_messages
+    has_errors = has_blocking_errors(file_messages)
 
     if file_messages or duplicate_lines:
         if bot_comment:

@@ -68,14 +68,11 @@ class RuleSummary:
 
 @dataclass
 class CheckContext:
-    xml_items: Dict[str, str]
+    xml_drawables: set[str]
     disk_svgs: set[str]
     changed_set: Optional[set[str]]
     clock_layers: set[str] = field(default_factory=set)
-
-    @property
-    def xml_drawables(self) -> set[str]:
-        return set(self.xml_items.keys())
+    changed_items: Dict[str, List[str]] = field(default_factory=dict)
 
     @property
     def xml_drawables_to_check(self) -> set[str]:
@@ -141,7 +138,7 @@ def slugify_app_name(app_name: str) -> str:
 class NamingOutcomes:
     ORPHAN = Outcome("ORPHAN", "Orphaned file", "missing: add an app ID for this icon to appfilter.xml")
     MISSING = Outcome("MISSING", "Missing file", "missing: app ID in appfilter.xml, but no SVG file")
-    MISMATCH = Outcome("MISMATCH", "Naming mismatch", "naming needs check: {app_name} ≠ {filename}.svg")
+    MISMATCH = Outcome("MISMATCH", "Naming mismatch", "naming needs check: {filename}.svg ≠ {app_names}")
 
 @register_rule(id="NR01", name="Orphaned file", outcomes=NamingOutcomes)
 def rule_orphan_file(ctx: CheckContext) -> List[Finding]:
@@ -157,18 +154,23 @@ def rule_missing_file(ctx: CheckContext) -> List[Finding]:
 
 @register_rule(id="NR03", name="Naming mismatch", outcomes=NamingOutcomes)
 def rule_naming_mismatch(ctx: CheckContext) -> List[Finding]:
-    findings: List[Finding] = []
-    for drawable in sorted(ctx.xml_drawables_to_check):
+    pairs = [(drawable, name) for drawable, names in ctx.changed_items.items() for name in names]
+    mismatches: Dict[str, List[str]] = {}
+    for drawable, app_name in sorted(pairs):
         if any(drawable.startswith(prefix) for prefix in IGNORED_PREFIXES):
             continue
-            
+        # NR02 reports missing SVG files; a missing file isn't a naming mismatch.
         if drawable not in ctx.disk_svgs:
             continue
-        app_name = ctx.xml_items.get(drawable, "")
-        expected = slugify_app_name(app_name)
-        if drawable != expected:
-            findings.append(Finding(NamingOutcomes.MISMATCH, f"{drawable}.svg", {"app_name": app_name, "filename": drawable}))
-    return findings
+        if slugify_app_name(app_name) == drawable:
+            continue
+        names = mismatches.setdefault(drawable, [])
+        if app_name not in names:
+            names.append(app_name)
+    return [
+        Finding(NamingOutcomes.MISMATCH, f"{drawable}.svg", {"app_names": " • ".join(names), "filename": drawable})
+        for drawable, names in sorted(mismatches.items())
+    ]
 
 
 @dataclass
@@ -229,7 +231,12 @@ OUTPUT_FACTORIES: Dict[str, Type[OutputHandler]] = {
 }
 
 
-def load_context(appfilter_path: Path, drawables_path: Path, changed_set: Optional[set[str]]) -> CheckContext:
+def load_context(
+    appfilter_path: Path,
+    drawables_path: Path,
+    changed_set: Optional[set[str]],
+    changed_items: Optional[Dict[str, List[str]]] = None,
+) -> CheckContext:
     if not appfilter_path.exists() or not appfilter_path.is_file():
         raise ValueError(f"Invalid appfilter path: {appfilter_path}")
     if not drawables_path.exists() or not drawables_path.is_dir():
@@ -241,8 +248,8 @@ def load_context(appfilter_path: Path, drawables_path: Path, changed_set: Option
         raise ValueError(f"XML_PARSE_ERROR ({exc})") from exc
 
     root = tree.getroot()
-    xml_items: Dict[str, str] = {
-        drawable: (item.get("name") or "")
+    xml_drawables = {
+        drawable
         for item in root.findall(".//item")
         if (drawable := item.get("drawable"))
     }
@@ -254,7 +261,13 @@ def load_context(appfilter_path: Path, drawables_path: Path, changed_set: Option
         for layer in CLOCK_LAYERS
     }
     disk_svgs = {p.stem for p in drawables_path.glob("*.svg")}
-    return CheckContext(xml_items=xml_items, disk_svgs=disk_svgs, changed_set=changed_set, clock_layers=clock_layers)
+    return CheckContext(
+        xml_drawables=xml_drawables,
+        disk_svgs=disk_svgs,
+        changed_set=changed_set,
+        clock_layers=clock_layers,
+        changed_items=changed_items or {},
+    )
 
 
 def run_checks(ctx: CheckContext) -> RunReport:
@@ -309,6 +322,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         default=None,
         help="Only check these drawable names",
     )
+    parser.add_argument(
+        "--changed-items",
+        default="{}",
+        help="JSON mapping of drawables to app names added/edited in this PR",
+    )
     parser.add_argument("--format", choices=OUTPUT_FACTORIES.keys(), default="text", help="Output format")
     parser.add_argument("--verbose", action="store_true", help="Show rule summaries in text/json output")
     parser.add_argument("--output-file", help="Write output to file instead of stdout")
@@ -322,7 +340,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         changed_set = set(args.changed_drawables)
 
     try:
-        ctx = load_context(Path(args.appfilter), Path(args.drawables_dir), changed_set)
+        parsed = json.loads(args.changed_items)
+        if not isinstance(parsed, dict):
+            raise ValueError("expected a JSON object")
+        changed_items = {
+            str(drawable): [str(name) for name in (names if isinstance(names, list) else [names])]
+            for drawable, names in parsed.items()
+        }
+    except (json.JSONDecodeError, ValueError, AttributeError) as exc:
+        report = RunReport(fatal_error=f"Invalid --changed-items: {exc}")
+        handler = OUTPUT_FACTORIES[args.format](sys.stderr, verbose=args.verbose)
+        handler.emit(report)
+        return 2
+
+    try:
+        ctx = load_context(Path(args.appfilter), Path(args.drawables_dir), changed_set, changed_items)
     except ValueError as exc:
         report = RunReport(fatal_error=str(exc))
         handler = OUTPUT_FACTORIES[args.format](sys.stderr, verbose=args.verbose)
