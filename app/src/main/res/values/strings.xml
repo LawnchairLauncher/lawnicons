@@ -106,11 +106,11 @@
     <!-- Subtitle explaining personal icon prioritization -->
     <string name="spread_points_description">Distribute %d points among the icons you’d like to see first. The more points an icon gets, the higher its priority.</string>
     <!-- Snackbar message when all points are already assigned -->
-    <string name="prioritization_error_assigned_all">You\'ve already assigned all %d points</string>
+    <string name="prioritization_error_assigned_all">You can\'t assign more than %d points</string>
     <!-- Snackbar message when exceeding points per icon  -->
     <string name="prioritization_error_exceed_point_limit">You can\'t put more than %d points per icon</string>
     <!-- Snackbar message when exceeding prioritized icon count -->
-    <string name="prioritization_error_exceed_icon_count_limit">You\'ve already prioritized %d icons</string>
+    <string name="prioritization_error_exceed_icon_count_limit">You can\'t prioritize more than %d icons</string>
     <!-- Button to continue to prioritization screen -->
     <string name="continue_button">Continue</string>
     <!-- Points allocated to an icon -->
