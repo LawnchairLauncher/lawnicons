@@ -4646,6 +4646,9 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
         # Applies even when component is big/touching border (corridor is bounded/local).
         # corr2 itself is strong local evidence (walk stays two-sided then reaches fit),
         # so do not require non-parallel_dense here.
+        _fitv = None
+        _compsv = _ownerv = _distv = None
+        _cidv = -1
         if (status == Status.FAIL and part_count >= 2 and not _has_near_no_fit_zone() and
                 gap < 7.0 and tight_pairs <= 52):
             _compsv, _ownerv, _badv, _distv = _zone_info()
@@ -4659,6 +4662,36 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
             if _fitv < 2.0 and _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
                                                           max_steps=120, min_fit=2.0, require_two_sided=True):
                 continue
+            # If two-sided proof fails but plain corridor reaches fit quickly and
+            # geometry clearly opens, treat as divergence-start (local) not a tight pocket.
+            # Guarded: no near no-fit, small/medium gap, opening geometry, short path.
+            _geom20v, _pc20v, _tp20v = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+            if (_fitv < 2.0 and gap >= 2.0 and gap <= 5.5 and tight_pairs <= 32 and
+                    math.isfinite(geom_gap) and geom_gap >= 1.0 and
+                    (not math.isfinite(_geom20v) or _geom20v <= geom_gap + 1.0)):
+                _tbv = False
+                _maxdv = 0
+                _touchv = False
+                if _cidv >= 0:
+                    _cellsv, _maxdv, _tbv = _compsv[_cidv]
+                    _rv = _get_raster(ctx)
+                    for _iv in range(_Q03_W):
+                        for _jv in (0, _Q03_W - 1):
+                            if _ownerv[_jv * _Q03_W + _iv] == _cidv and not _rv[_jv * _Q03_W + _iv]:
+                                _touchv = True
+                            if _ownerv[_iv * _Q03_W + _jv] == _cidv and not _rv[_iv * _Q03_W + _jv]:
+                                _touchv = True
+                _corrP_v = _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
+                                                      max_steps=80, min_fit=2.0, require_two_sided=False)
+                if _corrP_v and not _tbv and not _touchv and _maxdv <= 80:
+                    continue
+                # Border-touching/tb big component: only when corridor opens very quickly
+                # (local divergence start), not a far-away background escape.
+                if _corrP_v and (_tbv or _touchv) and _maxdv <= 140 and gap >= 3.0 and gap <= 5.5:
+                    # For larger/touching components require opening geometry but still short path.
+                    if _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
+                                                  max_steps=80, min_fit=2.0, require_two_sided=False):
+                        continue
 
         # Borderline FAIL (gap==7) at a divergence mouth: local geometry opens/crosses
         # in wider context (g20 strongly negative vs small g12) and a plain corridor from
@@ -4695,36 +4728,6 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
                         _q03_corridor_opens_to_fit(_get_raster(ctx), _distm, _ownerm, _cidm, center,
                                                    max_steps=120, min_fit=2.0, require_two_sided=False)):
                     continue
-            # If two-sided proof fails but plain corridor reaches fit quickly and
-            # geometry clearly opens, treat as divergence-start (local) not a tight pocket.
-            # Guarded: no near no-fit, small/medium gap, opening geometry, short path.
-            _geom20v, _pc20v, _tp20v = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
-            if (_fitv < 2.0 and gap >= 2.0 and gap <= 5.5 and tight_pairs <= 32 and
-                    math.isfinite(geom_gap) and geom_gap >= 1.0 and
-                    (not math.isfinite(_geom20v) or _geom20v <= geom_gap + 1.0)):
-                _tbv = False
-                _maxdv = 0
-                _touchv = False
-                if _cidv >= 0:
-                    _cellsv, _maxdv, _tbv = _compsv[_cidv]
-                    _rv = _get_raster(ctx)
-                    for _iv in range(_Q03_W):
-                        for _jv in (0, _Q03_W - 1):
-                            if _ownerv[_jv * _Q03_W + _iv] == _cidv and not _rv[_jv * _Q03_W + _iv]:
-                                _touchv = True
-                            if _ownerv[_iv * _Q03_W + _jv] == _cidv and not _rv[_iv * _Q03_W + _jv]:
-                                _touchv = True
-                _corrP_v = _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
-                                                      max_steps=80, min_fit=2.0, require_two_sided=False)
-                if _corrP_v and not _tbv and not _touchv and _maxdv <= 80:
-                    continue
-                # Border-touching/tb big component: only when corridor opens very quickly
-                # (local divergence start), not a far-away background escape.
-                if _corrP_v and (_tbv or _touchv) and _maxdv <= 140 and gap >= 3.0 and gap <= 5.5:
-                    # For larger/touching components require opening geometry but still short path.
-                    if _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
-                                                  max_steps=80, min_fit=2.0, require_two_sided=False):
-                        continue
 
         # Multi-part but ambiguous evidence: only a tiny pinch (<=2 near-min pairs)
         # and no confirmed no-fit 8x8 zone nearby. Keep as REVIEW.
