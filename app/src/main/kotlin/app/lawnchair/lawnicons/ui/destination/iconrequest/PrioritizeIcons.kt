@@ -210,7 +210,7 @@ private fun PrioritizeIconsScreen(
 
                 val maxWidth = remember(textStyle) {
                     with(density) {
-                        textMeasurer.measure("11", textStyle).size.width.toDp()
+                        textMeasurer.measure("10", textStyle).size.width.toDp()
                     }
                 }
 
