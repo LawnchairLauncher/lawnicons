@@ -4659,6 +4659,42 @@ def rule_strokes_too_close(ctx: CheckContext, max_speed: Speed) -> List[Finding]
             if _fitv < 2.0 and _q03_corridor_opens_to_fit(_get_raster(ctx), _distv, _ownerv, _cidv, center,
                                                           max_steps=120, min_fit=2.0, require_two_sided=True):
                 continue
+
+        # Borderline FAIL (gap==7) at a divergence mouth: local geometry opens/crosses
+        # in wider context (g20 strongly negative vs small g12) and a plain corridor from
+        # the reported point reaches a real 8x8 fit in the same local component.
+        # Narrow: non-bad zone, local non-touching component, few tight pairs.
+        # Prevents apex false positives (e.g. hdfc_sky) without masking dense parallel gaps.
+        if (status == Status.FAIL and part_count >= 2 and not _has_near_no_fit_zone() and
+                6.8 <= gap <= 7.0 and tight_pairs <= 8):
+            _compsm, _ownerm, _badm, _distm = _zone_info()
+            _cxm = int(round(center[0] * _Q03_SCALE))
+            _cym = int(round(center[1] * _Q03_SCALE))
+            _cidm = _ownerm[_cym * _Q03_W + _cxm] if 0 <= _cxm < _Q03_W and 0 <= _cym < _Q03_W else -1
+            _tbm = False
+            _maxdm = 0
+            _touchm = False
+            if _cidm >= 0:
+                _cellsm, _maxdm, _tbm = _compsm[_cidm]
+                _rm = _get_raster(ctx)
+                for _im in range(_Q03_W):
+                    for _jm in (0, _Q03_W - 1):
+                        if _ownerm[_jm * _Q03_W + _im] == _cidm and not _rm[_jm * _Q03_W + _im]:
+                            _touchm = True
+                        if _ownerm[_im * _Q03_W + _jm] == _cidm and not _rm[_im * _Q03_W + _jm]:
+                            _touchm = True
+            if not _touchm and not _tbm and _maxdm <= 16:
+                _cm = {'x': center[0] * _Q03_SCALE, 'y': center[1] * _Q03_SCALE,
+                       'xs': [_cxm], 'ys': [_cym], 'd': gap / 2 * _Q03_SCALE,
+                       'px': _cxm, 'py': _cym}
+                _fitm = _q03_best_fit_clearance(_get_raster(ctx), _distm, _cm, 8.0)
+                _geom20m, _pc20m, _tp20m = _q03_geom_clearance(ctx.svg_doc, center, window=20.0)
+                _opens_wider = (math.isfinite(_geom20m) and _geom20m <= -2.0 and
+                                math.isfinite(geom_gap) and 0.0 <= geom_gap <= 3.0)
+                if (_fitm < 1.0 and _opens_wider and
+                        _q03_corridor_opens_to_fit(_get_raster(ctx), _distm, _ownerm, _cidm, center,
+                                                   max_steps=120, min_fit=2.0, require_two_sided=False)):
+                    continue
             # If two-sided proof fails but plain corridor reaches fit quickly and
             # geometry clearly opens, treat as divergence-start (local) not a tight pocket.
             # Guarded: no near no-fit, small/medium gap, opening geometry, short path.
